@@ -2,7 +2,7 @@ manifestVersion: 1
 id: bosund-dockhand
 category: developer
 name: Dockhand
-version: "1.0.60"
+version: "1.0.60-1"
 tagline: Docker-administration med stacks, Git og flere miljøer
 icon: https://raw.githubusercontent.com/Finsys/dockhand/main/static/logo.svg
 description: >-
@@ -40,7 +40,12 @@ description: >-
   Første gang du åbner Dockhand: Opret det lokale miljø, hvis det ikke er oprettet automatisk
   (Settings → Environments → socket `/var/run/docker.sock`).
 releaseNotes: >-
-  Første version i Bosund-app-storen, baseret på Dockhand v1.0.60.
+  Opdateret til Dockhand 1.0.60 (opdaterede afhængigheder).
+
+
+  Ændrede images:
+
+  - docker: 27.2.0-dind → 29.10.1-dind
 
 
   Fulde release notes: https://github.com/Finsys/dockhand/releases
