@@ -1,0 +1,28 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Duplicati har sit eget login, så Umbrels login slås fra.
+      APP_HOST: bosund-duplicati_duplicati_1
+      APP_PORT: 8200
+      PROXY_AUTH_ADD: "false"
+
+  duplicati:
+    image: duplicati/duplicati:2.4.1.2@sha256:c0bd06e8175b40ace43c3bfe1a4ba3e2f4e37127a27bd91a1b92846a35946937
+    # Umbrels filer (også andre brugeres) ejes af 1000:1000.
+    user: "1000:1000"
+    restart: on-failure
+    stop_grace_period: 1m
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+      # Owner-kontoens filer. umbrelOS oversætter data/storage til home.
+      - ${UMBREL_ROOT}/data/storage:/umbrel
+      # Øvrige brugeres filer (umbrelOS 2.1+): /members/<bruger>/home.
+      # Det er den eneste forskel fra den officielle Duplicati-app.
+      - ${UMBREL_ROOT}/members:/members
+    environment:
+      DUPLICATI__WEBSERVICE_PORT: "8200"
+      DUPLICATI__WEBSERVICE_INTERFACE: "any"
+      DUPLICATI__WEBSERVICE_PASSWORD: "${APP_PASSWORD}"
+      DUPLICATI__WEBSERVICE_ALLOWED_HOSTNAMES: "*"

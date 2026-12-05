@@ -1,0 +1,51 @@
+manifestVersion: 1
+id: bosund-duplicati
+category: files
+name: Duplicati (alle brugere)
+version: "2.4.1.2"
+tagline: Krypteret backup af alle brugeres filer på Umbrel
+icon: https://getumbrel.github.io/umbrel-apps-gallery/duplicati/icon.svg
+description: >-
+  Duplicati laver krypterede, automatiske backups til fx S3, Backblaze B2, OneDrive, Google
+  Drive, WebDAV, SFTP og FTP.
+
+
+  Den officielle Duplicati-app kan kun se owner-kontoens filer. Denne udgave kan også tage
+  backup af de øvrige brugeres filer i umbrelOS 2.1 og nyere.
+
+
+  Mapper i Duplicati:
+
+  - /umbrel: owner-kontoens filer (Home)
+
+  - /members/<bruger>/home: hver af de øvrige brugeres filer
+
+  - /data: Duplicatis egen konfiguration
+
+
+  Adgangskoden til web-interfacet står på appens side i umbrelOS.
+
+
+  ⚠️ Duplicati kan læse og skrive i alle brugeres filer, også ved gendannelse. Giv kun
+  adgang til appen til personer, der må se alles data.
+
+
+  Appen kan køre ved siden af den officielle Duplicati-app. Brug kun én af dem til de samme
+  backups.
+releaseNotes: >-
+  Første version i Bosund-app-storen, baseret på Duplicati 2.4.1.2 og den officielle
+  Umbrel-app. Tilføjer adgang til de øvrige brugeres filer under /members.
+
+
+  Fulde release notes: https://github.com/duplicati/duplicati/releases/tag/v2.4.1.2_stable_2026-11-30
+developer: Duplicati
+website: https://duplicati.com/
+dependencies: []
+repo: https://github.com/duplicati/duplicati
+support: https://forum.duplicati.com/
+port: 38477
+gallery: []
+path: ""
+deterministicPassword: true
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store
