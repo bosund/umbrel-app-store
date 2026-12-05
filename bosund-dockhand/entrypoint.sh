@@ -9,11 +9,16 @@ then
     rm -f "${pidfile}"
 fi
 
-# Use nftables as the backend for iptables
-for command in iptables iptables-restore iptables-restore-translate iptables-save iptables-translate
-do
-    ln -sf /sbin/xtables-nft-multi /sbin/$command
-done
+# Use nftables as the backend for iptables. The binary lives in /sbin in
+# docker:27 images and in /usr/sbin from docker:29, so look it up.
+xtables="$(command -v xtables-nft-multi)"
+if [[ -n "${xtables}" ]]
+then
+    for command in iptables iptables-restore iptables-restore-translate iptables-save iptables-translate
+    do
+        ln -sf "${xtables}" "$(dirname "${xtables}")/${command}"
+    done
+fi
 
 # Ensure that a bridge exists with the given name
 ensure_bridge_exists() {

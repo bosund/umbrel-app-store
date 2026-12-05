@@ -1,0 +1,298 @@
+#Requires -Version 7
+<#
+.SYNOPSIS
+  Finder nyeste versioner af appenes Docker-images, retter compose-filer og
+  manifester, og committer + pusher ændringerne.
+
+.DESCRIPTION
+  For hvert image i $Apps herunder:
+    1. Henter tags fra registret (Docker Hub eller GHCR) og vælger den nyeste
+       version, der matcher TagPattern. Images med samme Group skal have samme
+       tag (fx Noodle Gallerys server og ML).
+    2. Slår digest op for multi-arch-indekset og kræver linux/amd64 + linux/arm64.
+    3. Retter image:tag@sha256 i docker-compose.yml.
+    4. Retter version og releaseNotes i umbrel-app.yml og versionen i README.md.
+       Ændres kun et hjælpe-image (fx Dockhands docker:dind), får appen en
+       pakkerevision: 1.0.60 -> 1.0.60-1, så umbrelOS viser en opdatering.
+  Til sidst committes og pushes alt på main.
+
+  umbrelOS installerer aldrig opdateringer selv. Læs release notes, før du
+  klikker Opdatér i umbrelOS (især Noodle Gallery: databasemigreringer).
+
+.PARAMETER DryRun
+  Vis hvad der ville blive opdateret, uden at ændre filer.
+
+.PARAMETER NoPush
+  Commit lokalt, men push ikke.
+
+.PARAMETER App
+  Opdatér kun disse app-ID'er, fx -App bosund-rustfs.
+
+.EXAMPLE
+  pwsh scripts/update-apps.ps1 -DryRun
+#>
+[CmdletBinding()]
+param(
+    [switch]$DryRun,
+    [switch]$NoPush,
+    [string[]]$App
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+# --- Konfiguration -----------------------------------------------------------
+# Image:       navnet som det står i docker-compose.yml (uden tag)
+# TagPattern:  regex for tags der må bruges; gruppe 1 = versionsnummer
+# Main:        appens hovedimage; dets version bliver appens version
+# Group:       images i samme gruppe opdateres kun til et tag de alle har
+# Databaser (Postgres, Valkey) er bevidst ikke med: de opdateres manuelt.
+$Apps = @(
+    @{
+        Id           = 'bosund-dockhand'
+        Name         = 'Dockhand'
+        ReleaseNotes = 'https://github.com/Finsys/dockhand/releases'
+        Images       = @(
+            @{ Image = 'fnsys/dockhand'; TagPattern = '^v(\d+\.\d+\.\d+)$'; Main = $true }
+            @{ Image = 'docker'; TagPattern = '^(\d+\.\d+\.\d+)-dind$' }
+        )
+    }
+    @{
+        Id           = 'bosund-duplicati'
+        Name         = 'Duplicati'
+        ReleaseNotes = 'https://github.com/duplicati/duplicati/releases'
+        Images       = @(
+            # Kun stabile udgivelser: rene numre uden -beta/-canary.
+            @{ Image = 'duplicati/duplicati'; TagPattern = '^(\d+\.\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
+        Id           = 'bosund-noodle-gallery'
+        Name         = 'Noodle Gallery'
+        ReleaseNotes = 'https://github.com/open-noodle/gallery/releases'
+        Images       = @(
+            @{ Image = 'ghcr.io/open-noodle/gallery-server'; TagPattern = '^v(\d+\.\d+\.\d+)$'; Main = $true; Group = 'noodle' }
+            @{ Image = 'ghcr.io/open-noodle/gallery-ml'; TagPattern = '^v(\d+\.\d+\.\d+)$'; Group = 'noodle' }
+        )
+    }
+    @{
+        Id           = 'bosund-rustfs'
+        Name         = 'RustFS'
+        ReleaseNotes = 'https://github.com/rustfs/rustfs/releases'
+        Images       = @(
+            @{ Image = 'rustfs/rustfs'; TagPattern = '^(\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+)
+$RequiredPlatforms = @('linux/amd64', 'linux/arm64')
+
+# --- Registry ----------------------------------------------------------------
+function Get-RegistryInfo([string]$Image) {
+    $first = $Image.Split('/')[0]
+    if ($Image.Contains('/') -and ($first.Contains('.') -or $first.Contains(':'))) {
+        $repo = $Image.Substring($first.Length + 1)
+        if ($first -ne 'ghcr.io') { throw "Ukendt registry: $first" }
+        return @{ Host = 'ghcr.io'; Repo = $repo; TokenUrl = "https://ghcr.io/token?scope=repository:${repo}:pull" }
+    }
+    $repo = if ($Image.Contains('/')) { $Image } else { "library/$Image" }
+    return @{
+        Host     = 'registry-1.docker.io'
+        Repo     = $repo
+        TokenUrl = "https://auth.docker.io/token?service=registry.docker.io&scope=repository:${repo}:pull"
+    }
+}
+
+$TokenCache = @{}
+function Get-RegistryHeaders($Reg) {
+    if (-not $TokenCache.ContainsKey($Reg.Repo)) {
+        $response = Invoke-RestMethod -Uri $Reg.TokenUrl
+        $TokenCache[$Reg.Repo] = if ($response.PSObject.Properties['token']) { $response.token } else { $response.access_token }
+    }
+    return @{ Authorization = "Bearer $($TokenCache[$Reg.Repo])" }
+}
+
+function Get-Tags([string]$Image) {
+    $reg = Get-RegistryInfo $Image
+    $headers = Get-RegistryHeaders $reg
+    $tags = [System.Collections.Generic.List[string]]::new()
+    $url = "https://$($reg.Host)/v2/$($reg.Repo)/tags/list?n=1000"
+    while ($url) {
+        $response = Invoke-WebRequest -Uri $url -Headers $headers
+        $body = $response.Content | ConvertFrom-Json
+        if ($body.tags) { $tags.AddRange([string[]]$body.tags) }
+        $url = $null
+        $link = $response.Headers['Link']
+        if ($link -and "$link" -match '<([^>]+)>;\s*rel="next"') {
+            $next = $Matches[1]
+            $url = if ($next.StartsWith('http')) { $next } else { "https://$($reg.Host)$next" }
+        }
+    }
+    return $tags
+}
+
+function Get-IndexDigest([string]$Image, [string]$Tag) {
+    $reg = Get-RegistryInfo $Image
+    $headers = Get-RegistryHeaders $reg
+    $headers.Accept = 'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json'
+    $response = Invoke-WebRequest -Uri "https://$($reg.Host)/v2/$($reg.Repo)/manifests/$Tag" -Headers $headers
+    $digest = "$($response.Headers['Docker-Content-Digest'])"
+    # OCI-content-types opfattes ikke som tekst af PowerShell; dekod selv.
+    $body = [System.Text.Encoding]::UTF8.GetString($response.RawContentStream.ToArray()) | ConvertFrom-Json
+    if (-not $body.PSObject.Properties['manifests']) {
+        throw "${Image}:$Tag er ikke et multi-arch-indeks"
+    }
+    $platforms = $body.manifests | Where-Object { $_.PSObject.Properties['platform'] } |
+        ForEach-Object { "$($_.platform.os)/$($_.platform.architecture)" }
+    foreach ($p in $RequiredPlatforms) {
+        if ($platforms -notcontains $p) { throw "${Image}:$Tag mangler $p" }
+    }
+    if ($digest -notmatch '^sha256:[0-9a-f]{64}$') { throw "Ugyldigt digest for ${Image}:${Tag}: '$digest'" }
+    return $digest
+}
+
+# Returnerer @{ tag = version } for de tags der matcher mønstret.
+function Get-MatchingVersions([string]$Image, [string]$Pattern) {
+    $result = @{}
+    foreach ($tag in Get-Tags $Image) {
+        if ($tag -match $Pattern) { $result[$tag] = [version]$Matches[1] }
+    }
+    return $result
+}
+
+# --- Filer -------------------------------------------------------------------
+$Utf8 = [System.Text.UTF8Encoding]::new($false)
+function Read-Text([string]$Path) { [System.IO.File]::ReadAllText($Path, $Utf8) }
+function Write-Text([string]$Path, [string]$Text) { [System.IO.File]::WriteAllText($Path, $Text, $Utf8) }
+
+function Invoke-Git {
+    $ErrorActionPreference = 'Continue'  # git skriver statusbeskeder til stderr
+    $output = & git @args 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') fejlede:`n$output" }
+    return $output
+}
+
+# --- Start -------------------------------------------------------------------
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+Set-Location $RepoRoot
+
+if (-not $DryRun) {
+    $branch = (Invoke-Git rev-parse --abbrev-ref HEAD).Trim()
+    if ($branch -ne 'main') { throw "Står på branch '$branch'. Skift til main først." }
+    if (Invoke-Git status --porcelain) { throw 'Arbejdsmappen har ucommittede ændringer. Commit eller fjern dem først.' }
+    Write-Host 'Henter seneste fra GitHub...'
+    Invoke-Git pull --ff-only | Out-Null
+}
+
+$changedApps = @()
+foreach ($appCfg in $Apps) {
+    if ($App -and $App -notcontains $appCfg.Id) { continue }
+    Write-Host "`n== $($appCfg.Name) ($($appCfg.Id))" -ForegroundColor Cyan
+
+    $composePath = Join-Path $RepoRoot "$($appCfg.Id)/docker-compose.yml"
+    $manifestPath = Join-Path $RepoRoot "$($appCfg.Id)/umbrel-app.yml"
+    $compose = Read-Text $composePath
+
+    # Nuværende tag for hvert image og kandidat-versioner fra registret.
+    $state = foreach ($img in $appCfg.Images) {
+        $rx = '(?m)^(\s*image:\s*)' + [regex]::Escape($img.Image) + ':([^@\s]+)@(sha256:[0-9a-f]{64})'
+        $m = [regex]::Match($compose, $rx)
+        if (-not $m.Success) { throw "Fandt ikke $($img.Image) med digest i $composePath" }
+        $currentTag = $m.Groups[2].Value
+        if ($currentTag -notmatch $img.TagPattern) { throw "Nuværende tag $currentTag matcher ikke $($img.TagPattern)" }
+        [pscustomobject]@{
+            Cfg        = $img
+            CurrentTag = $currentTag
+            CurrentVer = [version]$Matches[1]
+            Versions   = Get-MatchingVersions $img.Image $img.TagPattern
+            NewTag     = $null
+        }
+    }
+
+    # Vælg nyeste tag; i en gruppe kun versioner som alle images har.
+    foreach ($group in ($state | Group-Object { if ($_.Cfg.ContainsKey('Group')) { $_.Cfg.Group } else { $_.Cfg.Image } })) {
+        $members = @($group.Group)
+        $common = $null
+        foreach ($s in $members) {
+            $byVersion = @{}
+            foreach ($kv in $s.Versions.GetEnumerator()) { $byVersion["$($kv.Value)"] = $kv.Key }
+            $common = if ($null -eq $common) { @($byVersion.Keys) } else { @($common | Where-Object { $byVersion.ContainsKey($_) }) }
+        }
+        $best = $common | Sort-Object { [version]$_ } | Select-Object -Last 1
+        if (-not $best) { continue }
+        foreach ($s in $members) {
+            if ([version]$best -gt $s.CurrentVer) {
+                $s.NewTag = ($s.Versions.GetEnumerator() | Where-Object { "$($_.Value)" -eq $best } | Select-Object -First 1).Key
+            }
+        }
+    }
+
+    $updates = @($state | Where-Object NewTag)
+    if (-not $updates) { Write-Host '  Alt er opdateret.'; continue }
+
+    foreach ($u in $updates) {
+        $digest = Get-IndexDigest $u.Cfg.Image $u.NewTag
+        Write-Host "  $($u.Cfg.Image): $($u.CurrentTag) -> $($u.NewTag)" -ForegroundColor Yellow
+        $rx = '(?m)^(\s*image:\s*)' + [regex]::Escape($u.Cfg.Image) + ':' + [regex]::Escape($u.CurrentTag) + '@sha256:[0-9a-f]{64}'
+        $compose = [regex]::Replace($compose, $rx, { param($m) "$($m.Groups[1].Value)$($u.Cfg.Image):$($u.NewTag)@$digest" })
+    }
+
+    # Appens nye version.
+    $manifest = Read-Text $manifestPath
+    $oldVersion = [regex]::Match($manifest, '(?m)^version:\s*"?([^"\r\n]+)"?').Groups[1].Value
+    $main = $state | Where-Object { $_.Cfg.ContainsKey('Main') -and $_.Cfg.Main } | Select-Object -First 1
+    if ($main.NewTag) {
+        $newVersion = "$($main.Versions[$main.NewTag])"
+    }
+    else {
+        # Kun hjælpe-images ændret: tilføj/forøg pakkerevision.
+        $base, $rev = $oldVersion -split '-', 2
+        $newVersion = "$base-$([int]($rev ?? 0) + 1)"
+    }
+    Write-Host "  Appversion: $oldVersion -> $newVersion"
+
+    $lines = @(foreach ($u in $updates) { "  - $($u.Cfg.Image): $($u.CurrentTag) → $($u.NewTag)" })
+    $notes = @(
+        'releaseNotes: >-'
+        "  Opdateret til $($appCfg.Name) $(if ($main.NewTag) { $newVersion } else { "$oldVersion (opdaterede afhængigheder)" })."
+        ''
+        ''
+        '  Ændrede images:'
+        ''
+        ($lines -join "`n`n")
+        ''
+        ''
+        "  Fulde release notes: $($appCfg.ReleaseNotes)"
+    ) -join "`n"
+    $manifest = [regex]::Replace($manifest, '(?m)^version:.*$', "version: `"$newVersion`"")
+    $manifest = [regex]::Replace($manifest, '(?ms)^releaseNotes:.*?(?=^\S)', "$notes`n")
+
+    $readmePath = Join-Path $RepoRoot 'README.md'
+    $readme = Read-Text $readmePath
+    $readme = [regex]::Replace($readme, '(?m)^(\|[^|\r\n]*\|\s*`' + [regex]::Escape($appCfg.Id) + '`\s*\|\s*)[^|\r\n]*?(\s*\|)', "`${1}$newVersion`${2}")
+
+    if ($DryRun) { Write-Host '  (DryRun: ingen filer ændret)'; continue }
+    Write-Text $composePath $compose
+    Write-Text $manifestPath $manifest
+    Write-Text $readmePath $readme
+    $changedApps += "$($appCfg.Name) $newVersion"
+}
+
+if ($DryRun -or -not $changedApps) {
+    Write-Host "`nIngen ændringer at committe."
+    return
+}
+
+Write-Host "`nCommitter: $($changedApps -join ', ')"
+Invoke-Git add -A -- '*/docker-compose.yml' '*/umbrel-app.yml' README.md | Out-Null
+$msgFile = New-TemporaryFile
+Write-Text $msgFile.FullName "Opdatér $($changedApps -join ', ')`n`nAutomatisk opdatering med scripts/update-apps.ps1.`n"
+Invoke-Git commit -q -F $msgFile.FullName | Out-Null
+Remove-Item $msgFile
+if ($NoPush) {
+    Write-Host 'Committet lokalt (NoPush). Kør git push, når du er klar.'
+}
+else {
+    Invoke-Git push origin main | Out-Null
+    Write-Host 'Pushet. umbrelOS viser opdateringerne, næste gang den henter app-storen.' -ForegroundColor Green
+}
