@@ -1,0 +1,46 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Format: <app-id>_<service>_1
+      APP_HOST: bosund-dockhand_dockhand_1
+      APP_PORT: 3000
+
+  # Isoleret Docker-daemon (Docker-in-Docker), samme mønster som Umbrels
+  # officielle Portainer- og Dockge-apps. Dockhand styrer denne daemon, ikke
+  # umbrelOS' egen Docker, så Umbrels apps kan ikke ødelægges herfra.
+  docker:
+    image: docker:27.2.0-dind@sha256:f9f72ad901a78f27be922b2d320bbc263174f12919c1b37e6a01f828fa904565
+    privileged: true
+    network_mode: host
+    stop_grace_period: 1m
+    restart: on-failure
+    environment:
+      DOCKER_ENSURE_BRIDGE: "dind0:10.32.0.1/16"
+    entrypoint: /entrypoint.sh
+    command: >
+      dockerd
+        --bridge dind0
+        --data-root /data/data
+        --exec-root /data/exec
+        --host unix:///data/docker.sock
+        --pidfile /data/docker.pid
+    volumes:
+      - ${APP_DATA_DIR}/entrypoint.sh:/entrypoint.sh
+      - ${APP_DATA_DIR}/data/docker:/data
+
+  dockhand:
+    image: fnsys/dockhand:v1.0.60@sha256:b8aed678af7563680d561db297fe513857c9adc263cc39e373c3434f0d1532e2
+    restart: on-failure
+    depends_on:
+      - docker
+    environment:
+      # Kør som root i containeren. Socket'en fra Docker-in-Docker ejes af
+      # root:root og findes måske ikke endnu, når Dockhand starter.
+      PUID: "0"
+      PGID: "0"
+    volumes:
+      # docker.sock fra daemonen ovenfor ender på /var/run/docker.sock
+      - ${APP_DATA_DIR}/data/docker:/var/run
+      - ${APP_DATA_DIR}/data/dockhand:/app/data

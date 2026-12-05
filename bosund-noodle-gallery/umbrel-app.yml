@@ -1,0 +1,64 @@
+manifestVersion: 1.1
+id: bosund-noodle-gallery
+storage:
+  dataRoot: data
+folderAccess:
+  - id: external-library
+    name: Eksternt bibliotek
+    note: Vælg en mappe med billeder eller videoer, og tilføj /mnt/external-library som importsti på et eksternt bibliotek i Noodle Gallery. Adgangen er skrivebeskyttet, så originalerne ikke kan ændres.
+    mounts:
+      - service: server
+        targetPath: /mnt/external-library
+        readOnly: true
+category: files
+name: Noodle Gallery
+version: "5.11.1"
+tagline: Immich-fork til selvhostet backup af billeder og video
+icon: https://raw.githubusercontent.com/open-noodle/gallery/main/branding/assets/app-icon.png
+description: >-
+  Noodle Gallery er en fork af Immich: en selvhostet løsning med høj ydelse til backup og
+  visning af billeder og video fra telefonen. Den følger Immich tæt (v5.11.1 bygger på Immich
+  v3.4.2) og tilføjer egne funktioner.
+
+
+  Funktioner:
+
+  - Automatisk backup fra mobilen, også i baggrunden
+
+  - Flere brugere, delte albummer og delingslinks
+
+  - Søgning på indhold, ansigter, steder og metadata (machine learning kører lokalt)
+
+  - RAW, HEIC, Live Photos og videoafspilning
+
+  - Eksterne biblioteker: giv skrivebeskyttet adgang til en eksisterende billedmappe på Umbrel
+
+
+  Første gang du åbner appen, opretter du en administrator. I mobilappen bruger du
+  serveradressen http://umbrel.local:2285.
+
+
+  ⚠️ Kan installeres ved siden af den officielle Immich-app. De deler ikke data.
+
+
+  ⚠️ Har du ikke en anden kopi af dine billeder, må dette ikke være eneste kopi.
+releaseNotes: >-
+  Første version i Bosund-app-storen, baseret på Noodle Gallery v5.11.1 (Immich v3.4.2).
+
+
+  Fulde release notes: https://github.com/open-noodle/gallery/releases
+developer: Open Noodle
+website: https://opennoodle.de
+dependencies: []
+repo: https://github.com/open-noodle/gallery
+support: https://github.com/open-noodle/gallery/issues
+port: 2285
+gallery:
+  - https://raw.githubusercontent.com/open-noodle/gallery/main/design/gallery-screenshot.webp
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+permissions:
+  - GPU
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

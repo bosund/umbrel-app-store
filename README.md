@@ -1,0 +1,54 @@
+# Bosund – Umbrel Community App Store
+
+En privat community-app-store til umbrelOS med de apps, der kører i Dockhand på Synology'en. Appene kan installeres én ad gangen fra umbrelOS' brugerflade.
+
+| App | ID | Version | Port i umbrelOS | Bemærkning |
+|---|---|---|---|---|
+| Dockhand | `bosund-dockhand` | 1.0.60 | 3866 | Isoleret Docker-in-Docker, som Umbrels Portainer/Dockge |
+| RustFS | `bosund-rustfs` | 1.0.7 | 9540 (konsol), 9541 (S3) | Root-bruger `umbrel`. Adgangskoden vises i umbrelOS |
+| Noodle Gallery | `bosund-noodle-gallery` | 5.11.1 (Immich 3.4.2) | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich |
+
+## Tilføj storen i umbrelOS
+
+1. Åbn **App Store** i umbrelOS.
+2. Klik på **⋯** (øverst til højre) → **Community App Stores**.
+3. Indsæt repoets Git-URL, fx `https://github.com/bosund/umbrel-app-store`, og klik **Add**.
+4. Åbn **Bosund App Store**, og installér de apps, du vil have.
+
+umbrelOS henter storen med `git`. Repoet skal derfor være offentligt, eller tilgængeligt for Umbrel uden login.
+
+## Struktur
+
+```
+umbrel-app-store.yml          id "bosund" = præfiks for alle app-ID'er
+bosund-<app>/
+  umbrel-app.yml              manifest: navn, beskrivelse, ikon, port, version
+  docker-compose.yml          services + app_proxy (APP_HOST = <app-id>_<service>_1)
+  data/<mappe>/.gitkeep       datamapper, der oprettes ved installation
+  hooks/pre-start             (valgfri) script, der kører før appen starter
+```
+
+## Konventioner
+
+- **Images fastlåses** med tag og digest (`image:tag@sha256:…`). Digest skal være multi-arch-indekset (amd64 + arm64).
+- **Hemmeligheder** skrives aldrig i repoet. Brug umbrelOS' variabler: `$APP_PASSWORD` (vises for brugeren, kræver `deterministicPassword: true`) og `${APP_SEED}` (intern og stabil).
+- **Data** ligger altid under `${APP_DATA_DIR}/data/…`, så det følger med Umbrels backup og afinstallation.
+- **Porte** må ikke kollidere med Umbrels officielle apps. Tjek mod `getumbrel/umbrel-apps` før du vælger en ny.
+- Shell-scripts skal have LF-linjeskift og være eksekverbare (`git update-index --chmod=+x`).
+
+## Opdatér en app
+
+1. Find den nye version upstream, og slå multi-arch-digestet op.
+2. Ret `image:` i `docker-compose.yml` og `version:` + `releaseNotes:` i `umbrel-app.yml`.
+3. Commit og push. umbrelOS viser opdateringen, når storen er hentet igen.
+
+Noodle Gallery: Server og machine learning skal altid have samme version. Læs upstream release notes før en opdatering, der kræver databasemigrering.
+
+## Forskelle fra opsætningen på Synology
+
+Compose-filerne er tilpasset umbrelOS og er ikke 1:1-kopier af Dockhand-stacks:
+
+- Bind mounts til `/volume2/...`, Synology-specifikke `user`, `cpuset`, `mem_limit` og `/dev/dri` er fjernet.
+- Hardcodede nøgler (fx RustFS' root-nøgle) er erstattet af `$APP_PASSWORD`.
+- Noodle Gallery bruger upstreams anbefalede Postgres 14 + VectorChord 0.4.3 og Valkey 9, ikke Synology'ens Postgres 18. Machine learning er slået til.
+- Dockhand styrer en isoleret Docker-daemon, ikke værtens `docker.sock`.

@@ -1,0 +1,61 @@
+manifestVersion: 1
+id: bosund-dockhand
+category: developer
+name: Dockhand
+version: "1.0.60"
+tagline: Docker-administration med stacks, Git og flere miljøer
+icon: https://raw.githubusercontent.com/Finsys/dockhand/main/static/logo.svg
+description: >-
+  ⚠️ Dockhand kører sin egen, isolerede Docker-daemon (Docker-in-Docker), præcis som Umbrels
+  officielle Portainer- og Dockge-apps. Den kan ikke se eller ændre umbrelOS' egne app-containere.
+
+
+  ⚠️ Brug navngivne Docker-volumener i dine stacks. Data i bind mounts inde i den isolerede daemon
+  ligger ikke i appens datamappe og kan gå tabt ved genstart eller opdatering.
+
+
+  ⚠️ Pas på portkonflikter mellem dine egne containere og umbrelOS-apps. Containere, der udstiller
+  en port, kan nås på umbrel.local:PORT.
+
+
+  Dockhand er et moderne og effektivt værktøj til at styre Docker: containere i realtid,
+  Compose-stacks og flere Docker-miljøer fra ét sted.
+
+
+  Funktioner:
+
+  - Containere: start, stop, genstart, logs og interaktiv terminal
+
+  - Compose-stacks med visuel editor og miljøvariabler
+
+  - Git-integration: deploy stacks fra Git-repoer med webhooks og auto-sync
+
+  - Flere miljøer: lokale og fjerne Docker-værter (socket, agent eller TCP)
+
+  - Filbrowser i containere
+
+  - Backup til Restic-destinationer
+
+
+  Første gang du åbner Dockhand: Opret det lokale miljø, hvis det ikke er oprettet automatisk
+  (Settings → Environments → socket `/var/run/docker.sock`).
+releaseNotes: >-
+  Første version i Bosund-app-storen, baseret på Dockhand v1.0.60.
+
+
+  Fulde release notes: https://github.com/Finsys/dockhand/releases
+developer: Finsys
+website: https://dockhand.pro
+dependencies: []
+repo: https://github.com/Finsys/dockhand
+support: https://github.com/Finsys/dockhand/issues
+port: 3866
+gallery:
+  - https://raw.githubusercontent.com/Finsys/dockhand/main/docs/screenshot1.webp
+  - https://raw.githubusercontent.com/Finsys/dockhand/main/docs/screenshot6.webp
+  - https://raw.githubusercontent.com/Finsys/dockhand/main/docs/screenshot7.webp
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

@@ -1,0 +1,47 @@
+manifestVersion: 1
+id: bosund-rustfs
+category: files
+name: RustFS
+version: "1.0.7"
+tagline: S3-kompatibelt objektlager skrevet i Rust
+icon: https://raw.githubusercontent.com/rustfs/console/main/app/icon.svg
+description: >-
+  RustFS er et open source, S3-kompatibelt objektlager med høj ydelse. Det kan bruges som
+  backup-mål, til Coolify, restic, Immich og alt andet, der taler S3. Det kan også erstatte MinIO.
+
+
+  Adgang:
+
+  - Web-konsol: åbn appen fra umbrelOS
+
+  - S3-endpoint: http://umbrel.local:9541 (region us-east-1, path-style)
+
+  - Root-bruger: umbrel. Adgangskoden står på appens side i umbrelOS.
+
+
+  Opret en service account eller bruger med begrænsede rettigheder til hver klient i stedet
+  for at bruge root-login.
+
+
+  ⚠️ Data ligger på én disk uden paritet. Brug RustFS som backup-kopi, ikke som eneste kopi.
+
+
+  ⚠️ S3-trafikken er ukrypteret HTTP. Udstil ikke port 9541 på internettet uden en reverse
+  proxy med TLS.
+releaseNotes: >-
+  Første version i Bosund-app-storen, baseret på RustFS 1.0.7.
+
+
+  Fulde release notes: https://github.com/rustfs/rustfs/releases
+developer: RustFS
+website: https://rustfs.com
+dependencies: []
+repo: https://github.com/rustfs/rustfs
+support: https://github.com/rustfs/rustfs/issues
+port: 9540
+gallery: []
+path: "/rustfs/console/"
+deterministicPassword: true
+defaultUsername: umbrel
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

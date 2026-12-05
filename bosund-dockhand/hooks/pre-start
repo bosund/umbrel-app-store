@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DATA_DIR="$(readlink -f $(dirname "${BASH_SOURCE[0]}")/..)/data"
+
+DOCKER_DIR="${APP_DATA_DIR}/docker"
+
+# Fjern efterladt runtime-tilstand fra Docker-in-Docker (efter strømsvigt,
+# nedbrud eller opdatering), som ellers kan forhindre den indlejrede
+# Docker-daemon i at starte.
+#
+# ${DOCKER_DIR}/data må IKKE røres: det er den indlejrede Dockers graph root
+# med brugerens containere, images, volumener og stacks.
+rm -f "${DOCKER_DIR}/docker.pid"
+rm -f "${DOCKER_DIR}/docker.sock"
+rm -rf "${DOCKER_DIR}/exec"
