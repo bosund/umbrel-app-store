@@ -1,0 +1,55 @@
+manifestVersion: 1
+id: bosund-codeg
+category: developer
+name: Codeg
+version: "0.51.1"
+tagline: Ét workspace til alle dine AI-kodningsagenter
+icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
+description: >-
+  Codeg samler AI-kodningsagenter som Claude Code, Codex, Gemini CLI, OpenCode og andre
+  ACP-agenter i én web-brugerflade. Du kan importere, søge i og genoptage sessioner, lade
+  agenterne uddelegere opgaver til hinanden og følge deres ændringer live.
+
+
+  Login: Åbn appen, og indtast adgangskoden fra appens side i umbrelOS som access token.
+  Samme token bruges i Codegs mobilapps.
+
+
+  Mapper:
+
+  - /projects: dine projekter. Peg den på en mappe i Files under appens indstillinger
+  (Projekter). Som standard ligger den i appens egne data.
+
+  - /root: agenternes logins, SSH-nøgler og globalt installerede npm-pakker. Bevares ved
+  opdateringer.
+
+
+  Opdatér Codeg via umbrelOS, ikke via Codegs egen "Software Update". Codegs egen opdatering
+  forsvinder, næste gang containeren genskabes.
+
+
+  ⚠️ Agenterne kører som root i containeren og kan læse og ændre alt i de mapper, appen har
+  adgang til, også mappen du vælger som Projekter.
+releaseNotes: >-
+  Første version i Bosund-app-storen, baseret på Codeg 0.51.1.
+
+
+  Fulde release notes: https://github.com/spacering-net/codeg/releases
+developer: Spacering
+website: https://docs.codeg.app
+dependencies: []
+repo: https://github.com/spacering-net/codeg
+support: https://github.com/spacering-net/codeg/issues
+port: 3086
+gallery: []
+path: ""
+deterministicPassword: true
+folderAccess:
+  - id: projects
+    name: Projekter
+    note: Mappen med de projekter, agenterne arbejder i. Findes i Codeg som /projects.
+    mounts:
+      - service: server
+        targetPath: /projects
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

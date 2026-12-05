@@ -50,6 +50,14 @@ Set-StrictMode -Version Latest
 # Databaser (Postgres, Valkey) er bevidst ikke med: de opdateres manuelt.
 $Apps = @(
     @{
+        Id           = 'bosund-codeg'
+        Name         = 'Codeg'
+        ReleaseNotes = 'https://github.com/spacering-net/codeg/releases'
+        Images       = @(
+            @{ Image = 'ghcr.io/spacering-net/codeg'; TagPattern = '^(\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
         Id           = 'bosund-dockhand'
         Name         = 'Dockhand'
         ReleaseNotes = 'https://github.com/Finsys/dockhand/releases'
