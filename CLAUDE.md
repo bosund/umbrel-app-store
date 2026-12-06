@@ -1,0 +1,60 @@
+# CLAUDE.md – Bosund Umbrel Community App Store
+
+Offentligt repo (`bosund/umbrel-app-store`) med en community-app-store til umbrelOS. Appene er afledt af Dockhand-stacks på Synology og tilpasset umbrelOS. Læs `README.md` for app-oversigt, struktur og konventioner. Denne fil samler det, der ikke står dér.
+
+Skriv dansk i manifester, kommentarer, commit-beskeder og README.
+
+## Regler
+
+- **Ingen hemmeligheder, IP'er eller personlige oplysninger i repoet.** Det er offentligt. Brug `$APP_PASSWORD` (kræver `deterministicPassword: true`) og `${APP_SEED}`.
+- **App-ID'er** har præfikset `bosund-` (fra `umbrel-app-store.yml`), og mappenavnet er lig med ID'et.
+- **Images** fastlåses som `image:tag@sha256:…` med digestet for multi-arch-indekset (amd64 + arm64), ikke en enkelt platform.
+- **`APP_HOST`** i `app_proxy` er `<app-id>_<service>_1`.
+- **Data** ligger under `${APP_DATA_DIR}/data/…`. Hver datamappe har en `.gitkeep` i repoet.
+- **Porte** må ikke kollidere med `getumbrel/umbrel-apps` eller med de andre apps i denne store (se tabellen i README).
+- **Linjeskift:** `.gitattributes` tvinger LF (undtagen `*.cmd`). Scripts og hooks skal være eksekverbare: `git update-index --chmod=+x <fil>`.
+- **Versioner:** umbrelOS viser en opdatering, når `version` i `umbrel-app.yml` ændres. Ændres kun et hjælpe-image, får versionen en revision (`1.0.60` → `1.0.60-1`).
+- Commit og push kun, når brugeren beder om det.
+
+## Ny app
+
+1. Opret `bosund-<app>/` med `umbrel-app.yml`, `docker-compose.yml` og `data/<mappe>/.gitkeep`. Brug en eksisterende app som skabelon (fx `bosund-rustfs`).
+2. Tilføj appen i `$Apps` øverst i `scripts/update-apps.ps1` (Image, TagPattern, Main, evt. Group). Databaser (Postgres, Valkey) holdes bevidst uden for scriptet.
+3. Tilføj en række i README-tabellen.
+4. Smoke-test lokalt (se herunder), før du committer.
+
+## Opdatér apps
+
+```powershell
+pwsh scripts/update-apps.ps1 -DryRun          # vis hvad der ville ændres
+pwsh scripts/update-apps.ps1 -App bosund-rustfs -NoPush
+pwsh scripts/update-apps.ps1                  # opdatér alt, commit og push
+```
+
+Scriptet henter tags fra Docker Hub/GHCR, slår multi-arch-digest op og retter compose, manifest og README. Noodle Gallery: server og machine learning skal have samme version (Group), og release notes skal læses for databasemigreringer.
+
+**Noodle Gallery skal være en kopi af Umbrels officielle Immich-app.** Den eneste forskel må være server- og ML-imaget (plus app-ID i værtsnavne, port og manifestets tekster). Når den officielle app ændres (Postgres-/Valkey-image, miljøvariabler, `folderAccess`), skal ændringen også laves her. Den officielle app kan læses på Umbrel i `~/umbrel/app-stores/getumbrel-umbrel-apps-github-*/immich/`. Dens `hooks/pre-start` er bevidst ikke kopieret: migreringen til v1.136 kører `app start immich` og ville sætte Immich-images ind i Noodle Gallerys compose.
+
+## Lokal smoke-test (Docker Desktop på Windows)
+
+1. Kopiér app-mappen til scratchpad.
+2. Slet alle `.gitkeep` i kopien. umbrelOS gør det samme, og ellers fejler fx Postgres' initdb ("directory not empty").
+3. Fjern `app_proxy`, og publicér tjenestens `APP_PORT` på localhost.
+4. Kør med Umbrel-agtige containernavne:
+   ```bash
+   APP_DATA_DIR=$PWD APP_PASSWORD=test APP_SEED=test \
+     docker compose --compatibility -p <app-id> up -d
+   ```
+
+## Faldgruber
+
+- Filer fra en Windows-checkout kan have CRLF. Tjek scripts med `file`.
+- Docker-in-Docker (Dockhand) kan ikke bruge et Windows-bind-mount på Docker Desktop (overlayfs/9p chmod-fejl). Test med et navngivet volume.
+- Docker 29 dind flyttede `xtables-nft-multi` til `/usr/sbin`. Dockhands `entrypoint.sh` slår stien op.
+- Umbrels datamapper ejes af `1000:1000`. Images, der kører som en anden bruger, skal have `user: "1000:1000"`.
+- RustFS' konsol ligger på `/rustfs/console/` (roden giver S3 403), derfor `path` i manifestet.
+- `bosund-duplicati` findes, fordi den officielle Duplicati kun mounter ejerens home. umbrelOS 2.1 har andre brugeres filer under `members/<bruger>/home`.
+
+## Efter push
+
+umbrelOS henter storen med `git`. Når en ændring er pushet, kan installation og status kontrolleres via Umbrel-MCP'en (`list_apps`, `get_app_status`, `get_app_logs`), hvis den er sat op.
