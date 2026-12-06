@@ -85,6 +85,14 @@ $Apps = @(
         )
     }
     @{
+        Id           = 'bosund-stash'
+        Name         = 'Stash'
+        ReleaseNotes = 'https://github.com/stashapp/stash/releases'
+        Images       = @(
+            @{ Image = 'stashapp/stash'; TagPattern = '^v(\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
         Id           = 'bosund-rustfs'
         Name         = 'RustFS'
         ReleaseNotes = 'https://github.com/rustfs/rustfs/releases'

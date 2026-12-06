@@ -1,0 +1,38 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Stash har intet login som standard, så Umbrels login beskytter appen.
+      # Kan slås fra under appens indstillinger, hvis du sætter login op i Stash.
+      APP_HOST: bosund-stash_server_1
+      APP_PORT: 9999
+
+  server:
+    image: stashapp/stash:v0.32.0@sha256:1099ffd7cc53f165916a07644874448011308a46eadbcd4edd328786e59b5eb9
+    restart: on-failure
+    stop_grace_period: 1m
+    logging:
+      driver: json-file
+      options:
+        max-file: "10"
+        max-size: "2m"
+    environment:
+      STASH_STASH: /data/
+      STASH_GENERATED: /generated/
+      STASH_METADATA: /metadata/
+      STASH_CACHE: /cache/
+      STASH_PORT: "9999"
+      TZ: Etc/UTC
+    volumes:
+      # Konfiguration, scrapers og plugins.
+      - ${APP_DATA_DIR}/data/config:/root/.stash
+      # Samlingen. Peg den på en mappe i Files under appens indstillinger
+      # (folderAccess "library" i umbrel-app.yml).
+      - ${APP_DATA_DIR}/data/library:/data
+      - ${APP_DATA_DIR}/data/metadata:/metadata
+      - ${APP_DATA_DIR}/data/cache:/cache
+      # Covers og billeder.
+      - ${APP_DATA_DIR}/data/blobs:/blobs
+      # Screenshots, previews, transcodes og sprites.
+      - ${APP_DATA_DIR}/data/generated:/generated
