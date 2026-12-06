@@ -12,7 +12,7 @@ folderAccess:
         readOnly: true
 category: files
 name: Noodle Gallery
-version: "5.11.1"
+version: "5.11.1-1"
 tagline: Immich-fork til selvhostet backup af billeder og video
 icon: https://raw.githubusercontent.com/open-noodle/gallery/main/branding/assets/app-icon.png
 description: >-
@@ -43,7 +43,13 @@ description: >-
 
   ⚠️ Har du ikke en anden kopi af dine billeder, må dette ikke være eneste kopi.
 releaseNotes: >-
-  Første version i Bosund-app-storen, baseret på Noodle Gallery v5.11.1 (Immich v3.4.2).
+  Opsætningen er nu identisk med Umbrels officielle Immich-app (v3.4.2). Kun server- og
+  machine-learning-imaget er Noodle Gallerys.
+
+
+  ⚠️ Databasens adgangskode er ændret til den, den officielle Immich-app bruger. En
+  installation fra før denne version kan ikke starte efter opdateringen og skal
+  afinstalleres og installeres igen. Afinstallation sletter appens data.
 
 
   Fulde release notes: https://github.com/open-noodle/gallery/releases

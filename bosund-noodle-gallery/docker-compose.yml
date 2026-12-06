@@ -1,19 +1,21 @@
 version: "3.7"
 
-# Bygger på Umbrels officielle Immich-app og Noodle Gallerys egen docker-compose.yml
-# (v5.11.1). Database og Redis følger Noodle Gallerys anbefalede images.
+# Kopi af Umbrels officielle Immich-app (getumbrel/umbrel-apps, immich v3.4.2).
+# Eneste forskelle: server- og machine-learning-imaget er Noodle Gallerys, og
+# værtsnavnene bruger dette app-ID. Hold resten i takt med den officielle app.
 
 x-environment: &env
   NODE_ENV: "production"
-  TZ: "Europe/Copenhagen"
   DB_HOSTNAME: "bosund-noodle-gallery_postgres_1"
   DB_USERNAME: &db_username "immich"
-  # Databasen er kun tilgængelig internt i appens netværk. APP_SEED er en
-  # stabil, unik værdi pr. app og installation, som umbrelOS genererer.
-  DB_PASSWORD: &db_password ${APP_SEED}
+  DB_PASSWORD: &db_password "moneyprintergobrrr"
   DB_DATABASE_NAME: &db_database_name "immich"
   REDIS_HOSTNAME: "bosund-noodle-gallery_redis_1"
   LOG_LEVEL: "log"
+  JWT_SECRET: ${APP_SEED}
+  DISABLE_REVERSE_GEOCODING: "false"
+  REVERSE_GEOCODING_PRECISION: "3"
+  PUBLIC_LOGIN_PAGE_MESSAGE: ""
   IMMICH_MACHINE_LEARNING_URL: "http://bosund-noodle-gallery_machine-learning_1:3003"
 
 services:
@@ -21,8 +23,6 @@ services:
     environment:
       APP_HOST: bosund-noodle-gallery_server_1
       APP_PORT: 2283
-      # Mobilappen taler direkte med API'et, så Umbrels login slås fra.
-      # Noodle Gallery har sit eget login.
       PROXY_AUTH_ADD: "false"
 
   server:
@@ -46,22 +46,22 @@ services:
     restart: on-failure
 
   redis:
-    image: valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    image: valkey/valkey:8-bookworm@sha256:fea8b3e67b15729d4bb70589eb03367bab9ad1ee89c876f54327fc7c6e618571
     user: "1000:1000"
     restart: on-failure
     volumes:
       - ${APP_DATA_DIR}/data/redis:/data
 
   postgres:
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
-    # Postgres-imaget virker ikke uden root (samme som i den officielle Immich-app)
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:41eacbe83eca995561fe43814fd4891e16e39632806253848efaf04d3c8a8b84
+    # new postgres image does not work rootless
+    #user: "1000:1000"
     environment:
       <<: *env
       POSTGRES_PASSWORD: *db_password
       POSTGRES_USER: *db_username
       POSTGRES_DB: *db_database_name
       POSTGRES_INITDB_ARGS: "--data-checksums"
-    shm_size: 128mb
     volumes:
       - ${APP_DATA_DIR}/data/postgres:/var/lib/postgresql/data
     restart: on-failure
