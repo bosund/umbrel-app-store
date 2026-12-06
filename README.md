@@ -11,6 +11,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 | Stash (stashapp) | `bosund-stash` | 0.32.0 | 9999 | Medieorganiser. Ikke den officielle Umbrel-app "Stash". Peg Samling på en mappe i Files |
 | Face Helper (Stash) | `bosund-face-helper` | 1.0.0 | 11535 | Face helper til Stash-plugin'et Better Organizing AI. Intet login |
 | Duplicati (alle brugere) | `bosund-duplicati` | 2.4.1.2 | 38477 | Som den officielle Duplicati, men kan også tage backup af andre brugeres filer (`/members`) |
+| Cloud Commander (alle brugere) | `bosund-cloudcmd` | 19.25.1 | 8030 | Filhåndtering med to ruder. Ser ejerens og alle brugeres filer. Umbrels login |
 
 ## Tilføj storen i umbrelOS
 

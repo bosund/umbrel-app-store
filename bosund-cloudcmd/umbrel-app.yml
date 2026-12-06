@@ -1,0 +1,53 @@
+manifestVersion: 1
+id: bosund-cloudcmd
+category: files
+name: Cloud Commander (alle brugere)
+version: "19.25.1"
+tagline: Filhåndtering med to ruder til alle brugeres filer på Umbrel
+icon: https://raw.githubusercontent.com/coderaiser/cloudcmd/master/img/logo/cloudcmd.png
+description: >-
+  Cloud Commander er en filhåndtering i browseren med to ruder, som Total Commander og
+  Midnight Commander. Den kan betjenes med tastaturet: F3 vis, F4 redigér, F5 kopiér, F6 flyt,
+  F7 ny mappe og F8 slet.
+
+
+  Funktioner:
+
+  - To ruder side om side, kopiér og flyt mellem dem
+
+  - Pak og udpak zip og tar.gz (ikke 7z)
+
+  - Vis billeder, video, lyd og PDF
+
+  - Indbygget teksteditor
+
+  - Upload og download
+
+
+  Mapper i Cloud Commander:
+
+  - Ejer: owner-kontoens filer (Home)
+
+  - Brugere/<bruger>/home: hver af de øvrige brugeres filer (umbrelOS 2.1 og nyere)
+
+
+  Appen bruger Umbrels login. Konsol, terminal og indstillingsdialog er slået fra.
+
+
+  ⚠️ Cloud Commander kan læse, ændre og slette alle brugeres filer. Del kun appen med
+  personer, der må se og ændre alles data. Slettede filer går ikke i Umbrels papirkurv.
+releaseNotes: >-
+  Første version i Bosund-app-storen, baseret på Cloud Commander 19.25.1.
+
+
+  Fulde release notes: https://github.com/coderaiser/cloudcmd/releases
+developer: coderaiser
+website: https://cloudcmd.io
+dependencies: []
+repo: https://github.com/coderaiser/cloudcmd
+support: https://github.com/coderaiser/cloudcmd/issues
+port: 8030
+gallery: []
+path: ""
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

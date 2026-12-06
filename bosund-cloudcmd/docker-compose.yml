@@ -1,0 +1,33 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Umbrels login beskytter appen. Cloud Commanders eget login er slået fra.
+      APP_HOST: bosund-cloudcmd_server_1
+      APP_PORT: 8000
+
+  server:
+    image: coderaiser/cloudcmd:19.25.1@sha256:6c172fcb6b9f6f510158c069d3f17f7fa0205825902da376efb68f8fa11c5912
+    # Umbrels filer (også andre brugeres) ejes af 1000:1000.
+    user: "1000:1000"
+    restart: on-failure
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+      # Owner-kontoens filer. umbrelOS oversætter data/storage til home.
+      - ${UMBREL_ROOT}/data/storage:/filer/Ejer
+      # Øvrige brugeres filer (umbrelOS 2.1+): /filer/Brugere/<bruger>/home.
+      - ${UMBREL_ROOT}/members:/filer/Brugere
+    environment:
+      HOME: /data
+      CLOUDCMD_NAME: "Cloud Commander"
+      CLOUDCMD_ROOT: /filer
+      CLOUDCMD_OPEN: "false"
+      CLOUDCMD_CONTACT: "false"
+      # Ingen konsol eller terminal: appen må kun håndtere filer.
+      CLOUDCMD_CONSOLE: "false"
+      CLOUDCMD_TERMINAL: "false"
+      # Indstillingsdialogen er slået fra, så rod, terminal og login ikke kan
+      # ændres fra brugerfladen.
+      CLOUDCMD_CONFIG_DIALOG: "false"
+      CLOUDCMD_CONFIG_AUTH: "false"

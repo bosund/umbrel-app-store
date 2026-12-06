@@ -50,6 +50,15 @@ Set-StrictMode -Version Latest
 # Databaser (Postgres, Valkey) er bevidst ikke med: de opdateres manuelt.
 $Apps = @(
     @{
+        Id           = 'bosund-cloudcmd'
+        Name         = 'Cloud Commander'
+        ReleaseNotes = 'https://github.com/coderaiser/cloudcmd/releases'
+        Images       = @(
+            # Kun hovedvarianten (Debian): ingen -alpine/-slim/-io.
+            @{ Image = 'coderaiser/cloudcmd'; TagPattern = '^(\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
         Id           = 'bosund-codeg'
         Name         = 'Codeg'
         ReleaseNotes = 'https://github.com/spacering-net/codeg/releases'
