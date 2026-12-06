@@ -1,0 +1,35 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Stash-plugin'et taler med helperen gennem denne port (11535), uden login.
+      APP_HOST: bosund-face-helper_helper_1
+      APP_PORT: 11535
+      PROXY_AUTH_ADD: "false"
+
+  helper:
+    image: python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    restart: on-failure
+    # tini som PID 1, så helperen stopper med det samme ved SIGTERM.
+    init: true
+    stop_grace_period: 30s
+    # bootstrap.py installerer pakker og modeller i /data og starter helperen.
+    command: ["python", "/bootstrap/bootstrap.py"]
+    environment:
+      FACE_HELPER_PORT: "11535"
+      # Gren eller commit i OpenSourceLuffy/stash-plugins, som face_helper.py
+      # hentes fra. "main" følger plugin'et, når det opdateres i Stash.
+      PLUGIN_REF: main
+      PYTHONUNBUFFERED: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    volumes:
+      - ${APP_DATA_DIR}/bootstrap.py:/bootstrap/bootstrap.py:ro
+      # venv, face_helper.py og modeller (ca. 1 GB).
+      - ${APP_DATA_DIR}/data/helper:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:11535/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10m

@@ -1,0 +1,44 @@
+manifestVersion: 1
+id: bosund-face-helper
+category: ai
+name: Face Helper (Stash)
+version: "1.0.0"
+tagline: Ansigter og lignende billeder til Stash-plugin'et Better Organizing AI
+icon: https://raw.githubusercontent.com/stashapp/stash/develop/ui/v2.5/public/stash_icon.png
+description: >-
+  Den lokale "face helper" til Stash-plugin'et Better Organizing AI Add-on (OpenSourceLuffy).
+  Den finder ansigter og laver "fingeraftryk" af ansigter og billeder, så plugin'et kan
+  genkende performere, foreslå tags ud fra lignende billeder, lave body tags og søge på
+  beskrivelser. Alt kører lokalt på din Umbrel.
+
+
+  Opsætning i Stash (stashapp):
+
+  1. Installér plugin'et Better Organizing AI Add-on i Stash.
+
+  2. Sæt plugin'ets face helper-adresse til http://<din-umbrels-ip>:11535
+
+  3. Åbn plugin'ets AI setup & troubleshooting (/ai-setup i Stash) og tjek, at helperen svarer.
+
+
+  Første start tager nogle minutter: Python-pakker og modeller (ca. 1 GB) hentes. Følg med i
+  appens log. face_helper.py hentes igen ved hver start, så den passer til plugin'ets version.
+
+
+  AI-modellen til tags og titler kører i Ollama-appen, ikke her.
+
+
+  ⚠️ Helperen har intet login og svarer alle på dit lokale netværk på port 11535. Den gemmer
+  intet, men udstil ikke porten på internettet.
+releaseNotes: >-
+  Første version i Bosund-app-storen.
+developer: OpenSourceLuffy
+website: https://github.com/OpenSourceLuffy/stash-plugins/tree/main/plugins/BetterTaggingAI
+dependencies: []
+repo: https://github.com/OpenSourceLuffy/stash-plugins
+support: https://github.com/OpenSourceLuffy/stash-plugins/issues
+port: 11535
+gallery: []
+path: "/health"
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

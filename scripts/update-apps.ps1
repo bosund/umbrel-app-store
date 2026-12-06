@@ -76,6 +76,15 @@ $Apps = @(
         )
     }
     @{
+        Id           = 'bosund-face-helper'
+        Name         = 'Face Helper (Stash)'
+        ReleaseNotes = 'https://github.com/OpenSourceLuffy/stash-plugins/blob/main/plugins/BetterTaggingAI/CHANGELOG.md'
+        Images       = @(
+            # Kun patch-opdateringer af Python 3.12; pakkerne i bootstrap.py er bygget til den.
+            @{ Image = 'python'; TagPattern = '^(3\.12\.\d+)-slim$' }
+        )
+    }
+    @{
         Id           = 'bosund-noodle-gallery'
         Name         = 'Noodle Gallery'
         ReleaseNotes = 'https://github.com/open-noodle/gallery/releases'
@@ -257,7 +266,7 @@ foreach ($appCfg in $Apps) {
     $manifest = Read-Text $manifestPath
     $oldVersion = [regex]::Match($manifest, '(?m)^version:\s*"?([^"\r\n]+)"?').Groups[1].Value
     $main = $state | Where-Object { $_.Cfg.ContainsKey('Main') -and $_.Cfg.Main } | Select-Object -First 1
-    if ($main.NewTag) {
+    if ($main -and $main.NewTag) {
         $newVersion = "$($main.Versions[$main.NewTag])"
     }
     else {
@@ -270,7 +279,7 @@ foreach ($appCfg in $Apps) {
     $lines = @(foreach ($u in $updates) { "  - $($u.Cfg.Image): $($u.CurrentTag) → $($u.NewTag)" })
     $notes = @(
         'releaseNotes: >-'
-        "  Opdateret til $($appCfg.Name) $(if ($main.NewTag) { $newVersion } else { "$oldVersion (opdaterede afhængigheder)" })."
+        "  Opdateret til $($appCfg.Name) $(if ($main -and $main.NewTag) { $newVersion } else { "$oldVersion (opdaterede afhængigheder)" })."
         ''
         ''
         '  Ændrede images:'
