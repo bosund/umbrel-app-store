@@ -1,0 +1,44 @@
+# Kører scripts/update-apps.ps1 hver nat og pusher nye image-versioner til main.
+# umbrelOS installerer aldrig opdateringer selv: de vises i App Store, og du
+# trykker Opdatér, når du har læst release notes.
+name: Opdatér apps
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # hver nat kl. 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      dryrun:
+        description: "Kun vis hvad der ville ændres (DryRun)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-apps
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Git-identitet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Kør update-apps.ps1
+        shell: pwsh
+        run: |
+          if ('${{ inputs.dryrun }}' -eq 'true') {
+            ./scripts/update-apps.ps1 -DryRun
+          } else {
+            ./scripts/update-apps.ps1
+          }

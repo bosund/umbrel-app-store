@@ -26,7 +26,13 @@
   Commit lokalt, men push ikke.
 
 .PARAMETER App
-  Opdatér kun disse app-ID'er, fx -App bosund-rustfs.
+  Opdatér kun disse app-ID'er, fx -App bosund-rustfs. En manuel app (Manual)
+  opdateres, når den nævnes her.
+
+.PARAMETER Manual
+  Opdatér kun de apps, der er markeret Manual (fx Codeg). Uden -Manual og -App
+  springes de over; det er sådan GitHub Actions kører scriptet hver nat.
+  Brug scripts/update-manual-apps.ps1.
 
 .EXAMPLE
   pwsh scripts/update-apps.ps1 -DryRun
@@ -35,7 +41,8 @@
 param(
     [switch]$DryRun,
     [switch]$NoPush,
-    [string[]]$App
+    [string[]]$App,
+    [switch]$Manual
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,6 +54,8 @@ Set-StrictMode -Version Latest
 # TagPattern:  regex for tags der må bruges; gruppe 1 = versionsnummer
 # Main:        appens hovedimage; dets version bliver appens version
 # Group:       images i samme gruppe opdateres kun til et tag de alle har
+# Manual:      appen opdateres ikke automatisk (GitHub Actions), kun lokalt med
+#              scripts/update-manual-apps.ps1 eller -App <id>
 # Databaser (Postgres, Valkey) er bevidst ikke med: de opdateres manuelt.
 $Apps = @(
     @{
@@ -71,6 +80,7 @@ $Apps = @(
     @{
         Id           = 'bosund-codeg'
         Name         = 'Codeg'
+        Manual       = $true
         ReleaseNotes = 'https://github.com/spacering-net/codeg/releases'
         Images       = @(
             @{ Image = 'ghcr.io/spacering-net/codeg'; TagPattern = '^(\d+\.\d+\.\d+)$'; Main = $true }
@@ -230,7 +240,13 @@ if (-not $DryRun) {
 
 $changedApps = @()
 foreach ($appCfg in $Apps) {
-    if ($App -and $App -notcontains $appCfg.Id) { continue }
+    $isManual = $appCfg.ContainsKey('Manual') -and $appCfg.Manual
+    if ($App) {
+        if ($App -notcontains $appCfg.Id) { continue }
+    }
+    elseif ([bool]$Manual -ne $isManual) {
+        continue  # natlig kørsel: kun automatiske apps; -Manual: kun manuelle
+    }
     Write-Host "`n== $($appCfg.Name) ($($appCfg.Id))" -ForegroundColor Cyan
 
     $composePath = Join-Path $RepoRoot "$($appCfg.Id)/docker-compose.yml"
