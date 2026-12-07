@@ -7,7 +7,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 | Dockhand | `bosund-dockhand` | 1.0.60-1 | 3866 | Isoleret Docker-in-Docker, som Umbrels Portainer/Dockge |
 | RustFS | `bosund-rustfs` | 1.0.7 | 9540 (konsol), 9541 (S3) | Root-bruger `umbrel`. Adgangskoden vises i umbrelOS |
 | Noodle Gallery | `bosund-noodle-gallery` | 5.11.1-1 (Immich 3.4.2) | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich |
-| Codeg | `bosund-codeg` | 0.51.1 | 3086 | Web-workspace til AI-kodningsagenter. Token = adgangskoden i umbrelOS |
+| Codeg | `bosund-codeg` | 0.52.0 | 3086 | Web-workspace til AI-kodningsagenter. Token = adgangskoden i umbrelOS |
 | Stash (stashapp) | `bosund-stash` | 0.32.0 | 9999 | Medieorganiser. Ikke den officielle Umbrel-app "Stash". Peg Samling på en mappe i Files |
 | Face Helper (Stash) | `bosund-face-helper` | 1.0.0 | 11535 | Face helper til Stash-plugin'et Better Organizing AI. Intet login |
 | Duplicati (alle brugere) | `bosund-duplicati` | 2.4.1.2 | 38477 | Som den officielle Duplicati, men kan også tage backup af andre brugeres filer (`/members`) |

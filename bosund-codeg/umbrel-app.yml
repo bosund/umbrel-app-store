@@ -2,7 +2,7 @@ manifestVersion: 1
 id: bosund-codeg
 category: developer
 name: Codeg
-version: "0.51.1"
+version: "0.52.0"
 tagline: Ét workspace til alle dine AI-kodningsagenter
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
@@ -31,7 +31,12 @@ description: >-
   ⚠️ Agenterne kører som root i containeren og kan læse og ændre alt i de mapper, appen har
   adgang til, også mappen du vælger som Projekter.
 releaseNotes: >-
-  Første version i Bosund-app-storen, baseret på Codeg 0.51.1.
+  Opdateret til Codeg 0.52.0.
+
+
+  Ændrede images:
+
+  - ghcr.io/spacering-net/codeg: 0.51.1 → 0.52.0
 
 
   Fulde release notes: https://github.com/spacering-net/codeg/releases

@@ -9,7 +9,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: ghcr.io/spacering-net/codeg:0.51.1@sha256:5c1e64561e7bfc0f27c7fa81315fec8311a471a5e5898a0118b865a009f8bafb
+    image: ghcr.io/spacering-net/codeg:0.52.0@sha256:21991649b000f179d47900848cc314fac681214f286dae5268d31f7f26c30adb
     restart: on-failure
     stop_grace_period: 1m
     volumes:
