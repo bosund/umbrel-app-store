@@ -59,6 +59,16 @@ $Apps = @(
         )
     }
     @{
+        Id           = 'bosund-cloudflared'
+        Name         = 'Cloudflare Tunnel'
+        ReleaseNotes = 'https://github.com/cloudflare/cloudflared/releases'
+        Images       = @(
+            @{ Image = 'cloudflare/cloudflared'; TagPattern = '^(\d+\.\d+\.\d+)$'; Main = $true }
+            # Siden (server.py) bruger kun standardbiblioteket; kun patch-opdateringer af Python 3.15.
+            @{ Image = 'python'; TagPattern = '^(3\.15\.\d+)-alpine$' }
+        )
+    }
+    @{
         Id           = 'bosund-codeg'
         Name         = 'Codeg'
         ReleaseNotes = 'https://github.com/spacering-net/codeg/releases'

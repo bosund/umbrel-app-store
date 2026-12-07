@@ -1,0 +1,52 @@
+manifestVersion: 1
+id: bosund-cloudflared
+category: networking
+name: Cloudflare Tunnel
+version: "2026.12.0"
+tagline: Få adgang til dine Umbrel-apps fra internettet via Cloudflares netværk
+icon: https://getumbrel.github.io/umbrel-apps-gallery/cloudflared/icon.svg
+description: >-
+  Start en sikker tunnel, så du kan nå dine Umbrel-apps fra internettet via Cloudflares
+  netværk. Du skal ikke åbne porte i routeren. cloudflared laver kun udgående forbindelser
+  til Cloudflare.
+
+
+  Appen bruger Cloudflares officielle cloudflared-image og en lille side, hvor du indsætter
+  tunnel-tokenet og ser status og de offentlige adresser.
+
+
+  Sådan kommer du i gang:
+
+  1. Opret en tunnel i Cloudflare Zero Trust → Networks → Tunnels (type Cloudflared).
+
+  2. Kopiér installationskommandoen med tokenet, og indsæt den i appen.
+
+  3. Tilføj offentlige adresser i Cloudflare, fx http://umbrel.local:<appens port>.
+
+
+  Du skal have en Cloudflare-konto med dit eget domæne.
+
+
+  Appen bruger samme port som Umbrels officielle Cloudflare Tunnel-app og kan ikke
+  installeres samtidig med den.
+
+
+  ⚠️ Apps, der kan nås fra internettet, tiltrækker angribere og bots. Udstil kun apps,
+  der er harmløse eller har stærk adgangskontrol.
+releaseNotes: >-
+  Første version i Bosund-app-storen med cloudflared 2026.12.0.
+
+
+  Fulde release notes: https://github.com/cloudflare/cloudflared/releases
+developer: Cloudflare
+website: https://www.cloudflare.com/products/tunnel/
+dependencies: []
+repo: https://github.com/cloudflare/cloudflared
+support: https://github.com/bosund/umbrel-app-store/issues
+port: 4499
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store
