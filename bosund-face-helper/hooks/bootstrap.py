@@ -3,8 +3,8 @@
 Gør det samme som plugin'ets face-helper/setup.sh, men i en container:
   1. Et venv med de faste pakkeversioner i /data/venv (kun første gang, eller
      når REQUIREMENTS ændres).
-  2. face_helper.py hentes fra plugin'ets repo ved hver start, så helperen
-     følger plugin'et. Kan den ikke hentes, bruges den gemte kopi.
+  2. face_helper.py hentes ved hver start fra plugin'ets repo i den version,
+     PLUGIN_REF peger på. Kan den ikke hentes, bruges den gemte kopi.
   3. Modellerne hentes, hvis de mangler, og tjekkes mod plugin'ets SHA256SUMS.
   4. Starter helperen på 0.0.0.0:11535.
 """

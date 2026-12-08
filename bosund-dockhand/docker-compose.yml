@@ -27,7 +27,9 @@ services:
         --host unix:///data/docker.sock
         --pidfile /data/docker.pid
     volumes:
-      - ${APP_DATA_DIR}/entrypoint.sh:/entrypoint.sh
+      # Ligger i hooks/, fordi umbrelOS kun kopierer compose, templates, exports.sh,
+      # torrc og hooks/ ved opdateringer. Den køres ikke som hook (forkert navn).
+      - ${APP_DATA_DIR}/hooks/entrypoint.sh:/entrypoint.sh
       - ${APP_DATA_DIR}/data/docker:/data
 
   dockhand:

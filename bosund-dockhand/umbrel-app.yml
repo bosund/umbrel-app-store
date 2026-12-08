@@ -1,8 +1,10 @@
-manifestVersion: 1
+manifestVersion: 1.1
 id: bosund-dockhand
+storage:
+  dataRoot: data
 category: developer
 name: Dockhand
-version: "1.0.60-1"
+version: "1.0.60-2"
 tagline: Docker-administration med stacks, Git og flere miljøer
 icon: https://raw.githubusercontent.com/Finsys/dockhand/main/static/logo.svg
 description: >-
@@ -40,12 +42,13 @@ description: >-
   Første gang du åbner Dockhand: Opret det lokale miljø, hvis det ikke er oprettet automatisk
   (Settings → Environments → socket `/var/run/docker.sock`).
 releaseNotes: >-
-  Opdateret til Dockhand 1.0.60 (opdaterede afhængigheder).
+  Pakkeændringer, samme Dockhand 1.0.60:
 
 
-  Ændrede images:
+  - Docker-in-Docker-opstartsscriptet (entrypoint.sh) kommer nu også med ved fremtidige opdateringer.
 
-  - docker: 27.2.0-dind → 29.10.1-dind
+
+  - Appens data kan flyttes til et andet drev. Opstartshooken finder nu datamappen, også efter en flytning.
 
 
   Fulde release notes: https://github.com/Finsys/dockhand/releases

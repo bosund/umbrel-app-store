@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="${APP_DATA_DIR:-$(readlink -f "$(dirname "${BASH_SOURCE[0]}")/..")}"
+# Appens datamappe. APP_DATA_ROOT peger på den rigtige mappe, også hvis
+# brugeren har flyttet appens data til et andet drev.
+DATA_DIR="${APP_DATA_ROOT:-${APP_DIR}/data}"
+
+# Codeg kørte som root før 0.52.0-1, så database, logs, hjemmemappe og projekter
+# kan være ejet af root. Containeren kører nu som 1000:1000 (samme ejer som
+# filerne i Filer) og skal kunne skrive i dem. Rører kun filer, der ikke
+# allerede ejes af 1000, så hooken er hurtig og kan køres igen og igen.
+for dir in codeg home projects; do
+  if [[ -d "${DATA_DIR}/${dir}" ]]; then
+    find "${DATA_DIR}/${dir}" \( ! -uid 1000 -o ! -gid 1000 \) -exec chown -h 1000:1000 {} +
+  fi
+done

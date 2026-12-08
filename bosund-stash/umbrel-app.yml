@@ -1,8 +1,10 @@
-manifestVersion: 1
+manifestVersion: 1.1
 id: bosund-stash
+storage:
+  dataRoot: data
 category: media
 name: Stash (stashapp)
-version: "0.32.0"
+version: "0.32.0-1"
 tagline: Organisér og gennemse din videosamling med tags og metadata
 icon: https://raw.githubusercontent.com/stashapp/stash/develop/ui/v2.5/public/stash_icon.png
 description: >-
@@ -30,7 +32,10 @@ description: >-
   Tidszonen er UTC. Den kan ændres med miljøvariablen TZ, fx Europe/Copenhagen, under appens
   indstillinger.
 releaseNotes: >-
-  Første version i Bosund-app-storen, baseret på Stash v0.32.0.
+  Pakkeændringer, samme Stash v0.32.0:
+
+
+  - Appens data (database, indstillinger, covers og genererede filer) kan flyttes til et andet drev.
 
 
   Fulde release notes: https://github.com/stashapp/stash/releases

@@ -1,8 +1,10 @@
-manifestVersion: 1
+manifestVersion: 1.1
 id: bosund-rustfs
+storage:
+  dataRoot: data
 category: files
 name: RustFS
-version: "1.0.7"
+version: "1.0.7-1"
 tagline: S3-kompatibelt objektlager skrevet i Rust
 icon: https://raw.githubusercontent.com/rustfs/console/main/app/icon.svg
 description: >-
@@ -29,7 +31,10 @@ description: >-
   ⚠️ S3-trafikken er ukrypteret HTTP. Udstil ikke port 9541 på internettet uden en reverse
   proxy med TLS.
 releaseNotes: >-
-  Første version i Bosund-app-storen, baseret på RustFS 1.0.7.
+  Pakkeændringer, samme RustFS 1.0.7:
+
+
+  - Appens data (buckets og logs) kan flyttes til et andet drev.
 
 
   Fulde release notes: https://github.com/rustfs/rustfs/releases

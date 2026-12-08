@@ -1,8 +1,10 @@
-manifestVersion: 1
+manifestVersion: 1.1
 id: bosund-codeg
+storage:
+  dataRoot: data
 category: developer
 name: Codeg
-version: "0.52.0"
+version: "0.52.0-1"
 tagline: Ét workspace til alle dine AI-kodningsagenter
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
@@ -17,8 +19,9 @@ description: >-
 
   Mapper:
 
-  - /projects: dine projekter. Peg den på en mappe i Files under appens indstillinger
-  (Projekter). Som standard ligger den i appens egne data.
+  - /projects: dine projekter. Peg den på en mappe i Filer under appens indstillinger
+  (Projekter), så projekterne ligger synligt i dit drev. Som standard ligger den i appens
+  egne data. Codeg kører som samme bruger som Filer, så du kan ændre og slette filerne dér.
 
   - /root: agenternes logins, SSH-nøgler og globalt installerede npm-pakker. Bevares ved
   opdateringer.
@@ -28,15 +31,18 @@ description: >-
   forsvinder, næste gang containeren genskabes.
 
 
-  ⚠️ Agenterne kører som root i containeren og kan læse og ændre alt i de mapper, appen har
-  adgang til, også mappen du vælger som Projekter.
+  ⚠️ Agenterne kan læse og ændre alt i de mapper, appen har adgang til, også mappen du
+  vælger som Projekter.
 releaseNotes: >-
-  Opdateret til Codeg 0.52.0.
+  Pakkeændringer, samme Codeg 0.52.0:
 
 
-  Ændrede images:
+  - Codeg kører nu som samme bruger som Filer (1000:1000) i stedet for root. Projekter i en
+  mappe, du har valgt i Filer, kan derfor ændres og slettes dér. Eksisterende filer i appens
+  data får den nye ejer ved første start.
 
-  - ghcr.io/spacering-net/codeg: 0.51.1 → 0.52.0
+
+  - Appens data (database, hjemmemappe med agent-logins og projekter) kan flyttes til et andet drev.
 
 
   Fulde release notes: https://github.com/spacering-net/codeg/releases
@@ -52,7 +58,7 @@ deterministicPassword: true
 folderAccess:
   - id: projects
     name: Projekter
-    note: Mappen med de projekter, agenterne arbejder i. Findes i Codeg som /projects.
+    note: Vælg en mappe i Filer til projekterne, så de ligger synligt i dit drev. Findes i Codeg som /projects.
     mounts:
       - service: server
         targetPath: /projects

@@ -1,8 +1,10 @@
-manifestVersion: 1
+manifestVersion: 1.1
 id: bosund-cloudcmd
+storage:
+  dataRoot: data
 category: files
 name: Cloud Commander (alle brugere)
-version: "19.25.1"
+version: "19.25.1-1"
 tagline: Filhåndtering med to ruder til alle brugeres filer på Umbrel
 icon: https://raw.githubusercontent.com/coderaiser/cloudcmd/master/img/logo/cloudcmd.png
 description: >-
@@ -37,7 +39,10 @@ description: >-
   ⚠️ Cloud Commander kan læse, ændre og slette alle brugeres filer. Del kun appen med
   personer, der må se og ændre alles data. Slettede filer går ikke i Umbrels papirkurv.
 releaseNotes: >-
-  Første version i Bosund-app-storen, baseret på Cloud Commander 19.25.1.
+  Pakkeændringer, samme Cloud Commander 19.25.1:
+
+
+  - Appens egne data kan flyttes til et andet drev.
 
 
   Fulde release notes: https://github.com/coderaiser/cloudcmd/releases

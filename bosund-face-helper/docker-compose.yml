@@ -3,10 +3,10 @@ version: "3.7"
 services:
   app_proxy:
     environment:
-      # Stash-plugin'et taler med helperen gennem denne port (11535), uden login.
+      # Umbrels login beskytter port 11535. Stash-plugin'et kalder helperen direkte
+      # på http://bosund-face-helper_helper_1:11535 over Umbrels interne netværk.
       APP_HOST: bosund-face-helper_helper_1
       APP_PORT: 11535
-      PROXY_AUTH_ADD: "false"
 
   helper:
     image: python:3.12.16-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
@@ -18,13 +18,15 @@ services:
     command: ["python", "/bootstrap/bootstrap.py"]
     environment:
       FACE_HELPER_PORT: "11535"
-      # Gren eller commit i OpenSourceLuffy/stash-plugins, som face_helper.py
-      # hentes fra. "main" følger plugin'et, når det opdateres i Stash.
-      PLUGIN_REF: main
+      # Commit i OpenSourceLuffy/stash-plugins, som face_helper.py hentes fra
+      # (77d29aecb7 = plugin 1.9.2). Kan ændres under appens indstillinger.
+      PLUGIN_REF: 77d29aecb72d398387210696c406cac835dc018e
       PYTHONUNBUFFERED: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
     volumes:
-      - ${APP_DATA_DIR}/bootstrap.py:/bootstrap/bootstrap.py:ro
+      # Ligger i hooks/, fordi umbrelOS kun kopierer compose, templates, exports.sh,
+      # torrc og hooks/ ved opdateringer. Filen er ikke eksekverbar og køres ikke som hook.
+      - ${APP_DATA_DIR}/hooks/bootstrap.py:/bootstrap/bootstrap.py:ro
       # venv, face_helper.py og modeller (ca. 1 GB).
       - ${APP_DATA_DIR}/data/helper:/data
     healthcheck:

@@ -10,6 +10,10 @@ services:
 
   server:
     image: ghcr.io/spacering-net/codeg:0.52.0@sha256:21991649b000f179d47900848cc314fac681214f286dae5268d31f7f26c30adb
+    # Samme ejer som filerne i Filer, så projekter kan ændres og slettes dér.
+    # uid 1000 er brugeren "node" i imaget. hooks/pre-start giver ældre root-filer
+    # i appens data til 1000:1000.
+    user: "1000:1000"
     restart: on-failure
     stop_grace_period: 1m
     volumes:
@@ -18,11 +22,16 @@ services:
       # Hjemmemappen: agent-logins (~/.claude, ~/.codex …), SSH-nøgler, git-config
       # og npm-installerede agenter (se NPM_CONFIG_PREFIX). Overlever opdateringer.
       - ${APP_DATA_DIR}/data/home:/root
+      # Samme mappe som brugeren nodes hjemmemappe fra /etc/passwd, som ssh bruger
+      # til ~/.ssh uanset HOME.
+      - ${APP_DATA_DIR}/data/home:/home/node
       # Projekter, agenterne arbejder i. Kan peges på en mappe i Files under
       # appens indstillinger (folderAccess "projects" i umbrel-app.yml).
       - ${APP_DATA_DIR}/data/projects:/projects
     environment:
       CODEG_TOKEN: $APP_PASSWORD
+      # Hjemmemappen bliver /root som før, så agent-logins og stier ikke ændres.
+      HOME: /root
       CODEG_PORT: "3080"
       CODEG_HOST: "0.0.0.0"
       # Porte til agenternes dev-servere publiceres ikke på Umbrel.

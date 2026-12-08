@@ -22,6 +22,7 @@ services:
       - ${UMBREL_ROOT}/members:/members
       # Alle apps' data (fx Stashs database), kun til læsning.
       # Ved gendannelse lægges filerne et andet sted og kopieres på plads med appen stoppet.
+      # Apps, hvis data er flyttet til et andet drev, er ikke med her.
       - ${UMBREL_ROOT}/app-data:/appdata:ro
     environment:
       DUPLICATI__WEBSERVICE_PORT: "8200"

@@ -11,6 +11,7 @@ Skriv dansk i manifester, kommentarer, commit-beskeder og README.
 - **Images** fastlåses som `image:tag@sha256:…` med digestet for multi-arch-indekset (amd64 + arm64), ikke en enkelt platform.
 - **`APP_HOST`** i `app_proxy` er `<app-id>_<service>_1`.
 - **Data** ligger under `${APP_DATA_DIR}/data/…`. Hver datamappe har en `.gitkeep` i repoet.
+- **Opdateringer kopierer kun** `docker-compose.yml`, `*.template`, `exports.sh`, `torrc`, `hooks/` og `umbrel-app.yml` til installerede apps. En ny datamappe (`data/…/.gitkeep`) når kun nye installationer. Eksisterende installationer skal have den oprettet (og evt. `chown`'et) i en idempotent `hooks/pre-start`, ellers opretter Docker den som root.
 - **Porte** må ikke kollidere med `getumbrel/umbrel-apps` eller med de andre apps i denne store (se tabellen i README).
 - **Linjeskift:** `.gitattributes` tvinger LF (undtagen `*.cmd`). Scripts og hooks skal være eksekverbare: `git update-index --chmod=+x <fil>`.
 - **Versioner:** umbrelOS viser en opdatering, når `version` i `umbrel-app.yml` ændres. Ændres kun et hjælpe-image, får versionen en revision (`1.0.60` → `1.0.60-1`).
