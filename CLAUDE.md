@@ -54,7 +54,7 @@ GitHub Actions (`.github/workflows/update-apps.yml`) kører scriptet hver nat kl
 - Docker 29 dind flyttede `xtables-nft-multi` til `/usr/sbin`. Dockhands `entrypoint.sh` slår stien op.
 - Umbrels datamapper ejes af `1000:1000`. Images, der kører som en anden bruger, skal have `user: "1000:1000"`.
 - RustFS' konsol ligger på `/rustfs/console/` (roden giver S3 403), derfor `path` i manifestet.
-- `bosund-duplicati` findes, fordi den officielle Duplicati kun mounter ejerens home. umbrelOS 2.1 har andre brugeres filer under `members/<bruger>/home`. Apps, der skal se alle brugere (`bosund-duplicati`, `bosund-cloudcmd`), mounter `${UMBREL_ROOT}/data/storage` (ejerens home) og `${UMBREL_ROOT}/members`.
+- `bosund-duplicati` findes, fordi den officielle Duplicati kun mounter ejerens home. umbrelOS 2.1 har andre brugeres filer under `members/<bruger>/home`. Apps, der skal se alle brugere (`bosund-duplicati`, `bosund-cloudcmd`), mounter `${UMBREL_ROOT}/data/storage` (ejerens home) og `${UMBREL_ROOT}/members`. Duplicati mounter også `${UMBREL_ROOT}/app-data` skrivebeskyttet som `/appdata`, så apps' data (fx Stashs database) kan komme med i backuppen.
 - Cloud Commander: indstillinger sættes med `CLOUDCMD_*`-miljøvariabler. Konsol, terminal og indstillingsdialog skal forblive slået fra, da appen kan ændre alle brugeres filer. Den kan ikke udpakke 7z (kun zip og tar.gz).
 - Git Bash på Windows omskriver stier som `/filer` i `docker -e`. Brug `MSYS_NO_PATHCONV=1`.
 

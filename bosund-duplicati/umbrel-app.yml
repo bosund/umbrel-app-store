@@ -2,7 +2,7 @@ manifestVersion: 1
 id: bosund-duplicati
 category: files
 name: Duplicati (alle brugere)
-version: "2.4.1.2"
+version: "2.4.1.2-1"
 tagline: Krypteret backup af alle brugeres filer på Umbrel
 icon: https://getumbrel.github.io/umbrel-apps-gallery/duplicati/icon.svg
 description: >-
@@ -20,6 +20,10 @@ description: >-
 
   - /members/<bruger>/home: hver af de øvrige brugeres filer
 
+  - /appdata/<app-id>/data: apps' egne data, kun til læsning (fx Stashs database i
+  /appdata/bosund-stash/data/config). Stop appen eller brug appens egen backup-funktion,
+  så databaser ikke kopieres midt i en skrivning.
+
   - /data: Duplicatis egen konfiguration
 
 
@@ -33,8 +37,8 @@ description: >-
   Appen kan køre ved siden af den officielle Duplicati-app. Brug kun én af dem til de samme
   backups.
 releaseNotes: >-
-  Første version i Bosund-app-storen, baseret på Duplicati 2.4.1.2 og den officielle
-  Umbrel-app. Tilføjer adgang til de øvrige brugeres filer under /members.
+  Ny mappe /appdata med alle apps' data, kun til læsning, så fx Stashs database og
+  indstillinger kan komme med i backuppen.
 
 
   Fulde release notes: https://github.com/duplicati/duplicati/releases/tag/v2.4.1.2_stable_2026-11-30

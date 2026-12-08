@@ -19,8 +19,10 @@ services:
       # Owner-kontoens filer. umbrelOS oversætter data/storage til home.
       - ${UMBREL_ROOT}/data/storage:/umbrel
       # Øvrige brugeres filer (umbrelOS 2.1+): /members/<bruger>/home.
-      # Det er den eneste forskel fra den officielle Duplicati-app.
       - ${UMBREL_ROOT}/members:/members
+      # Alle apps' data (fx Stashs database), kun til læsning.
+      # Ved gendannelse lægges filerne et andet sted og kopieres på plads med appen stoppet.
+      - ${UMBREL_ROOT}/app-data:/appdata:ro
     environment:
       DUPLICATI__WEBSERVICE_PORT: "8200"
       DUPLICATI__WEBSERVICE_INTERFACE: "any"
