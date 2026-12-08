@@ -1,0 +1,47 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Kopia kræver sit eget login (basic auth), så Umbrels login slås fra.
+      APP_HOST: bosund-kopia_kopia_1
+      APP_PORT: 51515
+      PROXY_AUTH_ADD: "false"
+
+  kopia:
+    image: kopia/kopia:0.23.1@sha256:89fd95ee2942880ca00eae964266958a394421ddbdf69bca62e38afc55f5900e
+    # Umbrels filer (også andre brugeres) ejes af 1000:1000.
+    user: "1000:1000"
+    # Kopia knytter snapshots til bruger@værtsnavn. Fast navn, så kilder og
+    # planer ikke skifter, når containeren laves om.
+    hostname: umbrel
+    restart: on-failure
+    stop_grace_period: 1m
+    command:
+      - server
+      - start
+      - --insecure
+      - --address=0.0.0.0:51515
+      - --server-username=umbrel
+      - --server-password=${APP_PASSWORD}
+      - --ui-preferences-file=/app/config/ui-preferences.json
+    environment:
+      USER: umbrel
+      HOME: /app/config
+      TZ: "Europe/Copenhagen"
+      # Gem repository-adgangskoden i /app/config, så serveren selv
+      # forbinder igen efter en genstart.
+      KOPIA_PERSIST_CREDENTIALS_ON_CONNECT: "true"
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/app/config
+      - ${APP_DATA_DIR}/data/cache:/app/cache
+      - ${APP_DATA_DIR}/data/logs:/app/logs
+      - ${APP_DATA_DIR}/data/rclone:/app/rclone
+      # Alt, der kan tages backup af, ligger under /kilder.
+      # Ejerkontoens filer. umbrelOS oversætter data/storage til home.
+      - ${UMBREL_ROOT}/data/storage:/kilder/Ejer
+      # Øvrige brugeres filer (umbrelOS 2.1+): /kilder/Brugere/<bruger>/home.
+      - ${UMBREL_ROOT}/members:/kilder/Brugere
+      # Alle apps' data, kun til læsning. Gendan til en mappe under
+      # /kilder/Ejer, og kopiér filerne på plads med appen stoppet.
+      - ${UMBREL_ROOT}/app-data:/kilder/Apps:ro

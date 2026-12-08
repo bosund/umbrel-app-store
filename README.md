@@ -11,6 +11,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 | Stash (stashapp) | `bosund-stash` | 0.32.0-1 | 9999 | Medieorganiser. Ikke den officielle Umbrel-app "Stash". Peg Samling på en mappe i Files |
 | Face Helper (Stash) | `bosund-face-helper` | 1.1.0 | 11535 | Face helper til Stash-plugin'et Better Organizing AI. Stash kalder den internt |
 | Duplicati (alle brugere) | `bosund-duplicati` | 2.4.1.2-2 | 38477 | Som den officielle Duplicati, men kan også tage backup af andre brugeres filer (`/members`) og apps' data (`/appdata`, kun læsning) |
+| Kopia (alle brugere) | `bosund-kopia` | 0.23.1 | 51515 | Krypteret backup af ejeren, alle brugere og apps' data (`/kilder/Ejer`, `/kilder/Brugere`, `/kilder/Apps`). Login `umbrel` + adgangskoden i umbrelOS |
 | Cloud Commander (alle brugere) | `bosund-cloudcmd` | 19.25.1-1 | 8030 | Filhåndtering med to ruder. Ser ejerens og alle brugeres filer. Umbrels login |
 | Cloudflare Tunnel | `bosund-cloudflared` | 2026.12.0-1 | 4499 | Cloudflares officielle cloudflared + lille side til token og status. Samme port som den officielle app, kan ikke installeres samtidig |
 

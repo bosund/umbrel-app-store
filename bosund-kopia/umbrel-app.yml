@@ -1,0 +1,82 @@
+manifestVersion: 1.1
+id: bosund-kopia
+storage:
+  dataRoot: data
+folderAccess:
+  - id: repository
+    name: Backup-destination (valgfri)
+    note: >-
+      Vælg en mappe på et eksternt drev eller et netværksdrev, hvis backuppen skal ligge
+      lokalt. Vælg "Local Directory or NAS" i Kopia og stien /repository. Vælg ikke en mappe i
+      Home: den er også med i /kilder/Ejer, så backuppen ville tage backup af sig selv. Ikke
+      nødvendig ved backup til skyen (S3, B2, Google Drive m.fl.).
+    mounts:
+      - service: kopia
+        targetPath: /repository
+environment:
+  - name: TZ
+    services:
+      - kopia
+    default: Europe/Copenhagen
+    note: Tidszone for Kopias planlagte snapshots (fx Europe/Copenhagen eller Etc/UTC).
+category: files
+name: Kopia (alle brugere)
+version: "0.23.1"
+tagline: Hurtig, krypteret og deduplikeret backup af alle brugere og apps
+icon: https://raw.githubusercontent.com/kopia/kopia/master/icons/kopia.svg
+description: >-
+  Kopia laver krypterede, komprimerede og deduplikerede snapshots til fx S3 (også RustFS),
+  Backblaze B2, Azure, Google Cloud, SFTP, WebDAV, Google Drive via rclone eller et lokalt
+  drev. Snapshots kan planlægges, gennemses og gendannes fra web-interfacet.
+
+
+  Login: brugernavnet er umbrel, og adgangskoden står på appens side i umbrelOS.
+
+
+  Alt, der kan tages backup af, ligger under /kilder. Skriv stien under Snapshots → New
+  Snapshot:
+
+  - /kilder/Ejer: ejerkontoens filer (Home)
+
+  - /kilder/Brugere: de øvrige brugeres filer (/kilder/Brugere/<bruger>/home)
+
+  - /kilder/Apps: alle apps' egne data, kun til læsning. Tag snapshots af de enkelte apps
+  (fx /kilder/Apps/bosund-stash/data) frem for hele /kilder/Apps: nogle apps' databaser (fx
+  Postgres) ejes af en anden bruger og kan ikke læses, og så fejler snapshottet. Stop appen
+  eller brug appens egen backup-funktion, så databaser ikke kopieres midt i en skrivning.
+  Apps, hvis data er flyttet til et andet drev, er ikke med.
+
+
+  Første gang: Vælg en destination under Repository og en adgangskode til repository'et.
+  Skriv den ned. Uden den kan backuppen ikke gendannes.
+
+
+  Kopia husker repository-adgangskoden i appens data (data/config), så backups kører videre
+  efter en genstart. Tag derfor ikke backup af /kilder/Apps/bosund-kopia, og udelad den
+  mappe i andre backups (fx Duplicatis /appdata), så adgangskoden ikke ligger ved siden af
+  backuppen.
+
+
+  Ved backup til Google Drive m.fl. via rclone lægges rclone.conf i appens data/rclone (i
+  Kopia: /app/rclone/rclone.conf).
+
+
+  ⚠️ Kopia kan læse og skrive i alle brugeres filer, også ved gendannelse. Giv kun adgang
+  til appen til personer, der må se alles data.
+releaseNotes: ""
+developer: Kopia
+website: https://kopia.io/
+dependencies: []
+repo: https://github.com/kopia/kopia
+support: https://kopia.discourse.group/
+port: 51515
+gallery: []
+path: ""
+defaultUsername: umbrel
+deterministicPassword: true
+# Cache og logs kan laves igen.
+backupIgnore:
+  - data/cache/*
+  - data/logs/*
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

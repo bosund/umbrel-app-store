@@ -105,6 +105,15 @@ $Apps = @(
         )
     }
     @{
+        Id           = 'bosund-kopia'
+        Name         = 'Kopia'
+        ReleaseNotes = 'https://github.com/kopia/kopia/releases'
+        Images       = @(
+            # Kun stabile udgivelser (0.23.1). Natlige builds hedder 20261110.0.231742.
+            @{ Image = 'kopia/kopia'; TagPattern = '^(\d{1,2}\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
         Id           = 'bosund-face-helper'
         Name         = 'Face Helper (Stash)'
         ReleaseNotes = 'https://github.com/OpenSourceLuffy/stash-plugins/blob/main/plugins/BetterTaggingAI/CHANGELOG.md'
