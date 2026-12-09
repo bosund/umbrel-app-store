@@ -41,7 +41,7 @@ environment:
     note: Valgfrit. API-nøgle til AI-udbyderen. Ollama kræver ingen, men skriv fx "ollama". / Optional. API key for the AI provider. Ollama needs none; enter e.g. "ollama".
 category: files
 name: Immich Power Tools
-version: "0.26.0"
+version: "0.26.0-1"
 tagline: Extra tools for Immich and Noodle Gallery
 icon: https://raw.githubusercontent.com/immich-power-tools/immich-power-tools/main/public/android-chrome-512x512.png
 description: >-
@@ -120,7 +120,30 @@ description: >-
 
   In the app's settings you can set the Immich and Power Tools addresses, turn on OAuth login
   and choose an AI provider.
-releaseNotes: ""
+releaseNotes: >-
+  Pakkeændringer, samme Immich Power Tools 0.26.0:
+
+
+  - Virker nu med den officielle Immich eller med Noodle Gallery. ⚠️ Efter opdateringen skal du
+  vælge Noodle Gallery som afhængighed under appens indstillinger, hvis du bruger den.
+
+
+  - OAuth-login og Power Tools' egen adresse (til delte links og OAuth) kan sættes under appens
+  indstillinger.
+
+
+  ———
+
+
+  Package changes, same Immich Power Tools 0.26.0:
+
+
+  - Now works with the official Immich or with Noodle Gallery. ⚠️ After the update, choose
+  Noodle Gallery as the dependency in the app's settings if you use it.
+
+
+  - OAuth login and Power Tools' own address (for share links and OAuth) can be set in the
+  app's settings.
 developer: Varun Raj
 website: https://github.com/immich-power-tools/immich-power-tools
 dependencies:
