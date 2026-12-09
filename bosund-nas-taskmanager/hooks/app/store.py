@@ -1,6 +1,7 @@
 """Lagring: ringbuffer i hukommelsen (10 min, hvert sekund) og SQLite med
-1-minutsgennemsnit (24 t), 15-minutsgennemsnit (7 d), SMART-historik,
-selvtests, hændelser og indstillinger."""
+1-minutsgennemsnit (24 t), 15-minutsgennemsnit (5 uger, så "normalt for en onsdag kl. 14"
+kan beregnes), SMART-historik, poolens fyldning, advarselslog, selvtests, hændelser og
+indstillinger."""
 
 import collections
 import json
@@ -12,7 +13,7 @@ import time
 
 RING_SECONDS = 600
 KEEP_1M = 25 * 3600
-KEEP_15M = 8 * 86400
+KEEP_15M = 36 * 86400
 KEEP_SMART = 3 * 365 * 86400
 
 DEFAULT_SETTINGS = {
@@ -133,6 +134,11 @@ class Store:
             CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, ts INTEGER, level TEXT, key TEXT,
                 params TEXT, subject TEXT);
             CREATE TABLE IF NOT EXISTS disk_status (serial TEXT PRIMARY KEY, status TEXT, ts INTEGER);
+            CREATE TABLE IF NOT EXISTS pool_usage (pool TEXT, ts INTEGER, alloc REAL, size REAL,
+                PRIMARY KEY (pool, ts)) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS insight_log (id INTEGER PRIMARY KEY, key TEXT, level TEXT, params TEXT,
+                context TEXT, start INTEGER, end INTEGER);
+            CREATE INDEX IF NOT EXISTS insight_log_start ON insight_log(start);
         """)
         self.db.commit()
         self._mid = {name: i for i, name in self.db.execute("SELECT id, name FROM metric")}
@@ -187,6 +193,8 @@ class Store:
         self.db.execute("DELETE FROM h15m WHERE ts < ?", (now - KEEP_15M,))
         self.db.execute("DELETE FROM smart WHERE ts < ?", (now - KEEP_SMART,))
         self.db.execute("DELETE FROM events WHERE ts < ?", (now - 365 * 86400,))
+        self.db.execute("DELETE FROM insight_log WHERE start < ?", (now - 365 * 86400,))
+        self.db.execute("DELETE FROM pool_usage WHERE ts < ?", (now - KEEP_SMART,))
         self.db.commit()
 
     def metric_names(self):
@@ -353,6 +361,73 @@ class Store:
         with self.lock:
             self.db.execute("INSERT OR REPLACE INTO disk_status VALUES (?,?,?)", (serial, status, int(time.time())))
             self.db.commit()
+
+    # --- Poolens fyldning (én måling i timen, gemmes i 3 år) ---
+
+    def add_pool_usage(self, pool, alloc, size, now=None):
+        now = int(now or time.time())
+        with self.lock:
+            last = self.db.execute("SELECT MAX(ts) FROM pool_usage WHERE pool=?", (pool,)).fetchone()[0]
+            if last and now - last < 3600:
+                return
+            self.db.execute("INSERT OR REPLACE INTO pool_usage VALUES (?,?,?,?)", (pool, now, alloc, size))
+            self.db.commit()
+
+    def pool_usage(self, pool, days=90):
+        with self.lock:
+            return self.db.execute("SELECT ts, alloc, size FROM pool_usage WHERE pool=? AND ts>=? ORDER BY ts",
+                                   (pool, time.time() - days * 86400)).fetchall()
+
+    # --- Advarselslog ---
+
+    def insight_start(self, key, level, params, context, start):
+        with self.lock:
+            cur = self.db.execute("INSERT INTO insight_log(key, level, params, context, start) VALUES (?,?,?,?,?)",
+                                  (key, level, json.dumps(params or {}), json.dumps(context or {}), int(start)))
+            self.db.commit()
+            return cur.lastrowid
+
+    def insight_end(self, row_id, end, params=None):
+        with self.lock:
+            if params is None:
+                self.db.execute("UPDATE insight_log SET end=? WHERE id=?", (int(end), row_id))
+            else:
+                self.db.execute("UPDATE insight_log SET end=?, params=? WHERE id=?",
+                                (int(end), json.dumps(params), row_id))
+            self.db.commit()
+
+    def close_open_insights(self):
+        """Ved opstart: advarsler, der stadig stod åbne, sluttede senest ved sidste gemte minut."""
+        with self.lock:
+            last = self.db.execute("SELECT MAX(ts) FROM h1m").fetchone()[0] or int(time.time())
+            self.db.execute("UPDATE insight_log SET end=MAX(start, ?) WHERE end IS NULL", (last + 60,))
+            self.db.commit()
+
+    def insight_log(self, days=7, limit=300):
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT id, key, level, params, context, start, end FROM insight_log WHERE start>=? OR end IS NULL "
+                "ORDER BY start DESC LIMIT ?", (time.time() - days * 86400, limit)).fetchall()
+        return [{"id": r[0], "key": r[1], "level": r[2], "params": json.loads(r[3] or "{}"),
+                 "context": json.loads(r[4] or "{}"), "start": r[5], "end": r[6]} for r in rows]
+
+    # --- Normalniveau ---
+
+    def sums_15m(self, names, since):
+        """[(ts, sum)] af flere målinger pr. kvarter (fx alle diskes læs + skriv)."""
+        with self.lock:
+            ids = [self._mid[n] for n in names if n in self._mid]
+            if not ids:
+                return []
+            q = f"SELECT ts, SUM(v) FROM h15m WHERE m IN ({','.join('?' * len(ids))}) AND ts>=? GROUP BY ts ORDER BY ts"
+            return self.db.execute(q, (*ids, since)).fetchall()
+
+    def recent_sum(self, names, seconds=300):
+        """Gennemsnit af summen over de seneste sekunder (fra ringbufferen)."""
+        with self.lock:
+            cutoff = time.time() - seconds
+            vals = [sum(f.get(n, 0.0) for n in names) for t, f in self.ring if t >= cutoff and any(n in f for n in names)]
+        return sum(vals) / len(vals) if vals else None
 
     def db_size(self):
         try:

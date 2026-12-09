@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NAS Task Manager</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#06080c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NAS Task">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -27,6 +34,7 @@
       </div>
       <div class="top-right">
         <div class="seg" id="range" role="group"></div>
+        <select id="theme" aria-label="Theme"></select>
         <select id="lang" aria-label="Language"></select>
         <span class="live" id="live" title=""></span>
       </div>
@@ -41,7 +49,7 @@
 <dialog id="panel" class="panel" aria-labelledby="panel-title">
   <div class="panel-h"><div class="panel-t"><h2 id="panel-title"></h2><div id="panel-sub"></div></div>
     <button class="panel-x" id="panel-close" type="button"></button></div>
-  <div class="panel-body" id="panel-body"></div>
+  <div class="panel-body" id="panel-body"><div id="panel-static"></div><div id="panel-dyn"></div></div>
 </dialog>
 <script src="app.js"></script>
 </body>

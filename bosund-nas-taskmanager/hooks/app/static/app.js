@@ -63,11 +63,15 @@ const ic = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><pat
 
 function t(key, params) {
   let s = S.dict[key] ?? S.en[key] ?? key;
-  if (params) s = s.replace(/\{(\w+)\}/g, (_, k) => fmtParam(k, params[k]));
+  if (params) s = s.replace(/\{(\w+)\}/g, (_, k) => fmtParam(k, params[k], params));
   return s;
 }
-function fmtParam(k, v) {
+function fmtParam(k, v, all = {}) {
   if (v === null || v === undefined) return "–";
+  if ((k === "now" || k === "normal") && all.fmt && FMT[all.fmt]) return FMT[all.fmt](v);
+  if (k === "what") return t("bl.what." + v);
+  if (k === "basis") return t("bl.basis." + v);
+  if (k === "eta") return fmtDays(v);
   if (["swapped", "arc", "size", "read", "written"].includes(k)) return fmtBytes(v);
   if (k === "rate") return fmtRate(v);
   if (k === "counter") return t("ctr." + v);
@@ -175,11 +179,30 @@ class Chart {
     this.canvas.addEventListener("mouseleave", () => { this.hoverX = null; hideTip(); this.draw(); });
     this.ro = new ResizeObserver(() => this.draw());
     this.ro.observe(this.el);
-    S.charts.push(this);
+    if (!opts.own) S.charts.push(this);
   }
+  /** Periode: grafens egen (fx i et detaljevindue) eller sidens. */
+  get rng() { return this.opts.range || S.range; }
   get series() {
-    const s = typeof this.seriesDef === "function" ? this.seriesDef(S.flat) : this.seriesDef;
-    return s.map((x, i) => ({ color: COLORS[i % COLORS.length], ...x }));
+    if (typeof this.seriesDef !== "function") return this.seriesDef.map((x, i) => ({ color: COLORS[i % COLORS.length], ...x }));
+    return this.stable(this.seriesDef(S.flat)).map((x, i) => ({ color: COLORS[i % COLORS.length], ...x }));
+  }
+  /** Serier fra en funktion (fx top-6 apps) skifter højst hvert 30. sekund, og en serie
+   *  beholder sin plads og farve, så længe den er med. En ny overtager en ledig plads. */
+  stable(list) {
+    const now = Date.now();
+    this._defs ??= new Map();
+    for (const x of list) this._defs.set(x.key, x);
+    if (!this._slots?.length || now - this._slotsAt > 30000) {
+      const keys = list.map((x) => x.key);
+      const keep = (this._slots || []).map((k) => (keys.includes(k) ? k : null));
+      const fresh = keys.filter((k) => !keep.includes(k));
+      for (let i = 0; i < keep.length; i++) if (keep[i] === null && fresh.length) keep[i] = fresh.shift();
+      this._slots = [...keep.filter((k) => k !== null), ...fresh];
+      this._slotsAt = now;
+      for (const k of this._defs.keys()) if (!this._slots.includes(k)) this._defs.delete(k);
+    }
+    return this._slots.map((k) => this._defs.get(k)).filter(Boolean);
   }
   keys() { return this.series.flatMap((s) => s.deps || [s.key]); }
   setHistory(h) {
@@ -217,7 +240,7 @@ class Chart {
     g.clearRect(0, 0, w, h);
     const series = this.series;
     const now = Date.now();
-    const span = { "10m": 600, "1h": 3600, "24h": 86400, "7d": 604800 }[S.range] * 1000;
+    const span = { "10m": 600, "1h": 3600, "24h": 86400, "7d": 604800 }[this.rng] * 1000;
     const x0 = now - span, x1 = now;
     let vmax = this.opts.max ?? 0, vmin = this.opts.min ?? 0;
     const stacked = this.opts.stacked;
@@ -240,8 +263,8 @@ class Chart {
     const X = (ts) => padL + ((ts - x0) / (x1 - x0)) * W;
     const Y = (v) => padT + H - ((v - vmin) / (vmax - vmin || 1)) * H;
     if (!mini) {
-      g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 1; g.setLineDash([2, 4]);
-      g.fillStyle = "#8a94aa"; g.font = "11px system-ui"; g.textAlign = "left"; g.textBaseline = "middle";
+      g.strokeStyle = themeVar("--chart-grid"); g.lineWidth = 1; g.setLineDash([2, 4]);
+      g.fillStyle = themeVar("--chart-label"); g.font = "11px system-ui"; g.textAlign = "left"; g.textBaseline = "middle";
       const steps = this.compact ? 1 : 3;
       for (let i = 0; i <= steps; i++) {
         const v = vmin + ((vmax - vmin) * i) / steps, y = Math.round(Y(v)) + 0.5;
@@ -258,14 +281,14 @@ class Chart {
       }
     }
     // Let udglatning i live-visningen, så sekund-støj ikke dominerer.
-    const smooth = S.range === "10m" && this.opts.smooth !== false && !stacked ? 3 : 1;
+    const smooth = this.rng === "10m" && this.opts.smooth !== false && !stacked ? 3 : 1;
     const base = new Map();
     const fillAll = series.length <= 3 || stacked;
     series.forEach((s) => {
       let pts = (this.data[s.key] || []).filter((p) => p[0] >= x0 - 60000);
       if (!pts.length) return;
       if (smooth > 1) pts = pts.map((p, i) => { let a = 0, n = 0; for (let j = Math.max(0, i - smooth + 1); j <= i; j++) { a += pts[j][1]; n++; } return [p[0], a / n]; });
-      const gapMs = Math.max(span / 120, { "10m": 5000, "1h": 180000, "24h": 180000, "7d": 2700000 }[S.range]);
+      const gapMs = Math.max(span / 120, { "10m": 5000, "1h": 180000, "24h": 180000, "7d": 2700000 }[this.rng]);
       const segs = [];
       let cur = [], prev = null;
       for (const [ts, v] of pts) {
@@ -296,11 +319,11 @@ class Chart {
       const last = segs[segs.length - 1]?.slice(-1)[0];
       if (last && !mini && now - prev < 15000) {
         g.beginPath(); g.arc(last[0], last[1], 2.8, 0, Math.PI * 2); g.fillStyle = s.color; g.fill();
-        g.lineWidth = 2; g.strokeStyle = "#111620"; g.stroke();
+        g.lineWidth = 2; g.strokeStyle = themeVar("--panel"); g.stroke();
       }
     });
     if (this.hoverX !== null && this.hoverX !== undefined) {
-      g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 1; g.beginPath();
+      g.strokeStyle = themeVar("--chart-cursor"); g.lineWidth = 1; g.beginPath();
       g.moveTo(Math.round(this.hoverX) + 0.5, padT); g.lineTo(Math.round(this.hoverX) + 0.5, padT + H); g.stroke();
     }
     this.geom = { X, x0, x1, padL, W };
@@ -311,7 +334,7 @@ class Chart {
     const html = series.map((s) => {
       const arr = this.data[s.key] || [];
       const last = arr.length ? arr[arr.length - 1][1] : null;
-      return `<span><i style="background:${s.color}"></i>${esc(s.label)}<b>${this.fmt(last)}</b></span>`;
+      return `<span title="${esc(s.label)}"><i style="background:${s.color}"></i><em>${esc(s.label)}</em><b>${this.fmt(last)}</b></span>`;
     }).join("");
     if (this.legendEl._h !== html) { this.legendEl.innerHTML = html; this.legendEl._h = html; }
   }
@@ -330,7 +353,7 @@ class Chart {
       return best && bd < (x1 - x0) / 50 ? `<div class="tt-row"><span><i style="background:${s.color}"></i>${esc(s.label)}</span><b>${this.fmt(best[1])}</b></div>` : "";
     }).join("");
     if (!rows) return hideTip();
-    showTip(e.clientX, e.clientY, `<div class="tt-time">${fmtTime(ts / 1000, S.range === "7d" || S.range === "24h")}</div>${rows}`);
+    showTip(e.clientX, e.clientY, `<div class="tt-time">${fmtTime(ts / 1000, this.rng === "7d" || this.rng === "24h")}</div>${rows}`);
   }
   destroy() { this.ro.disconnect(); }
 }
@@ -354,16 +377,56 @@ function showTip(x, y, html) {
 }
 function hideTip() { $("#tooltip").hidden = true; }
 
-async function loadHistory() {
+async function loadHistoryFor(charts, range) {
   const keys = new Set();
-  for (const c of S.charts) for (const k of c.keys()) keys.add(k);
+  for (const c of charts) for (const k of c.keys()) keys.add(k);
   if (!keys.size) return;
   const list = [...keys];
   const h = {};
   for (let i = 0; i < list.length; i += 120) {
-    Object.assign(h, await api(`/api/history?range=${S.range}&metrics=${encodeURIComponent(list.slice(i, i + 120).join(","))}`));
+    Object.assign(h, await api(`/api/history?range=${range}&metrics=${encodeURIComponent(list.slice(i, i + 120).join(","))}`));
   }
-  for (const c of S.charts) c.setHistory(h);
+  for (const c of charts) c.setHistory(h);
+}
+function loadHistory() { return loadHistoryFor(S.charts, S.range); }
+
+/** Tema: auto (følger systemet), mørkt eller lyst. Graferne læser farverne fra CSS. */
+const THEME_CACHE = {};
+function themeVar(name) {
+  return (THEME_CACHE[name] ??= getComputedStyle(document.documentElement).getPropertyValue(name).trim());
+}
+const lightMQ = window.matchMedia("(prefers-color-scheme: light)");
+function applyTheme() {
+  const pref = localStorage.getItem("ntm.theme") || "auto";
+  const mode = pref === "auto" ? (lightMQ.matches ? "light" : "dark") : pref;
+  document.documentElement.dataset.theme = mode;
+  for (const k of Object.keys(THEME_CACHE)) delete THEME_CACHE[k];
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "light" ? "#f3f5f9" : "#06080c");
+  for (const c of [...S.charts, ...PANEL.charts]) c.draw();
+}
+lightMQ.addEventListener?.("change", applyTheme);
+
+/** Varighed i dage som "12 dage", "5 måneder" eller "2,5 år". */
+function fmtDays(d) {
+  if (d === null || d === undefined) return "–";
+  if (d < 60) return t("f.days", { n: Math.max(1, Math.round(d)) });
+  if (d < 730) return t("f.months", { n: Math.round(d / 30.44) });
+  return t("f.years", { n: fmtNum(d / 365.25, d < 3650 ? 1 : 0) });
+}
+/** Kort tekst om, hvornår en pool bliver fuld. */
+function forecastText(fc) {
+  if (!fc) return "";
+  if (fc.d100 !== undefined && fc.d100 !== null) return t("f.full_in", { d: fmtDays(fc.d100) });
+  if (fc.growing === false) return t("f.not_growing");
+  if ((fc.days || 0) < 7) return t("f.wait", { n: 7 - (fc.days || 0) });
+  return "";
+}
+/** "normalt 12 %" til et nøgletal, ud fra serverens normalniveau. */
+function normText(name, fmt) {
+  const b = S.baseline?.[name];
+  if (!b) return "";
+  const v = (FMT[fmt] || FMT.num)(b.normal);
+  return `<span class="norm ${b.unusual ? "hi" : ""}" title="${esc(t("bl.title", { basis: b.basis, n: b.days }))}">${esc(t("bl.normal", { v }))}</span>`;
 }
 
 /** Lille sparkline i sidebjælken (egen ringbuffer, uafhængig af fanen). */
@@ -525,7 +588,7 @@ const memSeries = () => [{ key: "x.mem.pct", label: t("k.mem"), color: C.mem, de
 const TABS = {};
 
 function tile(id, label, color, go) {
-  return `<div class="card tile" style="--tc:${color}" ${go ? `data-go="${go}"` : ""}><div class="l"><i style="background:${color}"></i>${esc(label)}</div>
+  return `<div class="card tile" style="--tc:${color}" ${go ? `data-go="${go}"` : ""}><div class="l"><i style="background:${color}"></i>${esc(label)}<span id="${id}-n" class="norm-slot"></span></div>
     <div class="v" id="${id}">–</div><div class="d" id="${id}-d"></div><div id="${id}-c"></div></div>`;
 }
 
@@ -562,7 +625,12 @@ TABS.overview = {
     $("#view").onclick = (e) => {
       const tl = e.target.closest("[data-go]");
       if (tl) location.hash = tl.dataset.go;
-      if (e.target.closest("#o-more")) openPanel("ins", `${ic("alert")} ${esc(t("c.insights"))}`, esc(t("o.ins_sub", { n: (S.insights || []).length })), () => `<div class="insights">${insightHtml(S.insights)}</div>`);
+      if (e.target.closest("#o-more")) {
+        openPanel("ins", `${ic("alert")} ${esc(t("c.insights"))}`, esc(t("o.ins_sub", { n: (S.insights || []).length })),
+          () => `<div class="insights">${insightHtml(S.insights)}</div><div class="sub-title">${t("il.recent")}</div>${insightLogHtml((S.ilog || []).filter((r) => !r.end || r.end > Date.now() / 1000 - 86400))}
+            <div class="small" style="margin-top:10px"><a href="#system">${t("il.all")} →</a></div>`);
+        loadInsightLog();
+      }
     };
     chartIn("k-cpu-c", [{ key: "cpu.busy", label: "CPU", color: C.cpu }], { fmt: "pct", max: 100, size: "mini" });
     chartIn("k-mem-c", memSeries, { fmt: "pct", max: 100, size: "mini" });
@@ -586,7 +654,7 @@ TABS.overview = {
     const col = { ok: C.ok, warning: C.warn, critical: C.crit }[worst];
     const circ = 2 * Math.PI * 40;
     const frac = worst === "ok" ? 1 : Math.max(0.12, 1 - nIssues / Math.max(ins.length, 1));
-    set("o-ring", `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="7"/>
+    set("o-ring", `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="var(--chart-grid)" stroke-width="7"/>
       <circle cx="46" cy="46" r="40" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circ * frac} ${circ}"/></svg>
       <div class="c" style="color:${col}">${worst === "ok" ? `<div>${ic("check")}<span>${t("o.ok")}</span></div>` : `<div><b>${nIssues}</b><span>${t("o.issues")}</span></div>`}</div>`);
     set("o-t1", worst === "ok" ? t("o.all_ok") : t("o.attention", { n: nIssues }));
@@ -596,7 +664,7 @@ TABS.overview = {
     set("o-meta", [[ "CPU", esc((S.meta.cpu_model || "").replace(/ w\/.*$/, "")) ], ["RAM", fmtIBytes(m.total)],
       [t("o.drives"), String((S.sys?.disks || []).length)], ["Apps", String((s.apps || []).length)]].map(([k, v]) => `<span>${esc(k)} <b>${v}</b></span>`).join(""));
     const p = (S.sys?.zfs?.pools || [])[0];
-    set("o-pool", p ? `<div class="row"><span>${ic("zfs")} ${esc(p.name)}</span><span><b>${fmtIBytes(p.alloc)}</b> / ${fmtIBytes(p.size)} · ${fmtNum(p.cap, 0)} %</span></div>${barOne(p.cap, usageColor(p.cap / 100) || C.cpu, "")}` : "");
+    set("o-pool", p ? `<div class="row"><span>${ic("zfs")} ${esc(p.name)}</span><span><b>${fmtIBytes(p.alloc)}</b> / ${fmtIBytes(p.size)} · ${fmtNum(p.cap, 0)} %${forecastText(S.sys?.forecast?.[p.name]) ? ` <span class="faint">· ${esc(forecastText(S.sys.forecast[p.name]))}</span>` : ""}</span></div>${barOne(p.cap, usageColor(p.cap / 100) || C.cpu, "")}` : "");
     set("o-bay", bayHtml());
     const c = s.cpu || {};
     set("k-cpu", `${fmtNum(c.busy, 0)}<small>%</small>`);
@@ -626,12 +694,14 @@ TABS.overview = {
       set("k-gpu-d", [g0.vram_total ? `VRAM ${fmtIBytes(g0.vram_used)} / ${fmtIBytes(g0.vram_total)}` : "", g0.freq_mhz ? `${fmtNum(g0.freq_mhz / 1000, 2)} GHz` : "",
         g0.power && !g0.integrated ? fmtW(g0.power) : ""].filter(Boolean).join(" · "));
     }
+    set("k-cpu-n", normText("cpu", "pct")); set("k-disk-n", normText("disk", "rate")); set("k-net-n", normText("net", "rate"));
+    set("k-power-n", normText("power", "w")); set("k-temp-n", normText("temp", "temp"));
     set("o-ins-n", ins.length ? `${ins.length}` : "");
-    set("o-ins", insightHtml(ins, 5) + (ins.length > 5 ? `<button class="more-link" id="o-more">${t("o.show_all", { n: ins.length })}</button>` : ""));
+    set("o-ins", insightHtml(ins, 5) + `<button class="more-link" id="o-more">${ins.length > 5 ? t("o.show_all", { n: ins.length }) : t("o.show_history")}</button>`);
     refreshPanel("ins");
     const apps = (s.apps || []).slice(0, 7);
     const maxCpu = Math.max(1, ...apps.map((a) => a.cpu || 0)), maxMem = Math.max(1, ...apps.map((a) => a.mem || 0));
-    set("o-apps", `<table class="t"><thead><tr><th>${t("l.app")}</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.diskio")}</th></tr></thead><tbody>${apps.map((a) =>
+    set("o-apps", `<table class="t fixed"><thead><tr><th>${t("l.app")}</th><th class="num" style="width:118px">CPU</th><th class="num" style="width:138px">RAM</th><th class="num" style="width:96px">${t("l.diskio")}</th></tr></thead><tbody>${apps.map((a) =>
       `<tr><td>${appCell(a.app)}</td><td class="num">${fmtPct(a.cpu, 0)}${inlineBar(a.cpu / maxCpu, C.cpu)}</td><td class="num">${fmtIBytes(a.mem)}${inlineBar(a.mem / maxMem, C.mem)}</td><td class="num">${fmtRate((a.read || 0) + (a.write || 0))}</td></tr>`).join("")}</tbody></table>`);
     const g = tempGroups(s);
     const key = [...g.cpu.filter((x) => !x.name.startsWith("ACPI")), ...g.gpu.slice(-1), ...(g.ram.length ? [g.ram.reduce((a, b) => (b.value > a.value ? b : a))] : []),
@@ -788,10 +858,11 @@ TABS.processes = {
     } else {
       body = L.sort(cmp).slice(0, 600).map((p) => row(p)).join("");
     }
-    const head = this.cols().map(([k, l, num]) => `<th data-k="${k}" class="${num ? "num" : ""} ${st.sort === k ? "sorted" + (st.asc ? " asc" : "") : ""}">${esc(l)}</th>`).join("");
+    const W = { pid: 74, name: 170, app: 170, cpu: 74, rss: 86, read: 90, write: 90, threads: 64, fds: 64, user: 90, nice: 52, state: 64, start: 128 };
+    const head = this.cols().map(([k, l, num]) => `<th data-k="${k}" class="${num ? "num" : ""} ${st.sort === k ? "sorted" + (st.asc ? " asc" : "") : ""}"${W[k] ? ` style="width:${W[k]}px"` : ""}>${esc(l)}</th>`).join("");
     const wrap = $("#pr-table");
     const top = wrap.scrollTop;
-    wrap.innerHTML = `<table class="t"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+    wrap.innerHTML = `<table class="t fixed"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
     wrap.scrollTop = top;
     set("pr-count", t("pr.count", { n: L.length, total: this.list.length }));
   },
@@ -823,7 +894,8 @@ TABS.apps = {
       const tr = e.target.closest("tr[data-app]");
       if (!tr) return;
       const a = tr.dataset.app;
-      openPanel("app:" + a, `${appIcon(a)} ${esc(appName(a))}`, `<span class="mono">${esc(a)}</span>`, () => this.details(a));
+      openPanel("app:" + a, `${appIcon(a)} ${esc(appName(a))}`, `<span class="mono">${esc(a)}</span>`, () => this.details(a),
+        { static: appHistoryStatic(), mount: () => mountAppHistory(a) });
     };
     const vms = async () => {
       try {
@@ -850,7 +922,7 @@ TABS.apps = {
         <td class="num">${rate(a.read)}</td><td class="num">${rate(a.write)}</td><td class="num">${rate(a.rx)}</td><td class="num">${rate(a.tx)}</td>
         <td class="num dim">${a.procs ?? ""}</td><td class="num dim">${a.containers.length}</td></tr>`;
     }).join("");
-    set("a-table", `<table class="t"><thead><tr><th>${t("l.app")} <span class="faint">(${apps.length})</span></th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.read")}</th><th class="num">${t("l.write")}</th><th class="num">${t("l.rx")}</th><th class="num">${t("l.tx")}</th><th class="num">${t("a.procs")}</th><th class="num">${t("a.containers")}</th></tr></thead><tbody>${rows}</tbody></table>`);
+    set("a-table", `<table class="t fixed"><thead><tr><th>${t("l.app")} <span class="faint">(${apps.length})</span></th><th class="num" style="width:128px">CPU</th><th class="num" style="width:140px">RAM</th><th class="num" style="width:96px">${t("l.read")}</th><th class="num" style="width:96px">${t("l.write")}</th><th class="num" style="width:96px">${t("l.rx")}</th><th class="num" style="width:96px">${t("l.tx")}</th><th class="num" style="width:64px">${t("a.procs")}</th><th class="num" style="width:96px">${t("a.containers")}</th></tr></thead><tbody>${rows}</tbody></table>`);
     refreshPanel("app:");
   },
   /** Indholdet af app-vinduet: nøgletal, containere og appens processer. */
@@ -860,12 +932,12 @@ TABS.apps = {
     const rate = (v) => (v ? fmtRate(v) : `<span class="faint">–</span>`);
     const stats = `<div class="stat-row">${[stat("CPU", fmtPct(a.cpu)), stat("RAM", fmtIBytes(a.mem)), stat(t("l.diskio"), fmtRate((a.read || 0) + (a.write || 0)), `↓ ${fmtRate(a.read || 0)} · ↑ ${fmtRate(a.write || 0)}`),
       stat(t("c.network"), fmtRate((a.rx || 0) + (a.tx || 0)), `↓ ${fmtRate(a.rx || 0)} · ↑ ${fmtRate(a.tx || 0)}`), stat(t("a.procs"), fmtNum(a.procs, 0)), stat(t("a.restarts"), fmtNum(a.restarts || 0, 0))].join("")}</div>`;
-    const ctr = `<div class="sub-title">${t("a.containers")}</div><table class="t"><thead><tr><th>${t("l.name")}</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.read")}</th><th class="num">${t("l.write")}</th><th class="num">${t("l.rx")}</th><th class="num">${t("l.tx")}</th><th class="num">${t("a.procs")}</th></tr></thead><tbody>${a.containers.map((c) =>
+    const ctr = `<div class="sub-title">${t("a.containers")}</div><table class="t fixed"><thead><tr><th>${t("l.name")}</th><th class="num" style="width:84px">CPU</th><th class="num" style="width:92px">RAM</th><th class="num" style="width:92px">${t("l.read")}</th><th class="num" style="width:92px">${t("l.write")}</th><th class="num" style="width:92px">${t("l.rx")}</th><th class="num" style="width:92px">${t("l.tx")}</th><th class="num" style="width:60px">${t("a.procs")}</th></tr></thead><tbody>${a.containers.map((c) =>
       `<tr><td><span>${esc(c.service || c.name)}</span> ${c.health ? pill(c.health === "healthy" ? "ok" : "warning", t("h." + c.health)) : ""}
         <div class="mono faint small" title="${esc(c.image)}">${esc((c.image || "").split("@")[0])}${c.started ? ` · ${t("a.up")} ${fmtDur((Date.now() - new Date(c.started)) / 1000)}` : ""}${c.restarts ? ` · ↻ ${c.restarts}` : ""}</div></td>
       <td class="num">${fmtPct(c.cpu)}</td><td class="num">${fmtIBytes(c.mem)}</td><td class="num">${rate(c.read)}</td><td class="num">${rate(c.write)}</td><td class="num">${rate(c.rx)}</td><td class="num">${rate(c.tx)}</td><td class="num dim">${c.procs}</td></tr>`).join("")}</tbody></table>`;
     const ps = (this.ps || []).filter((p) => p.app === id).sort((x, y) => (y.cpu || 0) - (x.cpu || 0)).slice(0, 25);
-    const procs = `<div class="sub-title">${t("tab.processes")}</div>${ps.length ? `<table class="t"><thead><tr><th>PID</th><th>${t("l.name")}</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.diskio")}</th><th>${t("pr.cmd")}</th></tr></thead><tbody>${ps.map((p) =>
+    const procs = `<div class="sub-title">${t("tab.processes")}</div>${ps.length ? `<table class="t fixed"><thead><tr><th style="width:76px">PID</th><th style="width:150px">${t("l.name")}</th><th class="num" style="width:80px">CPU</th><th class="num" style="width:90px">RAM</th><th class="num" style="width:96px">${t("l.diskio")}</th><th>${t("pr.cmd")}</th></tr></thead><tbody>${ps.map((p) =>
       `<tr><td class="dim">${p.pid}</td><td>${esc(p.name)}</td><td class="num">${fmtPct(p.cpu)}</td><td class="num">${fmtIBytes(p.rss)}</td><td class="num">${rate((p.read || 0) + (p.write || 0))}</td><td class="cmd" title="${esc(p.cmd)}">${esc(p.cmd)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">${t("h.loading")}</div>`}`;
     return stats + ctr + procs;
   },
@@ -952,6 +1024,7 @@ TABS.zfs = {
         <div class="stat-row">
           ${stat(t("z.capacity"), `${fmtNum(p.cap, 0)} <small>%</small>`, `${fmtIBytes(p.alloc)} / ${fmtIBytes(p.size)}`)}
           ${stat(t("z.frag"), `${fmtNum(p.frag, 0)} <small>%</small>`)}
+          ${poolForecastStat(S.sys?.forecast?.[p.name])}
           ${stat(t("z.compress"), `${fmtNum(ratio, 2)} <small>×</small>`, `dedup ${esc(p.dedup)}`)}
           ${stat(t("z.scrub"), sc ? (sc.state === "SCANNING" ? fmtPct(sc.pct) : fmtTime(sc.end)) : `<span class="warn-t">${t("z.scrub_never")}</span>`, sc ? `${t("z.errors")}: ${fmtNum(sc.errors, 0)}` : "")}
           ${stat(t("z.data_errors"), fmtNum(p.errors, 0))}
@@ -1109,7 +1182,7 @@ function diskHealthCard(d) {
     stat(t("h.temp"), fmtTemp(d.temp), d.temp_lifetime_max ? `max ${fmtTemp(d.temp_lifetime_max)}` : (d.farm?.max_temp ? `max ${fmtTemp(d.farm.max_temp)}` : "")),
     stat(t("h.poh"), `${fmtNum(d.power_on_hours, 0)} <small>${t("u.h")}</small>`, d.power_on_hours !== undefined ? `${fmtNum(d.power_on_hours / 8766, 1)} ${t("u.y")}` : ""),
     stat(t("h.written"), fmtBytes(d.bytes_written), d.workload_tb_year !== undefined ? `${fmtNum(d.workload_tb_year, 0)}${info.workload_tb_year ? ` / ${info.workload_tb_year}` : ""} TB/${t("u.y")}` : ""),
-    nvh ? stat(t("h.nvme_used"), fmtPct(nvh.percentage_used, 0), `${t("h.nvme_spare")} ${fmtPct(nvh.available_spare, 0)}`)
+    nvh ? stat(t("h.nvme_used"), fmtPct(nvh.percentage_used, 0), nvmeLife(nvh, d.power_on_hours) || `${t("h.nvme_spare")} ${fmtPct(nvh.available_spare, 0)}`)
       : warr !== null ? stat(t("h.warranty_used"), fmtPct(warr, 0), `${info.warranty_years} ${t("u.y")} ${t("h.warranty").toLowerCase()}`) : null,
   ].filter(Boolean).join("");
   // Fejltællere: én grøn chip, hvis alle er 0.
@@ -1201,27 +1274,106 @@ function eventsHtml(ev) {
 }
 
 /** Detaljevindue over siden. render() kaldes igen ved hver opdatering, så tallene er live. */
-const PANEL = { key: null, render: null };
-function openPanel(key, title, sub, render) {
+const PANEL = { key: null, render: null, charts: [], range: "24h", timer: null };
+/** opts.static: HTML, der kun sættes én gang (fx grafer); opts.mount() kaldes, når vinduet er åbent. */
+function openPanel(key, title, sub, render, opts = {}) {
+  panelChartsClear();
   PANEL.key = key; PANEL.render = render;
   const dlg = $("#panel");
   $("#panel-title").innerHTML = title; $("#panel-sub").innerHTML = sub || "";
   $("#panel-close").innerHTML = ic("close"); $("#panel-close").title = t("b.close");
-  const body = $("#panel-body"); body._h = null;
+  $("#panel-static").innerHTML = opts.static || "";
+  $("#panel-dyn")._h = null;
   refreshPanel();
   if (!dlg.open) dlg.showModal();
-  body.scrollTop = 0;
+  $("#panel-body").scrollTop = 0;
+  opts.mount?.();
 }
 function refreshPanel(prefix) {
   if (!$("#panel").open || !PANEL.render || (prefix && !PANEL.key?.startsWith(prefix))) return;
-  set("panel-body", PANEL.render());
+  set("panel-dyn", PANEL.render());
+}
+function panelChartsClear() {
+  for (const c of PANEL.charts) c.destroy();
+  PANEL.charts = [];
+  clearInterval(PANEL.timer); PANEL.timer = null;
+}
+function panelChart(id, series, opts) {
+  const c = new Chart(document.getElementById(id), series, { ...opts, own: true, range: PANEL.range });
+  PANEL.charts.push(c);
+  return c;
+}
+const rangeSeg = (id, cur) => `<div class="seg sm" id="${id}" role="group">${["10m", "1h", "24h", "7d"].map((r) => `<button data-r="${r}" class="${cur === r ? "on" : ""}">${t("range." + r)}</button>`).join("")}</div>`;
+
+/** Historik for én app i app-vinduet, med egen periode (standard 24 t: "hvem holdt disken travl i nat?"). */
+function appHistoryStatic() {
+  return `<div class="panel-hist-h"><div class="sub-title" style="margin:0">${t("a.history")}</div>${rangeSeg("pa-range", PANEL.range)}</div>
+    <div class="grid two panel-charts">
+      <div><div class="mini-h">CPU</div><div id="pa-cpu"></div></div><div><div class="mini-h">RAM</div><div id="pa-mem"></div></div>
+      <div><div class="mini-h">${t("l.diskio")}</div><div id="pa-io"></div></div><div><div class="mini-h">${t("c.network")}</div><div id="pa-net"></div></div>
+    </div>`;
+}
+function mountAppHistory(a) {
+  panelChartsClear();
+  panelChart("pa-cpu", [{ key: `app.${a}.cpu`, label: "CPU", color: C.cpu }], { fmt: "pct" });
+  panelChart("pa-mem", [{ key: `app.${a}.mem`, label: "RAM", color: C.mem }], { fmt: "bytes" });
+  panelChart("pa-io", [{ key: `app.${a}.read`, label: t("l.read"), color: C.read }, { key: `app.${a}.write`, label: t("l.write"), color: C.write }], { fmt: "rate" });
+  panelChart("pa-net", [{ key: `app.${a}.rx`, label: t("l.rx"), color: C.rx }, { key: `app.${a}.tx`, label: t("l.tx"), color: C.tx }], { fmt: "rate" });
+  const load = () => loadHistoryFor(PANEL.charts, PANEL.range).catch(() => {});
+  load();
+  if (PANEL.range !== "10m") PANEL.timer = setInterval(load, 60000);
+  $("#pa-range").onclick = (e) => {
+    const b = e.target.closest("button[data-r]");
+    if (!b) return;
+    PANEL.range = b.dataset.r;
+    panelChartsClear();
+    $("#panel-static").innerHTML = appHistoryStatic();
+    mountAppHistory(a);
+  };
+}
+
+/** Advarselslog: hvornår, hvor længe og hvad der ellers skete. */
+async function loadInsightLog() {
+  try { S.ilog = await api("/api/insight_log?days=30"); } catch { /* */ }
+  refreshPanel("ins");
+  if (S.tab === "system") set("sy-ilog", insightLogHtml(S.ilog || []));
+}
+function insightLogHtml(rows) {
+  if (!rows.length) return `<div class="empty" style="padding:12px 4px">${t("il.none")}</div>`;
+  return `<table class="t fixed"><thead><tr><th style="width:150px">${t("il.start")}</th><th style="width:110px">${t("il.duration")}</th><th style="width:104px"></th><th>${t("il.what")}</th></tr></thead><tbody>${rows.map((r) => {
+    const ctx = r.context || {};
+    const parts = [ctx.cpu ? `${appName(ctx.cpu[0])} ${fmtPct(ctx.cpu[1], 0)} CPU` : "", ctx.io ? `${appName(ctx.io[0])} ${fmtRate(ctx.io[1])} disk` : "",
+      ctx.mem ? `${appName(ctx.mem[0])} ${fmtIBytes(ctx.mem[1])} RAM` : ""].filter(Boolean);
+    return `<tr><td class="dim" style="vertical-align:top">${fmtTime(r.start)}</td>
+      <td style="vertical-align:top">${r.end ? fmtDur(Math.max(60, Math.round((r.end - r.start) / 60) * 60)).replace(/ 0 \S+$/, "") : pill("info", t("il.active"))}</td>
+      <td style="vertical-align:top">${pill(r.level, t("lvl." + r.level))}</td>
+      <td style="white-space:normal">${esc(t(r.key, r.params))}${parts.length ? `<div class="faint small">${t("il.ctx")} ${esc(parts.join(" · "))}</div>` : ""}</td></tr>`;
+  }).join("")}</tbody></table>`;
+}
+
+/** Fyldning af en pool til ZFS-fanen. */
+function poolForecastStat(fc) {
+  if (!fc) return "";
+  if (fc.d100 !== undefined && fc.d100 !== null) {
+    const col = fc.d100 < 90 ? "crit-t" : fc.d100 < 365 ? "warn-t" : "";
+    return stat(t("f.title"), `<span class="${col}">${esc(fmtDays(fc.d100))}</span>`, `${t("f.per_day", { v: fmtBytes(fc.per_day) })}${fc.d80 ? ` · ${t("f.d80", { d: fmtDays(fc.d80) })}` : ""}`);
+  }
+  if (fc.growing === false) return stat(t("f.title"), esc(t("f.not_growing")), fc.per_day !== undefined ? t("f.per_day", { v: fmtBytes(fc.per_day) }) : "");
+  return stat(t("f.title"), "–", esc(t("f.wait", { n: 7 - (fc.days || 0) })));
+}
+/** NVMe: forventet levetid ud fra slid indtil nu (lineært). */
+function nvmeLife(nvh, poh) {
+  const used = nvh?.percentage_used;
+  if (!used || !poh || poh < 1000) return "";
+  const years = ((100 - used) / used) * (poh / 8766);
+  return years > 0 ? t("h.life_left", { y: fmtNum(years, years < 10 ? 1 : 0) }) : "";
 }
 function closePanel() { const d = $("#panel"); if (d.open) d.close(); }
 function initPanel() {
   const d = $("#panel");
   $("#panel-close").onclick = closePanel;
   d.addEventListener("click", (e) => { if (e.target === d) closePanel(); }); // klik på baggrunden
-  d.addEventListener("close", () => { PANEL.key = null; PANEL.render = null; });
+  d.addEventListener("close", () => { PANEL.key = null; PANEL.render = null; panelChartsClear(); });
 }
 
 async function confirmDlg(title, text) {
@@ -1317,6 +1469,7 @@ TABS.system = {
       ${card(t("c.units"), `<div id="sy-units"></div>`, "", "", "alert")}
       ${card(t("c.ssh"), `<div id="sy-ssh"></div>`, "", "", "users")}
     </div>
+    ${card(t("c.insight_log"), `<div id="sy-ilog" class="table-wrap" style="max-height:420px"></div>`, "", esc(t("il.sub", { n: 30 })), "alert")}
     ${card(t("c.kernel"), `<div id="sy-kernel" class="table-wrap" style="max-height:360px"></div>`, "", `<span id="sy-kernel-n"></span>`, "log")}
     <div class="grid two">
       ${card(t("c.zfs_events"), `<div id="sy-zev" class="table-wrap" style="max-height:320px"></div>`, "", "", "zfs")}
@@ -1324,7 +1477,7 @@ TABS.system = {
     </div>`;
   },
   mount() {
-    const ev = async () => { try { set("sy-events", eventsHtml(await api("/api/events"))); } catch { /* */ } };
+    const ev = async () => { try { set("sy-events", eventsHtml(await api("/api/events"))); } catch { /* */ } loadInsightLog(); };
     ev();
     S.timers.push(setInterval(ev, 30000));
   },
@@ -1494,10 +1647,12 @@ function show(tab) {
 function onSample(d) {
   const first = !S.sample;
   S.sample = d.sample; S.insights = d.insights || []; S.flat = d.flat || {};
+  if (d.baseline !== undefined) S.baseline = d.baseline || {};
   pushSparks(S.sample);
   const ts = S.sample.t * 1000;
   if (first) { show(S.tab); return; }
   if (S.range === "10m") for (const c of S.charts) c.push(ts, S.flat);
+  if (PANEL.range === "10m") for (const c of PANEL.charts) c.push(ts, S.flat);
   try { TABS[S.tab].update(S.sample); } catch (e) { console.error(e); }
   updateNav();
   const os = S.sys?.os || {};
@@ -1522,7 +1677,14 @@ async function setLang(code) {
   for (const k in nf) delete nf[k];
 }
 
+function renderTheme() {
+  const cur = localStorage.getItem("ntm.theme") || "auto";
+  $("#theme").innerHTML = ["auto", "dark", "light"].map((m) => `<option value="${m}" ${m === cur ? "selected" : ""}>${esc(t("th." + m))}</option>`).join("");
+  $("#theme").title = t("th.title");
+}
+
 async function init() {
+  applyTheme();
   initPanel();
   S.langs = await api("/api/i18n");
   S.en = await api("/api/i18n/en");
@@ -1533,7 +1695,9 @@ async function init() {
   await setLang(S.lang);
   $("#lang").innerHTML = S.langs.map((l) => `<option value="${l.code}">${esc(l.name)}</option>`).join("");
   $("#lang").value = S.lang;
-  $("#lang").onchange = async (e) => { await setLang(e.target.value); show(S.tab); };
+  $("#lang").onchange = async (e) => { await setLang(e.target.value); renderTheme(); show(S.tab); };
+  renderTheme();
+  $("#theme").onchange = (e) => { localStorage.setItem("ntm.theme", e.target.value); applyTheme(); show(S.tab); };
   $("#tabs").onclick = (e) => { const b = e.target.closest("button[data-tab]"); if (b) location.hash = b.dataset.tab; };
   $("#range").onclick = (e) => {
     const b = e.target.closest("button[data-r]");

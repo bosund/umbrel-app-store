@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "hooks", "app"))
 
 import collectors  # noqa: E402
 import diskhealth  # noqa: E402
+import forecast  # noqa: E402
 import insights  # noqa: E402
 import store  # noqa: E402
 import system  # noqa: E402
@@ -321,6 +322,30 @@ class InsightStability(unittest.TestCase):
         for i in range(70):
             out = st.update(self.swap("info", 10) + self.swap("warning", 90), 10.0 + i)
         self.assertEqual([o["level"] for o in out if o["key"] == "ins.swapping"], ["warning"])
+
+
+class Forecast(unittest.TestCase):
+    def test_pool_ignores_one_big_copy(self):
+        day = 86400
+        rows = [(i * day, 100e9 + i * 10e9, 1000e9) for i in range(10)]
+        rows[3] = (3 * day, rows[3][1] + 300e9, 1000e9)  # én stor flytning
+        rows = [(ts, a + (300e9 if i > 3 else 0), sz) for i, (ts, a, sz) in enumerate(rows)]
+        fc = forecast.pool_forecast(rows)
+        self.assertAlmostEqual(fc["per_day"], 10e9)
+        self.assertAlmostEqual(fc["d100"], (1000e9 - rows[-1][1]) / 10e9, places=0)
+
+    def test_pool_needs_a_week(self):
+        fc = forecast.pool_forecast([(i * 86400, 1.0, 10.0) for i in range(3)])
+        self.assertNotIn("d100", fc)
+        self.assertEqual(fc["days"], 3)
+
+    def test_normal_prefers_same_weekday(self):
+        now = 40 * 86400 + 14 * 3600  # samme time hver dag
+        rows = [(now - d * 86400, 50.0 if d % 7 == 0 else 5.0) for d in range(1, 36)]
+        normal, basis, n = forecast.normal_value(rows, now)
+        self.assertEqual((normal, basis, n), (50.0, "weekday", 5))
+        normal, basis, _ = forecast.normal_value(rows[:6], now)
+        self.assertEqual((normal, basis), (5.0, "hour"))
 
 
 if __name__ == "__main__":

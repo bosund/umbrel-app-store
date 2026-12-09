@@ -14,9 +14,9 @@ from collections import deque
 # De øvrige bygger på tilstand (pool, SMART, tjenester), som kun ændrer sig sjældent.
 TRANSIENT = {"ins.io_pressure", "ins.iowait", "ins.mem_pressure", "ins.swapping", "ins.arc_low",
              "ins.l2_low", "ins.cpu_hot", "ins.top_io_app", "ins.disk_busy", "ins.app_cpu",
-             "ins.tcp_retrans"}
+             "ins.tcp_retrans", "ins.unusual", "ins.unusual_temp"}
 # Parametre, der siger, hvad en indsigt handler om (ikke hvor meget).
-IDENTITY = ("disk", "pool", "app", "unit", "iface")
+IDENTITY = ("disk", "pool", "app", "unit", "iface", "what")
 RAISE_S = 60       # så længe skal en svingende indsigt have været til stede ...
 RAISE_FRAC = 0.75  # ... i mindst så stor en del af sekunderne
 HOLD_S = 300       # så længe bliver den stående, efter at den er forsvundet
@@ -42,8 +42,16 @@ def _average(samples):
 class Stabilizer:
     """Holder styr på hver indsigt over tid (pr. emne og niveau)."""
 
-    def __init__(self):
+    def __init__(self, on_start=None, on_end=None):
+        """on_start(item) -> id kaldes, når en indsigt bliver vist; on_end(id, params, now), når
+        den forsvinder. Bruges til advarselsloggen. Samme emne logges kun én gang ad gangen."""
         self.tracks = {}
+        self.on_start, self.on_end = on_start, on_end
+
+    def _logged_elsewhere(self, tid):
+        key, ident, level = tid
+        return any(t2[0] == key and t2[1] == ident and t2 != tid and tr.get("log_id") is not None
+                   for t2, tr in self.tracks.items())
 
     def update(self, raw, now=None):
         now = time.time() if now is None else now
@@ -73,12 +81,23 @@ class Stabilizer:
                 if ready:
                     tr["active"], tr["since"], tr["refreshed"] = True, tr["first"], now
                     tr["params"] = _average(tr["samples"]) if transient else dict(tr["samples"][-1][1])
+                    if self.on_start and not self._logged_elsewhere(tid):
+                        try:
+                            tr["log_id"] = self.on_start({"key": key, "level": level, "params": tr["params"],
+                                                         "since": tr["since"], "transient": transient})
+                        except Exception:  # noqa: BLE001 - loggen må ikke vælte indsigterne
+                            tr["log_id"] = None
                 elif now - tr["last"] > RAISE_S:
                     del self.tracks[tid]  # nåede aldrig at blive vist
                     continue
                 else:
                     continue
             elif now - tr["last"] > (HOLD_S if transient else HOLD_STATE_S):
+                if self.on_end and tr.get("log_id") is not None:
+                    try:
+                        self.on_end(tr["log_id"], tr["params"], tr["last"])
+                    except Exception:  # noqa: BLE001
+                        pass
                 del self.tracks[tid]
                 continue
             elif now - tr["refreshed"] >= REFRESH_S and tr["last"] > tr["refreshed"]:
@@ -96,7 +115,8 @@ class Stabilizer:
         return out
 
 
-def evaluate(s, sysinfo, disks_state):
+def evaluate(s, sysinfo, disks_state, extra=None):
+    """extra: {"baseline": {...}, "forecast": {pool: {...}}} fra serveren (kan mangle)."""
     out = []
     add = lambda lvl, key, **p: out.append({"level": lvl, "key": key, "params": p})
     if not s:
@@ -197,6 +217,24 @@ def evaluate(s, sysinfo, disks_state):
         t = st.get("test") or {}
         if t.get("running"):
             add("info", "ins.test_running", disk=st.get("dev"), pct=t.get("progress"))
+    extra = extra or {}
+    # Usædvanligt i forhold til det normale på dette tidspunkt.
+    for what, b in (extra.get("baseline") or {}).items():
+        if not b.get("unusual"):
+            continue
+        if what == "temp":
+            add("info", "ins.unusual_temp", what=what, now=round(b["now"], 1), normal=round(b["normal"], 1),
+                diff=round(b["now"] - b["normal"]), basis=b["basis"])
+        else:
+            add("info", "ins.unusual", what=what, now=b["now"], normal=b["normal"], basis=b["basis"],
+                factor=round(b["now"] / b["normal"], 1) if b["normal"] > 0 else None,
+                fmt={"cpu": "pct", "power": "w"}.get(what, "rate"))
+    # Poolen bliver fuld.
+    for pool, fc in (extra.get("forecast") or {}).items():
+        d = (fc or {}).get("d100")
+        if d is not None and d < 365:
+            add("warning" if d < 90 else "info", "ins.pool_forecast", pool=pool, eta=int(d),
+                d90=int(fc["d90"]) if fc.get("d90") is not None else None)
     order = {"critical": 0, "warning": 1, "info": 2}
     out.sort(key=lambda r: order.get(r["level"], 3))
     return out

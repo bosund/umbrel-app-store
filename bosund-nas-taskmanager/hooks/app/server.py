@@ -15,6 +15,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import collectors
+import forecast
 import insights
 import monitor
 import store as store_mod
@@ -22,6 +23,7 @@ import system
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(APP_DIR, "static")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 I18N_DIR = os.path.join(APP_DIR, "i18n")
 PORT = int(os.environ.get("PORT", "7460"))
 DB_PATH = os.environ.get("DB_PATH", "/data/nas-taskmanager.sqlite")
@@ -86,10 +88,36 @@ class App:
         self.latest = None
         self.latest_flat = {}
         self.latest_insights = []
-        self.stabilizer = insights.Stabilizer()
+        self.trends = {"baseline": {}, "forecast": {}}
+        self._cur_sample = None
+        self.store.close_open_insights()
+        self.stabilizer = insights.Stabilizer(self._log_start, self._log_end)
         self.cond = threading.Condition()
         self.disks = monitor.DiskMonitor(self.store, self.notifier, lambda: self.sysinfo)
         self.started = time.time()
+
+    # --- Advarselslog ---
+
+    def _log_start(self, item):
+        """Gem en advarsel, når den bliver vist. Faste info-forhold (fx en ubrugt disk) logges ikke."""
+        if item["level"] == "info" and not item["transient"]:
+            return None
+        s = self._cur_sample or {}
+        apps = s.get("apps") or []
+        ctx = {}
+        top = max(apps, key=lambda a: a.get("cpu") or 0, default=None)
+        if top and (top.get("cpu") or 0) >= 50:
+            ctx["cpu"] = [top["app"], round(top["cpu"])]
+        top = max(apps, key=lambda a: (a.get("read") or 0) + (a.get("write") or 0), default=None)
+        if top and (top.get("read") or 0) + (top.get("write") or 0) >= 1e6:
+            ctx["io"] = [top["app"], (top.get("read") or 0) + (top.get("write") or 0)]
+        top = max(apps, key=lambda a: a.get("mem") or 0, default=None)
+        if top:
+            ctx["mem"] = [top["app"], top.get("mem")]
+        return self.store.insight_start(item["key"], item["level"], item["params"], ctx, item["since"])
+
+    def _log_end(self, row_id, params, end):
+        self.store.insight_end(row_id, end, params)
 
     def pool_names(self):
         return [p["name"] for p in ((self.sysinfo.get("zfs") or {}).get("pools") or [])]
@@ -97,7 +125,8 @@ class App:
     # --- Baggrundstråde ---
 
     def start(self):
-        for target in (self.loop_sample, self.loop_system, self.loop_iostat, self.loop_slow, self.disks.run):
+        for target in (self.loop_sample, self.loop_system, self.loop_iostat, self.loop_slow, self.loop_trends,
+                       self.disks.run):
             threading.Thread(target=target, daemon=True).start()
 
     def loop_sample(self):
@@ -107,7 +136,9 @@ class App:
                 s = self.sampler.sample()
                 flat = store_mod.flatten_sample(s)
                 self.store.add_sample(s["t"], flat)
-                ins = self.stabilizer.update(insights.evaluate(s, self.sysinfo, self.disks.states()), s.get("t"))
+                self._cur_sample = s
+                ins = self.stabilizer.update(insights.evaluate(s, self.sysinfo, self.disks.states(), self.trends),
+                                             s.get("t"))
                 with self.cond:
                     self.latest = s
                     self.latest_flat = flat
@@ -138,6 +169,22 @@ class App:
                 traceback.print_exc()
             time.sleep(25)
 
+    def loop_trends(self):
+        """Normalniveau og poolens fyldning (hvert minut; poolen gemmes én gang i timen)."""
+        time.sleep(20)
+        while True:
+            try:
+                fc = {}
+                for p in (self.sysinfo.get("zfs") or {}).get("pools") or []:
+                    if p.get("alloc") is not None and p.get("size"):
+                        self.store.add_pool_usage(p["name"], p["alloc"], p["size"])
+                        fc[p["name"]] = forecast.pool_forecast(self.store.pool_usage(p["name"], 90))
+                base = forecast.compute_baseline(self.store, self.latest, store_mod.sensor_key)
+                self.trends = {"baseline": base, "forecast": fc}
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+            time.sleep(60)
+
     def loop_slow(self):
         time.sleep(10)
         seen = set()
@@ -164,11 +211,13 @@ class App:
 
     def snapshot(self):
         return {"sample": self.latest, "insights": self.latest_insights, "flat": self.latest_flat, "version": VERSION,
+                "baseline": self.trends.get("baseline"),
                 "cpu_model": self.sampler.cpu_model, "ncpu": self.sampler.ncpu}
 
     def system_info(self):
         si = dict(self.sysinfo)
         si.update(self.extra)
+        si["forecast"] = self.trends.get("forecast") or {}
         si["app"] = {"version": VERSION, "started": self.started, "db_size": self.store.db_size(),
                      "metrics": len(self.store.metric_names())}
         return si
@@ -284,6 +333,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, APP.store.settings())
         if p == "/api/events":
             return self._send(200, APP.store.events())
+        if p == "/api/insight_log":
+            days = min(max(int((q.get("days") or ["7"])[0] or 7), 1), 365)
+            return self._send(200, APP.store.insight_log(days))
         if p == "/api/energy":
             return self._send(200, APP.energy())
         if p == "/api/i18n":
@@ -325,7 +377,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(b": ping\n\n")
             else:
                 last = s
-                data = json.dumps({"sample": s, "insights": ins, "flat": flat}, separators=(",", ":"), default=str)
+                data = json.dumps({"sample": s, "insights": ins, "flat": flat, "baseline": APP.trends.get("baseline")},
+                                  separators=(",", ":"), default=str)
                 self.wfile.write(f"data: {data}\n\n".encode())
             self.wfile.flush()
 
