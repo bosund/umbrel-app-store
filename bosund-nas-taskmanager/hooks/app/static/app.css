@@ -11,8 +11,8 @@
   --line2: #36405a;
   --line3: #252d3f;
   --text: #e8ebf2;
-  --muted: #8b94a7;
-  --faint: #5d6679;
+  --muted: #b3bbcb;
+  --faint: #8a94aa;
   --accent: #5b8cff;
   --ok: #22c55e;
   --warn: #f5a524;
@@ -293,7 +293,7 @@ td.heat > span { position: relative; }
 /* --- Diskrækker (Disk-I/O) ----------------------------------------------------------------- */
 .dev-list { display: flex; flex-direction: column; gap: 10px; }
 .dev-row { display: grid; grid-template-columns: minmax(220px, 1.1fr) minmax(220px, 2fr) minmax(300px, 1.4fr); gap: 18px; align-items: center; padding: 14px 18px; }
-.dev-row.idle { opacity: .72; }
+.dev-row.idle { opacity: .85; }
 .dev-row .chart { height: 64px; }
 .dev-name { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .dev-name .ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--panel3); color: var(--muted); flex: none; }

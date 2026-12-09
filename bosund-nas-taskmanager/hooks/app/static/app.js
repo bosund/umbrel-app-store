@@ -239,7 +239,7 @@ class Chart {
     const Y = (v) => padT + H - ((v - vmin) / (vmax - vmin || 1)) * H;
     if (!mini) {
       g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 1; g.setLineDash([2, 4]);
-      g.fillStyle = "#5d6679"; g.font = "11px system-ui"; g.textAlign = "left"; g.textBaseline = "middle";
+      g.fillStyle = "#8a94aa"; g.font = "11px system-ui"; g.textAlign = "left"; g.textBaseline = "middle";
       const steps = this.compact ? 1 : 3;
       for (let i = 0; i <= steps; i++) {
         const v = vmin + ((vmax - vmin) * i) / steps, y = Math.round(Y(v)) + 0.5;

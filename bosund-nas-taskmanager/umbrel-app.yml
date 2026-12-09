@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.2.0"
+version: "1.2.1"
 tagline: Task manager med ZFS-cache, SMART-tests og fejlforudsigelse
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
@@ -44,21 +44,8 @@ description: >-
   alt på enheden og starte SMART-selvtests. Den ændrer intet andet. Del den kun med
   personer, der må se hele systemet.
 releaseNotes: >-
-  Roligere advarsler og detaljer i et vindue over siden:
-
-
-  - Advarsler om belastning (swap, I/O, CPU, cache) skal holde i et minut, før de vises,
-  og bliver stående i fem minutter. Tallene er gennemsnit og opdateres én gang i minuttet,
-  så listen ikke skifter hvert sekund
-
-  - Hver advarsel viser, hvornår den begyndte
-
-  - Detaljer om en disk, en app eller alle advarsler åbner i et vindue over siden, som
-  lukkes med ×, Esc eller et klik udenfor. Oversigten bag står fast
-
-  - App-vinduet viser appens containere og processer
-
-  - Tydeligere rammer: kortene har titelbjælke, skygge og kant, og nøgletal har egen kant
+  Lysere grå tekst, så etiketter, akser og forklaringer er lettere at læse.
+  Al tekst har nu mindst kontrastforhold 5:1 mod baggrunden.
 developer: bosund
 website: https://github.com/bosund/umbrel-app-store
 dependencies: []
