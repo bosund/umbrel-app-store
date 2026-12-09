@@ -370,8 +370,8 @@ class Handler(BaseHTTPRequestHandler):
         p = u.path
         if p == "/health":
             return self._send(200, {"ok": APP.latest is not None})
-        if p.startswith("/api/"):
-            APP.touch()
+        if p.startswith("/api/") and self.headers.get("X-NTM-Bg") != "1":
+            APP.touch()  # kald fra en skjult fane (X-NTM-Bg) holder ikke appen vågen
         if p == "/api/stream":
             return self._stream()
         if p == "/api/snapshot":

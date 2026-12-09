@@ -140,10 +140,20 @@ const FMT = { bytes: fmtBytes, rate: fmtRate, pct: fmtPct, temp: fmtTemp, w: fmt
 
 // --- API ------------------------------------------------------------------------
 
+/** Gentagne opdateringer springes over, mens fanen er skjult (de køres igen, når den bliver synlig). */
+const RESUME = new Map();
+function every(fn, ms) {
+  const id = setInterval(() => { if (!document.hidden) fn(); }, ms);
+  RESUME.set(id, fn);
+  return id;
+}
+function stopEvery(id) { clearInterval(id); RESUME.delete(id); }
+
 async function api(path, opts = {}) {
   const r = await fetch(path, {
     ...opts,
-    headers: { "X-NTM": "1", ...(opts.body ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) },
+    // X-NTM-Bg: kald fra en skjult fane holder ikke appen på NAS'en vågen.
+    headers: { "X-NTM": "1", ...(document.hidden ? { "X-NTM-Bg": "1" } : {}), ...(opts.body ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) },
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || j.message || r.statusText), { data: j, status: r.status });
@@ -744,7 +754,7 @@ TABS.performance = {
     chartIn("p-gpu", [{ key: "gpu.0.busy", label: t("l.busy"), color: C.gpu }], { fmt: "pct", max: 100 });
     chartIn("p-power", () => Object.keys(S.flat).filter((k) => k.startsWith("power.") || /^gpu\.\d+\.power$/.test(k)).map((k) => ({ key: k, label: k.startsWith("gpu") ? gpuPowerLabel(+k.split(".")[1]) : t("l.soc"), color: k.startsWith("gpu") ? C.violet : C.power })), { fmt: "w" });
     this.energy();
-    S.timers.push(setInterval(() => this.energy(), 60000));
+    S.timers.push(every(() => this.energy(), 60000));
   },
   async energy() {
     try {
@@ -807,7 +817,7 @@ TABS.processes = {
     };
     const load = async () => { try { this.list = await api("/api/processes"); this.draw(); } catch { /* */ } };
     load();
-    S.timers.push(setInterval(load, 2500));
+    S.timers.push(every(load, 2500));
   },
   cols() {
     return [["pid", "PID", 1], ["name", t("pr.name")], ["app", t("l.app")], ["cpu", "CPU", 1], ["rss", "RAM", 1],
@@ -909,7 +919,7 @@ TABS.apps = {
       } catch { /* */ }
     };
     vms();
-    S.timers.push(setInterval(vms, 5000));
+    S.timers.push(every(vms, 5000));
   },
   update(s) {
     const apps = s.apps || [];
@@ -1130,7 +1140,7 @@ TABS.health = {
       this.update();
     };
     loadDisks().then(() => this.update());
-    S.timers.push(setInterval(() => loadDisks().then(() => this.update()), 15000));
+    S.timers.push(every(() => loadDisks().then(() => this.update()), 15000));
     this.events();
   },
   async events() {
@@ -1296,7 +1306,7 @@ function refreshPanel(prefix) {
 function panelChartsClear() {
   for (const c of PANEL.charts) c.destroy();
   PANEL.charts = [];
-  clearInterval(PANEL.timer); PANEL.timer = null;
+  stopEvery(PANEL.timer); PANEL.timer = null;
 }
 function panelChart(id, series, opts) {
   const c = new Chart(document.getElementById(id), series, { ...opts, own: true, range: PANEL.range });
@@ -1321,7 +1331,7 @@ function mountAppHistory(a) {
   panelChart("pa-net", [{ key: `app.${a}.rx`, label: t("l.rx"), color: C.rx }, { key: `app.${a}.tx`, label: t("l.tx"), color: C.tx }], { fmt: "rate" });
   const load = () => loadHistoryFor(PANEL.charts, PANEL.range).catch(() => {});
   load();
-  if (PANEL.range !== "10m") PANEL.timer = setInterval(load, 60000);
+  if (PANEL.range !== "10m") PANEL.timer = every(load, 60000);
   $("#pa-range").onclick = (e) => {
     const b = e.target.closest("button[data-r]");
     if (!b) return;
@@ -1479,7 +1489,7 @@ TABS.system = {
   mount() {
     const ev = async () => { try { set("sy-events", eventsHtml(await api("/api/events"))); } catch { /* */ } loadInsightLog(); };
     ev();
-    S.timers.push(setInterval(ev, 30000));
+    S.timers.push(every(ev, 30000));
   },
   update(s) {
     const si = S.sys || {};
@@ -1636,7 +1646,7 @@ function show(tab) {
   S.tab = tab;
   for (const c of S.charts) c.destroy();
   S.charts = [];
-  S.timers.forEach(clearInterval);
+  S.timers.forEach(stopEvery);
   S.timers = [];
   $("#view").onclick = null;
   renderTabs();
@@ -1646,7 +1656,7 @@ function show(tab) {
   $("#view").innerHTML = T.render();
   window.scrollTo(0, 0);
   Promise.resolve(T.mount && T.mount()).then(() => { if (S.sample) T.update(S.sample); loadHistory().catch(() => {}); });
-  if (S.range !== "10m") S.timers.push(setInterval(() => loadHistory().catch(() => {}), 60000));
+  if (S.range !== "10m") S.timers.push(every(() => loadHistory().catch(() => {}), 60000));
 }
 
 function onSample(d) {
@@ -1690,6 +1700,7 @@ document.addEventListener("visibilitychange", () => {
     connect();
     loadHistory().catch(() => {}); // fyld hullet i graferne ud fra serverens historik
     if (PANEL.charts.length) loadHistoryFor(PANEL.charts, PANEL.range).catch(() => {});
+    for (const fn of RESUME.values()) Promise.resolve().then(fn).catch(() => {}); // de opdateringer, der blev sprunget over
   }
 });
 
@@ -1736,8 +1747,8 @@ async function init() {
   renderCredits();
   const sysLoad = async () => { try { S.sys = await api("/api/system"); } catch { /* */ } };
   await Promise.all([sysLoad(), loadDisks(), api("/api/settings").then((s) => { S.settings = s; })]);
-  setInterval(sysLoad, 30000);
-  setInterval(async () => { await loadDisks(); updateNav(); }, 60000);
+  every(sysLoad, 30000);
+  every(async () => { await loadDisks(); updateNav(); }, 60000);
   if (snap.sample) onSample(snap); else show(S.tab);
   connect();
 }

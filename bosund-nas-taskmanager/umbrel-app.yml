@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.5.0"
+version: "1.5.1"
 tagline: Task manager med ZFS-cache, SMART-tests og fejlforudsigelse
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
@@ -91,18 +91,12 @@ description: >-
   everything on the device and start SMART self-tests. It changes nothing else. Only share it
   with people who may see the whole system.
 releaseNotes: >-
-  Appen sparer på kræfterne, når ingen ser med:
+  Hviletilstanden virker nu også med siden åben i en skjult fane:
 
 
-  - Når ingen har siden åben, måler appen hvert 30. sekund i stedet for hvert sekund (ca. 20 gange mindre CPU). Historik, advarsler og advarselslog fortsætter
+  - En skjult fane opdaterer ikke længere i baggrunden og holder ikke appen vågen. Alt hentes med det samme, når fanen bliver synlig igen
 
-  - Ny indstilling: målinger, når siden er lukket, kan slås helt fra
-
-  - NVMe- og RAM-temperaturer læses sjældnere, så diskene ikke vækkes hvert sekund
-
-  - ZFS-statistik og SMB-sessioner hentes kun, mens siden er åben
-
-  - Siden pauser live-forbindelsen, når fanen har ligget i baggrunden i et minut
+  - Fra 1.5.0: Når ingen ser med, måler appen hvert 30. sekund (kan slås helt fra under Indstillinger), og NVMe- og RAM-temperaturer læses sjældnere
 developer: Bo Sundgaard
 website: https://www.uniteapps.dk
 dependencies: []
