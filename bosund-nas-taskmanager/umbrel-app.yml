@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.1.0"
+version: "1.2.0"
 tagline: Task manager med ZFS-cache, SMART-tests og fejlforudsigelse
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
@@ -44,31 +44,21 @@ description: >-
   alt på enheden og starte SMART-selvtests. Den ændrer intet andet. Del den kun med
   personer, der må se hele systemet.
 releaseNotes: >-
-  Nyt design og rettelser efter test på en rigtig umbrelOS-enhed:
+  Roligere advarsler og detaljer i et vindue over siden:
 
 
-  - Sidebjælke med live-tal og minigrafer for CPU, RAM, ZFS, disk, netværk og temperatur
+  - Advarsler om belastning (swap, I/O, CPU, cache) skal holde i et minut, før de vises,
+  og bliver stående i fem minutter. Tallene er gennemsnit og opdateres én gang i minuttet,
+  så listen ikke skifter hvert sekund
 
-  - Nyt overblik med samlet status, diskbakke (som i Synology) og nøgletal med grafer
+  - Hver advarsel viser, hvornår den begyndte
 
-  - Apps vises med deres rigtige navn og ikon
+  - Detaljer om en disk, en app eller alle advarsler åbner i et vindue over siden, som
+  lukkes med ×, Esc eller et klik udenfor. Oversigten bag står fast
 
-  - Diskhelbred, Disk-I/O, netværk og sensorer er gjort mere overskuelige
+  - App-vinduet viser appens containere og processer
 
-  - Faste farver: læs/skriv og ind/ud har samme farve overalt
-
-  - Gentagne kernefejl samles med antal
-
-  - Strøm fra en integreret Radeon-GPU tælles ikke længere to gange i energiforbruget
-
-  - SSH-sessioner læses fra systemd-logind (Debian 13 har ikke who/utmp)
-
-  - ZFS-hændelser vises med korrekt tid og type
-
-  - Seagate FARM: målt højeste og laveste temperatur, kandidater til genallokering,
-  uoprettelige læsefejl og læse-genforsøg
-
-  - Diske uden SMART-selvtest (fx nogle NVMe) siger det i stedet for at vise knapper
+  - Tydeligere rammer: kortene har titelbjælke, skygge og kant, og nøgletal har egen kant
 developer: bosund
 website: https://github.com/bosund/umbrel-app-store
 dependencies: []

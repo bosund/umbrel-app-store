@@ -86,6 +86,7 @@ class App:
         self.latest = None
         self.latest_flat = {}
         self.latest_insights = []
+        self.stabilizer = insights.Stabilizer()
         self.cond = threading.Condition()
         self.disks = monitor.DiskMonitor(self.store, self.notifier, lambda: self.sysinfo)
         self.started = time.time()
@@ -106,7 +107,7 @@ class App:
                 s = self.sampler.sample()
                 flat = store_mod.flatten_sample(s)
                 self.store.add_sample(s["t"], flat)
-                ins = insights.evaluate(s, self.sysinfo, self.disks.states())
+                ins = self.stabilizer.update(insights.evaluate(s, self.sysinfo, self.disks.states()), s.get("t"))
                 with self.cond:
                     self.latest = s
                     self.latest_flat = flat

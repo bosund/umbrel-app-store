@@ -1,9 +1,99 @@
 """Indsigt: regler, der i klar tekst fortæller, hvad der bremser eller truer NAS'en.
 
 Returnerer [{level, key, params}], som UI'et oversætter. Niveauer: info, warning, critical.
+evaluate() ser kun på det seneste sekund. Stabilizer gør listen rolig, så den ikke skifter
+hvert sekund: en indsigt om belastning skal holde i et minut, før den vises, og bliver
+stående i fem minutter, efter at den er forsvundet. Tallene i teksten er gennemsnit og
+opdateres én gang i minuttet.
 """
 
 import time
+from collections import deque
+
+# Indsigter, der bygger på øjebliksværdier (rater og belastning) og derfor svinger.
+# De øvrige bygger på tilstand (pool, SMART, tjenester), som kun ændrer sig sjældent.
+TRANSIENT = {"ins.io_pressure", "ins.iowait", "ins.mem_pressure", "ins.swapping", "ins.arc_low",
+             "ins.l2_low", "ins.cpu_hot", "ins.top_io_app", "ins.disk_busy", "ins.app_cpu",
+             "ins.tcp_retrans"}
+# Parametre, der siger, hvad en indsigt handler om (ikke hvor meget).
+IDENTITY = ("disk", "pool", "app", "unit", "iface")
+RAISE_S = 60       # så længe skal en svingende indsigt have været til stede ...
+RAISE_FRAC = 0.75  # ... i mindst så stor en del af sekunderne
+HOLD_S = 300       # så længe bliver den stående, efter at den er forsvundet
+HOLD_STATE_S = 15  # tilstandsindsigter forsvinder næsten med det samme
+REFRESH_S = 60     # så tit opdateres tallene i teksten
+LEVELS = {"critical": 0, "warning": 1, "info": 2}
+
+
+def _average(samples):
+    """Gennemsnit af talparametre over vinduet; alt andet tages fra den seneste måling."""
+    latest = dict(samples[-1][1])
+    for k, v in latest.items():
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            continue
+        vals = [p.get(k) for _, p in samples]
+        vals = [x for x in vals if isinstance(x, (int, float)) and not isinstance(x, bool)]
+        if vals:
+            m = sum(vals) / len(vals)
+            latest[k] = round(m) if isinstance(v, int) else round(m, 1)
+    return latest
+
+
+class Stabilizer:
+    """Holder styr på hver indsigt over tid (pr. emne og niveau)."""
+
+    def __init__(self):
+        self.tracks = {}
+
+    def update(self, raw, now=None):
+        now = time.time() if now is None else now
+        for r in raw:
+            ident = tuple((k, r["params"].get(k)) for k in IDENTITY if k in r["params"])
+            tid = (r["key"], ident, r["level"])
+            tr = self.tracks.get(tid)
+            if tr is None:
+                tr = self.tracks[tid] = {"first": now, "hits": deque(), "samples": deque(),
+                                         "active": False, "since": None, "params": None, "refreshed": 0}
+            tr["last"] = now
+            tr["hits"].append(now)
+            tr["samples"].append((now, r["params"]))
+        best = {}
+        for tid, tr in list(self.tracks.items()):
+            key, ident, level = tid
+            transient = key in TRANSIENT
+            while tr["hits"] and tr["hits"][0] < now - RAISE_S:
+                tr["hits"].popleft()
+            while len(tr["samples"]) > 1 and tr["samples"][0][0] < now - REFRESH_S:
+                tr["samples"].popleft()
+            if not tr["active"]:
+                if not transient:
+                    ready = tr["last"] == now
+                else:
+                    ready = now - tr["first"] >= RAISE_S and len(tr["hits"]) >= RAISE_FRAC * RAISE_S
+                if ready:
+                    tr["active"], tr["since"], tr["refreshed"] = True, tr["first"], now
+                    tr["params"] = _average(tr["samples"]) if transient else dict(tr["samples"][-1][1])
+                elif now - tr["last"] > RAISE_S:
+                    del self.tracks[tid]  # nåede aldrig at blive vist
+                    continue
+                else:
+                    continue
+            elif now - tr["last"] > (HOLD_S if transient else HOLD_STATE_S):
+                del self.tracks[tid]
+                continue
+            elif now - tr["refreshed"] >= REFRESH_S and tr["last"] > tr["refreshed"]:
+                tr["params"] = _average(tr["samples"]) if transient else dict(tr["samples"][-1][1])
+                tr["refreshed"] = now
+            item = {"level": level, "key": key, "params": tr["params"]}
+            if transient:
+                item["since"] = round(tr["since"])
+            # Samme emne på flere niveauer: vis kun det alvorligste.
+            cur = best.get((key, ident))
+            if cur is None or LEVELS[level] < LEVELS[cur["level"]]:
+                best[(key, ident)] = item
+        out = list(best.values())
+        out.sort(key=lambda r: (LEVELS.get(r["level"], 3), r.get("since") or 0))
+        return out
 
 
 def evaluate(s, sysinfo, disks_state):

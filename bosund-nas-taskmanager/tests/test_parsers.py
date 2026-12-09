@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "hooks", "app"))
 
 import collectors  # noqa: E402
 import diskhealth  # noqa: E402
+import insights  # noqa: E402
 import store  # noqa: E402
 import system  # noqa: E402
 
@@ -286,6 +287,41 @@ class KernelLog(unittest.TestCase):
         self.assertEqual([x["count"] for x in g], [1, 2])
         self.assertEqual(g[1]["time"], "Wed Dec  9 09:28:58 2026")
         self.assertEqual(g[1]["first"], "Wed Dec  9 09:27:58 2026")
+
+class InsightStability(unittest.TestCase):
+    def swap(self, lvl, n):
+        return [{"level": lvl, "key": "ins.swapping", "params": {"swapped": 4 << 30, "swapin": n}}]
+
+    def test_transient_needs_a_minute_and_holds(self):
+        st = insights.Stabilizer()
+        t0 = 1000.0
+        for i in range(59):
+            self.assertEqual(st.update(self.swap("info", 100 + i), t0 + i), [])
+        out = st.update(self.swap("info", 200), t0 + 60)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["since"], 1000)
+        first = out[0]["params"]["swapin"]
+        # Tallene står stille mellem opdateringerne, og indsigten bliver stående i 5 min.
+        for i in range(61, 300):
+            out = st.update([], t0 + i)
+            self.assertEqual(out[0]["params"]["swapin"], first)
+        self.assertEqual(st.update([], t0 + 361), [])
+
+    def test_flapping_never_shows(self):
+        st = insights.Stabilizer()
+        for i in range(300):
+            out = st.update(self.swap("warning", 80) if i % 2 else [], 1000.0 + i)
+        self.assertEqual(out, [])
+
+    def test_worst_level_wins_and_state_is_instant(self):
+        st = insights.Stabilizer()
+        pool = [{"level": "critical", "key": "ins.pool_state", "params": {"pool": "p", "state": "DEGRADED"}}]
+        self.assertEqual(st.update(pool, 1.0)[0]["level"], "critical")
+        self.assertNotIn("since", st.update(pool, 2.0)[0])
+        for i in range(70):
+            out = st.update(self.swap("info", 10) + self.swap("warning", 90), 10.0 + i)
+        self.assertEqual([o["level"] for o in out if o["key"] == "ins.swapping"], ["warning"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,13 +2,14 @@
    Inspireret af Windows 11 Jobliste (sidebjælke med live-tal), Mission Center/btop
    (tætte, farvekodede målere) og Synology Storage Manager (diskbakke og helbred). */
 :root {
-  --bg: #090c12;
-  --bg2: #0c1018;
+  --bg: #06080c;
+  --bg2: #080b11;
   --panel: #111620;
   --panel2: #161c28;
   --panel3: #1c2332;
-  --line: #1f2635;
-  --line2: #2a3346;
+  --line: #283044;
+  --line2: #36405a;
+  --line3: #252d3f;
   --text: #e8ebf2;
   --muted: #8b94a7;
   --faint: #5d6679;
@@ -96,29 +97,35 @@ main { padding: 20px 26px 48px; max-width: 1680px; width: 100%; }
 }
 
 /* --- Kort og gitter -------------------------------------------------------------------- */
-.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .grid.wide { grid-template-columns: repeat(auto-fill, minmax(500px, 1fr)); }
 .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid.tiles { grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; }
-main > * + *, .content-stack > * + * { margin-top: 16px; }
+main > * + *, .content-stack > * + * { margin-top: 18px; }
 main > .section-title { margin-top: 28px; }
 .span2 { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .grid.two { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .grid.wide { grid-template-columns: 1fr; } }
 .card { background: linear-gradient(180deg, var(--panel), #0f141d); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 16px 18px; min-width: 0; box-shadow: 0 1px 0 rgba(255,255,255,.025) inset; }
+  padding: 16px 18px; min-width: 0;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.35); }
 .card.flush { padding: 0; overflow: hidden; }
+/* Panel-titel: egen bjælke med skillelinje, så hvert kort læses som et vindue. */
+.card:not(.tile) > .card-h { margin: -16px -18px 14px; padding: 11px 18px; background: rgba(255,255,255,.025);
+  border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
+.card.flush > .card-h { margin: 0; }
+.card.warning { border-color: rgba(245,165,36,.55); }
+.card.critical { border-color: rgba(244,63,94,.6); }
 .card-h { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; min-height: 24px; }
 .card-h h3 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: .1px; display: flex; align-items: center; gap: 8px; }
 .card-h h3 svg.i { color: var(--muted); width: 16px; height: 16px; }
 .card-h .sub { margin-left: auto; color: var(--faint); font-size: 12.5px; text-align: right; display: flex; gap: 8px; align-items: center; }
-.card.flush .card-h { padding: 14px 18px 0; }
 .section-title { margin: 28px 0 12px; font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
 .section-title:first-child { margin-top: 0; }
 .section-title .sub { color: var(--faint); font-weight: 400; font-size: 13px; }
 
 /* --- Nøgletal-fliser med minigraf (Windows 11 / Mission Center) ------------------------ */
-.tile { position: relative; overflow: hidden; padding: 14px 16px 0; display: flex; flex-direction: column; min-height: 132px; cursor: default; }
+.tile { position: relative; overflow: hidden; padding: 14px 16px 0; border-top: 2px solid var(--tc, var(--line)); display: flex; flex-direction: column; min-height: 132px; cursor: default; }
 .tile[data-go] { cursor: pointer; }
 .tile[data-go]:hover { border-color: var(--line2); }
 .tile .l { color: var(--muted); font-size: 12.5px; display: flex; align-items: center; gap: 7px; }
@@ -173,6 +180,8 @@ main > .section-title { margin-top: 28px; }
 .ins .tip { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .ins .go { color: var(--faint); font-size: 12px; white-space: nowrap; cursor: pointer; }
 .ins .go:hover { color: var(--accent); }
+.ins .side-col { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.ins .since { color: var(--faint); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .more-link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 6px 10px; font-size: 13px; text-align: left; }
 
 /* --- Grafer ------------------------------------------------------------------------------- */
@@ -201,7 +210,7 @@ main > .section-title { margin-top: 28px; }
 .meter .bar { position: relative; overflow: visible; }
 .meter .bar .mk { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--muted); opacity: .6; border-radius: 1px; }
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
-.stat { background: var(--panel2); border-radius: 10px; padding: 9px 12px; min-width: 0; }
+.stat { background: var(--panel2); border: 1px solid var(--line3); border-radius: 10px; padding: 9px 12px; min-width: 0; }
 .stat .l { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat .v { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat .v small { font-size: 12px; color: var(--muted); font-weight: 500; }
@@ -302,8 +311,8 @@ td.heat > span { position: relative; }
 .health-sum { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .health-sum .counts { display: flex; gap: 8px; }
 .disk-card { display: flex; flex-direction: column; gap: 14px; }
-.disk-card.warning { border-color: rgba(245,165,36,.35); }
-.disk-card.critical { border-color: rgba(244,63,94,.45); }
+.disk-card.warning { border-color: rgba(245,165,36,.55); }
+.disk-card.critical { border-color: rgba(244,63,94,.6); }
 .disk-head { display: flex; gap: 12px; align-items: center; }
 .disk-head .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--panel3); color: var(--muted); flex: none; }
 .disk-head .ico svg.i { width: 22px; height: 22px; }
@@ -357,6 +366,22 @@ dialog { background: var(--panel); color: var(--text); border: 1px solid var(--l
 dialog::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(2px); }
 dialog h2 { margin: 0 0 8px; font-size: 17px; }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+/* Detaljevindue over siden: siden bag står fast, vinduet lukkes med ×, Esc eller klik udenfor. */
+dialog.panel { width: min(1040px, 94vw); max-width: none; max-height: 88vh; padding: 0; flex-direction: column; overflow: hidden; }
+dialog.panel[open] { display: flex; animation: panel-in .16s ease-out; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(10px) scale(.99); } }
+.panel-h { display: flex; align-items: flex-start; gap: 14px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.025); }
+.panel-t { min-width: 0; flex: 1; }
+.panel-h h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#panel-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+.panel-x { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--line2); background: var(--panel2); cursor: pointer; color: var(--muted); }
+.panel-x:hover { color: var(--text); border-color: var(--accent); }
+.panel-x svg.i { width: 16px; height: 16px; }
+.panel-body { padding: 18px 20px 22px; overflow: auto; }
+.panel-body > .sub-title:first-child { margin-top: 0; }
+.panel-body td .mono { max-width: 440px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tr[data-app] { cursor: pointer; }
+tr[data-app]:hover td { background: rgba(255,255,255,.025); }
 .form { display: grid; grid-template-columns: 220px 1fr; gap: 12px 16px; align-items: center; max-width: 820px; }
 .form .hint { grid-column: 2; color: var(--faint); font-size: 12.5px; margin-top: -6px; }
 .form h4 { grid-column: 1 / -1; margin: 18px 0 2px; font-size: 13px; font-weight: 700; color: var(--muted); padding-bottom: 8px; border-bottom: 1px solid var(--line); }
