@@ -1,0 +1,117 @@
+manifestVersion: 1.1
+id: bosund-immich-power-tools
+storage:
+  dataRoot: data
+environment:
+  - name: EXTERNAL_IMMICH_URL
+    services:
+      - server
+    default: http://umbrel.local:2285
+    note: Adressen på Noodle Gallery, som din browser bruger, når Power Tools linker til et billede. Hvis umbrel.local ikke virker hos dig, så brug enhedens IP-adresse: http://<ip>:2285. / Noodle Gallery address your browser uses for links to photos. If umbrel.local does not resolve, use the device's IP address: http://<ip>:2285.
+  - name: AI_BASE_URL
+    services:
+      - server
+    default: https://api.openai.com/v1
+    note: Valgfrit. OpenAI-kompatibelt API til søgning med naturligt sprog under Find Assets. Umbrels Ollama-app er http://ollama_ollama_1:11434/v1. / Optional. OpenAI-compatible API for natural-language search in Find Assets. Umbrel's Ollama app is http://ollama_ollama_1:11434/v1.
+  - name: AI_MODEL
+    services:
+      - server
+    note: Valgfrit. Modellen, fx gpt-4o-mini eller llama3.1 (Ollama). / Optional. The model, e.g. gpt-4o-mini or llama3.1 (Ollama).
+  - name: AI_API_KEY
+    services:
+      - server
+    note: Valgfrit. API-nøgle til AI-udbyderen. Ollama kræver ingen, men skriv fx "ollama". / Optional. API key for the AI provider. Ollama needs none; enter e.g. "ollama".
+category: files
+name: Immich Power Tools
+version: "0.26.0"
+tagline: Ekstra værktøjer til Noodle Gallery (Immich)
+icon: https://raw.githubusercontent.com/immich-power-tools/immich-power-tools/main/public/android-chrome-512x512.png
+description: >-
+  🇩🇰 Dansk
+
+
+  Immich Power Tools er en værktøjskasse til Immich, her sat op mod Noodle Gallery fra denne
+  app-store. Noodle Gallery skal være installeret først.
+
+
+  Log ind med din Noodle Gallery-konto (e-mail og adgangskode).
+
+
+  Værktøjer:
+
+  - Navngiv, flet og skjul personer hurtigt
+
+  - Find mulige albummer ud fra dage med mange billeder uden album
+
+  - Find billeder uden sted, og giv dem en placering på kortet
+
+  - Statistik over kameraer, objektiver, år og meget mere
+
+  - Find dubletter i bulk, tomme videoer og billeder uden album
+
+  - Geo-heatmap, import af delte links og automatiske workflows (beta)
+
+  - Søgning med naturligt sprog, hvis du sætter en AI-udbyder op (fx Umbrels Ollama-app)
+
+
+  Power Tools læser direkte i Noodle Gallerys database til personer, statistik og mulige
+  albummer. Ændringer sker gennem Noodle Gallerys API.
+
+
+  Under appens indstillinger kan du sætte adressen på Noodle Gallery (til links i browseren)
+  og en valgfri AI-udbyder.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Immich Power Tools is a toolbox for Immich, set up here for Noodle Gallery from this app
+  store. Install Noodle Gallery first.
+
+
+  Log in with your Noodle Gallery account (email and password).
+
+
+  Tools:
+
+  - Name, merge and hide people quickly
+
+  - Find potential albums from days with many photos that are not in an album
+
+  - Find photos without a location and place them on a map
+
+  - Statistics on cameras, lenses, years and much more
+
+  - Bulk duplicate finder, empty videos and orphaned photos
+
+  - Geo heatmap, import of shared links and automated workflows (beta)
+
+  - Natural-language search if you set up an AI provider (e.g. Umbrel's Ollama app)
+
+
+  Power Tools reads Noodle Gallery's database directly for people, statistics and potential
+  albums. Changes go through Noodle Gallery's API.
+
+
+  In the app's settings you can set the Noodle Gallery address (for links in the browser) and
+  an optional AI provider.
+releaseNotes: ""
+developer: Varun Raj
+website: https://github.com/immich-power-tools/immich-power-tools
+dependencies:
+  - bosund-noodle-gallery
+repo: https://github.com/immich-power-tools/immich-power-tools
+support: https://github.com/immich-power-tools/immich-power-tools/issues
+port: 2286
+gallery:
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-immich-power-tools/1.jpg
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-immich-power-tools/2.jpg
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-immich-power-tools/3.jpg
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

@@ -123,6 +123,23 @@ $Apps = @(
         )
     }
     @{
+        Id           = 'bosund-immich-kiosk'
+        Name         = 'Immich Kiosk'
+        ReleaseNotes = 'https://github.com/damongolding/immich-kiosk/releases'
+        Images       = @(
+            # Tags uden v (v-tags findes ikke i GHCR).
+            @{ Image = 'ghcr.io/damongolding/immich-kiosk'; TagPattern = '^(\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
+        Id           = 'bosund-immich-power-tools'
+        Name         = 'Immich Power Tools'
+        ReleaseNotes = 'https://github.com/immich-power-tools/immich-power-tools/releases'
+        Images       = @(
+            @{ Image = 'ghcr.io/immich-power-tools/immich-power-tools'; TagPattern = '^v(\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
         Id           = 'bosund-noodle-gallery'
         Name         = 'Noodle Gallery'
         ReleaseNotes = 'https://github.com/open-noodle/gallery/releases'

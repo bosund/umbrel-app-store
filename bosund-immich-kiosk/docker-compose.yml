@@ -1,0 +1,36 @@
+version: "3.7"
+
+# Immich Kiosk mod Noodle Gallery (bosund-noodle-gallery): lysbilledshow til
+# tv, tablet eller billedramme. Alt sættes med miljøvariabler under appens
+# indstillinger eller som URL-parametre, så der er ingen data at gemme.
+# En config-mappe er bevidst udeladt: Kiosk afviser en /config med forkerte
+# rettigheder og har ikke brug for den.
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: bosund-immich-kiosk_kiosk_1
+      APP_PORT: 3000
+
+  kiosk:
+    image: ghcr.io/damongolding/immich-kiosk:0.48.1@sha256:1ab6dde5900d73a71e5385f1d9b970d77dd3e96015d0a22ddd078b4b292122a1
+    user: "1000:1000"
+    restart: on-failure
+    environment:
+      LANG: "da_DK"
+      TZ: "Europe/Copenhagen"
+      KIOSK_IMMICH_URL: "http://bosund-noodle-gallery_server_1:2283"
+      # Pladsholder, så Kiosk starter og viser "Invalid API key", indtil
+      # brugeren sætter en rigtig nøgle under appens indstillinger.
+      KIOSK_IMMICH_API_KEY: "set-in-app-settings"
+      # Links og QR-koder til billederne i Noodle Gallery.
+      KIOSK_IMMICH_EXTERNAL_URL: "http://${DEVICE_DOMAIN_NAME}:2285"
+      KIOSK_SHOW_TIME: "true"
+      KIOSK_SHOW_DATE: "true"
+      KIOSK_TRANSITION: "cross-fade"
+    healthcheck:
+      test: ["CMD", "/kiosk", "--healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

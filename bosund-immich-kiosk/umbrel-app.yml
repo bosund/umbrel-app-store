@@ -1,0 +1,145 @@
+manifestVersion: 1.1
+id: bosund-immich-kiosk
+environment:
+  - name: KIOSK_IMMICH_API_KEY
+    services:
+      - kiosk
+    note: Påkrævet. Opret en API-nøgle i Noodle Gallery under Kontoindstillinger → API-nøgler, og indsæt den her. Kiosk viser billederne fra den bruger, der ejer nøglen. / Required. Create an API key in Noodle Gallery under Account Settings → API Keys and paste it here. Kiosk shows the photos of the key's owner.
+  - name: KIOSK_ALBUMS
+    services:
+      - kiosk
+    note: Valgfrit. Album-ID'er adskilt af komma (ID'et står i albummets adresse i Noodle Gallery). Tomt = tilfældige billeder fra hele biblioteket. / Optional. Comma-separated album IDs (from the album's address in Noodle Gallery). Empty = random photos from the whole library.
+  - name: KIOSK_DURATION
+    services:
+      - kiosk
+    default: "60"
+    note: Sekunder hvert billede vises. / Seconds each photo is shown.
+  - name: KIOSK_TRANSITION
+    services:
+      - kiosk
+    default: cross-fade
+    options:
+      - cross-fade
+      - fade
+      - slide
+      - push
+      - none
+    note: Overgang mellem billeder. / Transition between photos.
+  - name: KIOSK_LAYOUT
+    services:
+      - kiosk
+    default: single
+    options:
+      - single
+      - splitview
+      - splitview-landscape
+      - portrait
+      - landscape
+    note: single = ét billede, splitview = to stående billeder side om side. / single = one photo, splitview = two portrait photos side by side.
+  - name: KIOSK_SHOW_TIME
+    services:
+      - kiosk
+    default: "true"
+    options:
+      - "true"
+      - "false"
+    note: Vis uret. / Show the clock.
+  - name: KIOSK_SHOW_DATE
+    services:
+      - kiosk
+    default: "true"
+    options:
+      - "true"
+      - "false"
+    note: Vis dagens dato. / Show today's date.
+  - name: KIOSK_PASSWORD
+    services:
+      - kiosk
+    note: Valgfrit. Hvis du slår "Kræv Umbrel-login" fra for at bruge Kiosk på en skærm, så sæt en adgangskode her, og åbn http://<ip>:2287/?password=<adgangskode>. / Optional. If you turn off "Require Umbrel login" to use Kiosk on a display, set a password here and open http://<ip>:2287/?password=<password>.
+  - name: LANG
+    services:
+      - kiosk
+    default: da_DK
+    note: Sprog for datoer og tekster, fx da_DK eller en_GB. / Language for dates and texts, e.g. da_DK or en_GB.
+  - name: TZ
+    services:
+      - kiosk
+    default: Europe/Copenhagen
+    note: Tidszone for uret. / Time zone for the clock.
+category: files
+name: Immich Kiosk
+version: "0.48.1"
+tagline: Lysbilledshow fra Noodle Gallery til tv, tablet eller billedramme
+icon: https://raw.githubusercontent.com/damongolding/immich-kiosk/main/assets/logo.svg
+description: >-
+  🇩🇰 Dansk
+
+
+  Immich Kiosk viser billeder fra Noodle Gallery som lysbilledshow i en browser. Det er lavet
+  til tv, gamle tablets, Raspberry Pi-skærme og digitale billedrammer. Noodle Gallery skal være
+  installeret først.
+
+
+  Kom i gang:
+
+  1. Opret en API-nøgle i Noodle Gallery (Kontoindstillinger → API-nøgler).
+
+  2. Indsæt den i KIOSK_IMMICH_API_KEY under appens indstillinger i umbrelOS.
+
+  3. Åbn appen. Indtil nøglen er sat, viser Kiosk "Invalid API key".
+
+
+  Under indstillingerne kan du vælge albummer, visningstid, overgang, layout, ur og dato.
+  Alt kan også styres i adressen, fx ?album=<id>&duration=30&layout=splitview, så forskellige
+  skærme kan vise hver sit. Se alle muligheder i Kiosks dokumentation.
+
+
+  Kiosk ligger bag Umbrel-login. På en skærm, hvor du ikke vil logge ind i Umbrel, kan du slå
+  "Kræv Umbrel-login" fra under appens indstillinger og i stedet sætte KIOSK_PASSWORD. Så kan
+  alle på netværket, der kender adgangskoden, se billederne fra nøglens ejer.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Immich Kiosk shows photos from Noodle Gallery as a slideshow in a browser. It is made for
+  TVs, old tablets, Raspberry Pi displays and digital photo frames. Install Noodle Gallery
+  first.
+
+
+  Getting started:
+
+  1. Create an API key in Noodle Gallery (Account Settings → API Keys).
+
+  2. Paste it into KIOSK_IMMICH_API_KEY in the app's settings in umbrelOS.
+
+  3. Open the app. Until the key is set, Kiosk shows "Invalid API key".
+
+
+  In the settings you can choose albums, display time, transition, layout, clock and date.
+  Everything can also be set in the address, e.g. ?album=<id>&duration=30&layout=splitview,
+  so different displays can show different things. See Kiosk's documentation for all options.
+
+
+  Kiosk is behind the Umbrel login. On a display where you do not want to log in to Umbrel,
+  you can turn off "Require Umbrel login" in the app's settings and set KIOSK_PASSWORD
+  instead. Anyone on your network who knows the password can then see the key owner's photos.
+releaseNotes: ""
+developer: Damon Golding
+website: https://docs.immichkiosk.app
+dependencies:
+  - bosund-noodle-gallery
+repo: https://github.com/damongolding/immich-kiosk
+support: https://github.com/damongolding/immich-kiosk/issues
+port: 2287
+gallery:
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-immich-kiosk/1.jpg
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-immich-kiosk/2.jpg
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

@@ -1,0 +1,40 @@
+version: "3.7"
+
+# Immich Power Tools mod Noodle Gallery (bosund-noodle-gallery). Brugerne logger
+# ind med deres Noodle Gallery-konto. Nogle funktioner (personer, statistik,
+# mulige albummer) læser direkte i Noodle Gallerys Postgres-database.
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: bosund-immich-power-tools_server_1
+      APP_PORT: 3000
+
+  server:
+    image: ghcr.io/immich-power-tools/immich-power-tools:v0.26.0@sha256:a089be108f86d157ac8e078ddf47de2a2564dcb09b3d4bdd8c91f0074f25bef8
+    # Umbrels datamapper ejes af 1000:1000 (imaget kører ellers som 1001).
+    user: "1000:1000"
+    restart: on-failure
+    volumes:
+      - ${APP_DATA_DIR}/data/app:/app/data
+    environment:
+      IMMICH_URL: "http://bosund-noodle-gallery_server_1:2283"
+      # Links til billeder i browseren (Noodle Gallerys port).
+      EXTERNAL_IMMICH_URL: "http://${DEVICE_DOMAIN_NAME}:2285"
+      POWER_TOOLS_ENDPOINT_URL: "http://${DEVICE_DOMAIN_NAME}:2286"
+      # Samme faste databaselogin som i Noodle Gallery (og Umbrels Immich-app).
+      DB_HOST: "bosund-noodle-gallery_postgres_1"
+      DB_PORT: "5432"
+      DB_USERNAME: "immich"
+      DB_PASSWORD: "moneyprintergobrrr"
+      DB_DATABASE_NAME: "immich"
+      JWT_SECRET: ${APP_SEED}
+      # Appen åbnes også over http, så cookies må ikke kræve https.
+      SECURE_COOKIE: "false"
+      NEXT_TELEMETRY_DISABLED: "1"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
