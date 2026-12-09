@@ -16,15 +16,24 @@ services:
     stop_grace_period: 1m
     volumes:
       - ${APP_DATA_DIR}/data:/data
-      # Owner-kontoens filer. umbrelOS oversætter data/storage til home.
-      - ${UMBREL_ROOT}/data/storage:/umbrel
-      # Øvrige brugeres filer (umbrelOS 2.1+): /members/<bruger>/home.
-      - ${UMBREL_ROOT}/members:/members
+      # Alt, der kan tages backup af, ligger under /kilder. HOME peger dertil, så
+      # Duplicatis mappevælger viser mappen som genvejen "Home" øverst. Containerens
+      # egne Linux-mapper (/bin, /etc …) kan Duplicati ikke skjule.
+      # Ejerkontoens filer. umbrelOS oversætter data/storage til home.
+      - ${UMBREL_ROOT}/data/storage:/kilder/Ejer
+      # Øvrige brugeres filer (umbrelOS 2.1+): /kilder/Brugere/<bruger>/home.
+      - ${UMBREL_ROOT}/members:/kilder/Brugere
       # Alle apps' data (fx Stashs database), kun til læsning.
       # Ved gendannelse lægges filerne et andet sted og kopieres på plads med appen stoppet.
       # Apps, hvis data er flyttet til et andet drev, er ikke med her.
-      - ${UMBREL_ROOT}/app-data:/appdata:ro
+      - ${UMBREL_ROOT}/app-data:/kilder/Apps:ro
+      # Umbrels egne indstillinger, kun til læsning: umbrel.yaml, umbrel-boot-config.yaml,
+      # umbrel.db (Fotos' personer og ansigter) og db/ (seed, som appadgangskoder afledes af).
+      # Hele mappen mountes, fordi umbrelOS gemmer filerne ved at erstatte dem, og et
+      # mount af en enkelt fil ville blive ved med at vise den gamle udgave.
+      - ${UMBREL_ROOT}:/kilder/Umbrel:ro
     environment:
+      HOME: /kilder
       DUPLICATI__WEBSERVICE_PORT: "8200"
       DUPLICATI__WEBSERVICE_INTERFACE: "any"
       DUPLICATI__WEBSERVICE_PASSWORD: "${APP_PASSWORD}"

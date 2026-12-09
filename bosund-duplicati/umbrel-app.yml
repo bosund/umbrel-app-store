@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: files
 name: Duplicati (alle brugere)
-version: "2.4.1.2-2"
+version: "2.4.1.2-3"
 tagline: Krypteret backup af alle brugeres filer på Umbrel
 icon: https://getumbrel.github.io/umbrel-apps-gallery/duplicati/icon.svg
 description: >-
@@ -16,15 +16,20 @@ description: >-
   backup af de øvrige brugeres filer i umbrelOS 2.1 og nyere.
 
 
-  Mapper i Duplicati:
+  Alle mapper, der kan tages backup af, ligger under /kilder. Mappevælgeren viser den som
+  "Home" øverst. Resten af træet er containerens egne Linux-mapper, som ikke skal med.
 
-  - /umbrel: owner-kontoens filer (Home)
+  - /kilder/Ejer: ejerkontoens filer (Home)
 
-  - /members/<bruger>/home: hver af de øvrige brugeres filer
+  - /kilder/Brugere/<bruger>/home: hver af de øvrige brugeres filer
 
-  - /appdata/<app-id>/data: apps' egne data, kun til læsning (fx Stashs database i
-  /appdata/bosund-stash/data/config). Stop appen eller brug appens egen backup-funktion,
+  - /kilder/Apps/<app-id>/data: apps' egne data, kun til læsning (fx Stashs database i
+  /kilder/Apps/bosund-stash/data/config). Stop appen eller brug appens egen backup-funktion,
   så databaser ikke kopieres midt i en skrivning.
+
+  - /kilder/Umbrel: Umbrels egne indstillinger, kun til læsning. Vælg umbrel.yaml,
+  umbrel-boot-config.yaml, umbrel.db og mappen db. Resten af mappen er enten med i forvejen
+  (home, members, app-data) eller kan laves igen.
 
   - /data: Duplicatis egen konfiguration
 
@@ -42,11 +47,15 @@ releaseNotes: >-
   Pakkeændringer, samme Duplicati 2.4.1.2:
 
 
-  - Duplicatis egne data (indstillinger og jobdatabaser) kan flyttes til et andet drev.
+  - Mapperne er samlet under /kilder og vises som "Home" øverst i mappevælgeren:
+  /umbrel er nu /kilder/Ejer, /members er /kilder/Brugere, og /appdata er /kilder/Apps.
 
 
-  - Bemærk: /appdata viser kun apps, hvis data ligger på den interne disk. Flytter du en apps
-  data til et andet drev, skal den mappe tilføjes til backuppen på anden vis.
+  - Nyt: /kilder/Umbrel giver skrivebeskyttet adgang til Umbrels egne indstillinger.
+
+
+  - ⚠️ Ret kildemapperne i eksisterende backupjob til de nye stier, ellers fejler de.
+  Data, der allerede er uploadet, genbruges.
 
 
   Fulde release notes: https://github.com/duplicati/duplicati/releases/tag/v2.4.1.2_stable_2026-11-30
