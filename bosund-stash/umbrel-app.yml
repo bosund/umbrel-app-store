@@ -5,7 +5,7 @@ storage:
 category: media
 name: Stash (stashapp)
 version: "0.32.0-1"
-tagline: Organisér og gennemse din videosamling med tags og metadata
+tagline: Organize and browse your video collection with tags and metadata
 icon: https://raw.githubusercontent.com/stashapp/stash/develop/ui/v2.5/public/stash_icon.png
 description: >-
   🇩🇰 Dansk
@@ -73,6 +73,19 @@ releaseNotes: >-
 
 
   Fulde release notes: https://github.com/stashapp/stash/releases
+
+
+  ———
+
+
+  Package changes, same Stash v0.32.0:
+
+
+  - The app's data (database, settings, covers and generated files) can be moved to another
+  drive.
+
+
+  Full release notes: https://github.com/stashapp/stash/releases
 developer: Stash
 website: https://stashapp.cc
 dependencies: []
@@ -83,8 +96,8 @@ gallery: []
 path: ""
 folderAccess:
   - id: library
-    name: Samling
-    note: Mappen med de videoer og billeder, Stash skal organisere. Findes i Stash som /data.
+    name: Samling / Library
+    note: Mappen med de videoer og billeder, Stash skal organisere. Findes i Stash som /data. / The folder with the videos and images Stash should organize. Shown in Stash as /data.
     mounts:
       - service: server
         targetPath: /data

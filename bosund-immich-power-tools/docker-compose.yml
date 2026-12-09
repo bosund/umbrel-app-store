@@ -1,8 +1,13 @@
 version: "3.7"
 
-# Immich Power Tools mod Noodle Gallery (bosund-noodle-gallery). Brugerne logger
-# ind med deres Noodle Gallery-konto. Nogle funktioner (personer, statistik,
-# mulige albummer) læser direkte i Noodle Gallerys Postgres-database.
+# Immich Power Tools mod den officielle Immich eller Noodle Gallery
+# (bosund-noodle-gallery, implements: immich). Brugerne logger ind med deres
+# Immich-konto. Nogle funktioner (personer, statistik, mulige albummer) læser
+# direkte i Immichs Postgres-database.
+#
+# APP_IMMICH_* kommer fra Noodle Gallerys exports.sh, når den er valgt som
+# afhængighed. Med den officielle Immich er de ikke sat, og standardværdierne
+# (Immichs egne navne) bruges.
 
 services:
   app_proxy:
@@ -18,12 +23,15 @@ services:
     volumes:
       - ${APP_DATA_DIR}/data/app:/app/data
     environment:
-      IMMICH_URL: "http://bosund-noodle-gallery_server_1:2283"
-      # Links til billeder i browseren (Noodle Gallerys port).
-      EXTERNAL_IMMICH_URL: "http://${DEVICE_DOMAIN_NAME}:2285"
+      IMMICH_URL: "http://${APP_IMMICH_SERVER_HOST:-immich_server_1}:2283"
+      # Links til billeder i browseren (Immichs port i umbrelOS).
+      EXTERNAL_IMMICH_URL: "http://${DEVICE_DOMAIN_NAME}:${APP_IMMICH_PORT:-2283}"
+      # Power Tools' egen adresse: til delte links og som OAuth-redirect-URI.
       POWER_TOOLS_ENDPOINT_URL: "http://${DEVICE_DOMAIN_NAME}:2286"
-      # Samme faste databaselogin som i Noodle Gallery (og Umbrels Immich-app).
-      DB_HOST: "bosund-noodle-gallery_postgres_1"
+      # OAuth via Immichs egen OAuth-opsætning. Slås til under appens indstillinger.
+      OAUTH_ENABLED: "false"
+      # Samme faste databaselogin i Umbrels Immich-app og Noodle Gallery.
+      DB_HOST: "${APP_IMMICH_DB_HOST:-immich_postgres_1}"
       DB_PORT: "5432"
       DB_USERNAME: "immich"
       DB_PASSWORD: "moneyprintergobrrr"

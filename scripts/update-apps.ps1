@@ -338,9 +338,11 @@ foreach ($appCfg in $Apps) {
     Write-Host "  Appversion: $oldVersion -> $newVersion"
 
     $lines = @(foreach ($u in $updates) { "  - $($u.Cfg.Image): $($u.CurrentTag) → $($u.NewTag)" })
+    # Release notes vises i umbrelOS og skal derfor også være på engelsk.
+    $isMain = [bool]($main -and $main.NewTag)
     $notes = @(
         'releaseNotes: >-'
-        "  Opdateret til $($appCfg.Name) $(if ($main -and $main.NewTag) { $newVersion } else { "$oldVersion (opdaterede afhængigheder)" })."
+        "  Opdateret til $($appCfg.Name) $(if ($isMain) { $newVersion } else { "$oldVersion (opdaterede afhængigheder)" })."
         ''
         ''
         '  Ændrede images:'
@@ -349,6 +351,20 @@ foreach ($appCfg in $Apps) {
         ''
         ''
         "  Fulde release notes: $($appCfg.ReleaseNotes)"
+        ''
+        ''
+        '  ———'
+        ''
+        ''
+        "  Updated to $($appCfg.Name) $(if ($isMain) { $newVersion } else { "$oldVersion (updated dependencies)" })."
+        ''
+        ''
+        '  Changed images:'
+        ''
+        ($lines -join "`n`n")
+        ''
+        ''
+        "  Full release notes: $($appCfg.ReleaseNotes)"
     ) -join "`n"
     $manifest = [regex]::Replace($manifest, '(?m)^version:.*$', "version: `"$newVersion`"")
     $manifest = [regex]::Replace($manifest, '(?ms)^releaseNotes:.*?(?=^\S)', "$notes`n")

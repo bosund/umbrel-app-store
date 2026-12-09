@@ -7,11 +7,11 @@ environment:
     services:
       - helper
     default: 77d29aecb72d398387210696c406cac835dc018e
-    note: Commit eller tag i OpenSourceLuffy/stash-plugins, som face_helper.py hentes fra. Sæt den til den version af plugin'et, du har i Stash, når du opdaterer plugin'et der. "main" følger altid den nyeste.
+    note: Commit eller tag i OpenSourceLuffy/stash-plugins, som face_helper.py hentes fra. Sæt den til den version af plugin'et, du har i Stash, når du opdaterer plugin'et der. "main" følger altid den nyeste. / Commit or tag in OpenSourceLuffy/stash-plugins that face_helper.py is fetched from. Set it to the plugin version you have in Stash when you update the plugin there. "main" always follows the latest.
 category: ai
 name: Face Helper (Stash)
 version: "1.1.0"
-tagline: Ansigter og lignende billeder til Stash-plugin'et Better Organizing AI
+tagline: Faces and similar images for the Stash plugin Better Organizing AI
 icon: https://raw.githubusercontent.com/stashapp/stash/develop/ui/v2.5/public/stash_icon.png
 description: >-
   🇩🇰 Dansk
@@ -91,6 +91,23 @@ releaseNotes: >-
 
 
   - Appens data kan flyttes til et andet drev.
+
+
+  ———
+
+
+  - Now requires the Umbrel login on port 11535. Change the plugin's face helper address in
+  Stash to http://bosund-face-helper_helper_1:11535 before you update.
+
+
+  - face_helper.py is fetched from a fixed plugin version (1.9.2) instead of "main". It can be
+  changed in the app's settings (PLUGIN_REF).
+
+
+  - The startup script is now also included in future updates.
+
+
+  - The app's data can be moved to another drive.
 developer: OpenSourceLuffy
 website: https://github.com/OpenSourceLuffy/stash-plugins/tree/main/plugins/BetterTaggingAI
 dependencies: []

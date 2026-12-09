@@ -5,7 +5,7 @@ storage:
 category: developer
 name: Dockhand
 version: "1.0.60-2"
-tagline: Docker-administration med stacks, Git og flere miljøer
+tagline: Docker management with stacks, Git and multiple environments
 icon: https://raw.githubusercontent.com/Finsys/dockhand/main/static/logo.svg
 description: >-
   🇩🇰 Dansk
@@ -96,6 +96,22 @@ releaseNotes: >-
 
 
   Fulde release notes: https://github.com/Finsys/dockhand/releases
+
+
+  ———
+
+
+  Package changes, same Dockhand 1.0.60:
+
+
+  - The Docker-in-Docker startup script (entrypoint.sh) is now also included in future updates.
+
+
+  - The app's data can be moved to another drive. The startup hook now finds the data folder,
+  also after a move.
+
+
+  Full release notes: https://github.com/Finsys/dockhand/releases
 developer: Finsys
 website: https://dockhand.pro
 dependencies: []

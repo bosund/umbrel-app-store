@@ -6,8 +6,26 @@ environment:
   - name: EXTERNAL_IMMICH_URL
     services:
       - server
-    default: http://umbrel.local:2285
-    note: Adressen på Noodle Gallery, som din browser bruger, når Power Tools linker til et billede. Hvis umbrel.local ikke virker hos dig, så brug enhedens IP-adresse, fx http://<ip>:2285. / Noodle Gallery address your browser uses for links to photos. If umbrel.local does not resolve, use the device's IP address, e.g. http://<ip>:2285.
+    default: http://umbrel.local:2283
+    note: Adressen på Immich, som din browser bruger, når Power Tools linker til et billede. Port 2283 for Immich, 2285 for Noodle Gallery. Hvis umbrel.local ikke virker hos dig, så brug enhedens IP-adresse, fx http://<ip>:2283. / Immich address your browser uses for links to photos. Port 2283 for Immich, 2285 for Noodle Gallery. If umbrel.local does not resolve, use the device's IP address, e.g. http://<ip>:2283.
+  - name: POWER_TOOLS_ENDPOINT_URL
+    services:
+      - server
+    default: http://umbrel.local:2286
+    note: Power Tools' egen adresse, som den ses fra browseren. Bruges til delte links og som redirect-URI ved OAuth-login. Brug enhedens IP-adresse, hvis umbrel.local ikke virker, fx http://<ip>:2286. / Power Tools' own address as seen from the browser. Used for share links and as the redirect URI for OAuth login. Use the device's IP address if umbrel.local does not resolve, e.g. http://<ip>:2286.
+  - name: OAUTH_ENABLED
+    services:
+      - server
+    default: "false"
+    options:
+      - "false"
+      - "true"
+    note: Vis knappen til OAuth-login. Kræver at OAuth er sat op i Immich (Administration → Indstillinger → OAuth), at <POWER_TOOLS_ENDPOINT_URL>/api/auth/oauth/callback er tilladt som redirect-URI hos OAuth-udbyderen, og at Immich-adressen ovenfor er en IP-adresse, som Power Tools selv kan nå. / Show the OAuth login button. Requires OAuth to be set up in Immich (Administration → Settings → OAuth), <POWER_TOOLS_ENDPOINT_URL>/api/auth/oauth/callback to be allowed as a redirect URI at the OAuth provider, and the Immich address above to be an IP address Power Tools itself can reach.
+  - name: OAUTH_BUTTON_TEXT
+    services:
+      - server
+    default: Login with OAuth
+    note: Teksten på OAuth-knappen. / Text on the OAuth button.
   - name: AI_BASE_URL
     services:
       - server
@@ -24,17 +42,19 @@ environment:
 category: files
 name: Immich Power Tools
 version: "0.26.0"
-tagline: Ekstra værktøjer til Noodle Gallery (Immich)
+tagline: Extra tools for Immich and Noodle Gallery
 icon: https://raw.githubusercontent.com/immich-power-tools/immich-power-tools/main/public/android-chrome-512x512.png
 description: >-
   🇩🇰 Dansk
 
 
-  Immich Power Tools er en værktøjskasse til Immich, her sat op mod Noodle Gallery fra denne
-  app-store. Noodle Gallery skal være installeret først.
+  Immich Power Tools er en værktøjskasse til Immich. Den virker med den officielle Immich-app
+  eller med Noodle Gallery fra denne app-store. En af dem skal være installeret først, og ved
+  installationen vælger du hvilken. Noodle Gallery skal være opdateret til 5.11.1-3 eller nyere.
 
 
-  Log ind med din Noodle Gallery-konto (e-mail og adgangskode).
+  Log ind med din Immich-konto (e-mail og adgangskode) eller med OAuth, hvis det er sat op i
+  Immich og slået til under appens indstillinger.
 
 
   Værktøjer:
@@ -54,12 +74,12 @@ description: >-
   - Søgning med naturligt sprog, hvis du sætter en AI-udbyder op (fx Umbrels Ollama-app)
 
 
-  Power Tools læser direkte i Noodle Gallerys database til personer, statistik og mulige
-  albummer. Ændringer sker gennem Noodle Gallerys API.
+  Power Tools læser direkte i Immichs database til personer, statistik og mulige albummer.
+  Ændringer sker gennem Immichs API.
 
 
-  Under appens indstillinger kan du sætte adressen på Noodle Gallery (til links i browseren)
-  og en valgfri AI-udbyder.
+  Under appens indstillinger kan du sætte adresserne på Immich og Power Tools, slå OAuth-login
+  til og vælge en AI-udbyder.
 
 
   ———
@@ -68,11 +88,13 @@ description: >-
   🇬🇧 English
 
 
-  Immich Power Tools is a toolbox for Immich, set up here for Noodle Gallery from this app
-  store. Install Noodle Gallery first.
+  Immich Power Tools is a toolbox for Immich. It works with the official Immich app or with
+  Noodle Gallery from this app store. Install one of them first and choose which one during
+  installation. Noodle Gallery must be updated to 5.11.1-3 or later.
 
 
-  Log in with your Noodle Gallery account (email and password).
+  Log in with your Immich account (email and password), or with OAuth if it is set up in Immich
+  and turned on in the app's settings.
 
 
   Tools:
@@ -92,17 +114,17 @@ description: >-
   - Natural-language search if you set up an AI provider (e.g. Umbrel's Ollama app)
 
 
-  Power Tools reads Noodle Gallery's database directly for people, statistics and potential
-  albums. Changes go through Noodle Gallery's API.
+  Power Tools reads Immich's database directly for people, statistics and potential albums.
+  Changes go through Immich's API.
 
 
-  In the app's settings you can set the Noodle Gallery address (for links in the browser) and
-  an optional AI provider.
+  In the app's settings you can set the Immich and Power Tools addresses, turn on OAuth login
+  and choose an AI provider.
 releaseNotes: ""
 developer: Varun Raj
 website: https://github.com/immich-power-tools/immich-power-tools
 dependencies:
-  - bosund-noodle-gallery
+  - immich
 repo: https://github.com/immich-power-tools/immich-power-tools
 support: https://github.com/immich-power-tools/immich-power-tools/issues
 port: 2286

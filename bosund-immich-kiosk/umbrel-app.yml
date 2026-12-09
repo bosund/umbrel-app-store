@@ -4,11 +4,11 @@ environment:
   - name: KIOSK_IMMICH_API_KEY
     services:
       - kiosk
-    note: Påkrævet. Opret en API-nøgle i Noodle Gallery under Kontoindstillinger → API-nøgler, og indsæt den her. Kiosk viser billederne fra den bruger, der ejer nøglen. / Required. Create an API key in Noodle Gallery under Account Settings → API Keys and paste it here. Kiosk shows the photos of the key's owner.
+    note: Påkrævet. Opret en API-nøgle i Immich eller Noodle Gallery under Kontoindstillinger → API-nøgler, og indsæt den her. Kiosk viser billederne fra den bruger, der ejer nøglen. / Required. Create an API key in Immich or Noodle Gallery under Account Settings → API Keys and paste it here. Kiosk shows the photos of the key's owner.
   - name: KIOSK_ALBUMS
     services:
       - kiosk
-    note: Valgfrit. Album-ID'er adskilt af komma (ID'et står i albummets adresse i Noodle Gallery). Tomt = tilfældige billeder fra hele biblioteket. / Optional. Comma-separated album IDs (from the album's address in Noodle Gallery). Empty = random photos from the whole library.
+    note: Valgfrit. Album-ID'er adskilt af komma (ID'et står i albummets adresse i Immich). Tomt = tilfældige billeder fra hele biblioteket. / Optional. Comma-separated album IDs (from the album's address in Immich). Empty = random photos from the whole library.
   - name: KIOSK_DURATION
     services:
       - kiosk
@@ -69,20 +69,22 @@ environment:
 category: files
 name: Immich Kiosk
 version: "0.48.1"
-tagline: Lysbilledshow fra Noodle Gallery til tv, tablet eller billedramme
+tagline: Slideshow from Immich or Noodle Gallery for TVs, tablets and photo frames
 icon: https://raw.githubusercontent.com/damongolding/immich-kiosk/main/assets/logo.svg
 description: >-
   🇩🇰 Dansk
 
 
-  Immich Kiosk viser billeder fra Noodle Gallery som lysbilledshow i en browser. Det er lavet
-  til tv, gamle tablets, Raspberry Pi-skærme og digitale billedrammer. Noodle Gallery skal være
-  installeret først.
+  Immich Kiosk viser billeder fra Immich som lysbilledshow i en browser. Det er lavet til tv,
+  gamle tablets, Raspberry Pi-skærme og digitale billedrammer. Den virker med den officielle
+  Immich-app eller med Noodle Gallery fra denne app-store. En af dem skal være installeret
+  først, og ved installationen vælger du hvilken. Noodle Gallery skal være opdateret til
+  5.11.1-3 eller nyere.
 
 
   Kom i gang:
 
-  1. Opret en API-nøgle i Noodle Gallery (Kontoindstillinger → API-nøgler).
+  1. Opret en API-nøgle i Immich eller Noodle Gallery (Kontoindstillinger → API-nøgler).
 
   2. Indsæt den i KIOSK_IMMICH_API_KEY under appens indstillinger i umbrelOS.
 
@@ -105,14 +107,15 @@ description: >-
   🇬🇧 English
 
 
-  Immich Kiosk shows photos from Noodle Gallery as a slideshow in a browser. It is made for
-  TVs, old tablets, Raspberry Pi displays and digital photo frames. Install Noodle Gallery
-  first.
+  Immich Kiosk shows photos from Immich as a slideshow in a browser. It is made for TVs, old
+  tablets, Raspberry Pi displays and digital photo frames. It works with the official Immich
+  app or with Noodle Gallery from this app store. Install one of them first and choose which
+  one during installation. Noodle Gallery must be updated to 5.11.1-3 or later.
 
 
   Getting started:
 
-  1. Create an API key in Noodle Gallery (Account Settings → API Keys).
+  1. Create an API key in Immich or Noodle Gallery (Account Settings → API Keys).
 
   2. Paste it into KIOSK_IMMICH_API_KEY in the app's settings in umbrelOS.
 
@@ -131,7 +134,7 @@ releaseNotes: ""
 developer: Damon Golding
 website: https://docs.immichkiosk.app
 dependencies:
-  - bosund-noodle-gallery
+  - immich
 repo: https://github.com/damongolding/immich-kiosk
 support: https://github.com/damongolding/immich-kiosk/issues
 port: 2287

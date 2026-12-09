@@ -5,7 +5,7 @@ storage:
 category: networking
 name: Cloudflare Tunnel
 version: "2026.12.0-2"
-tagline: Få adgang til dine Umbrel-apps fra internettet via Cloudflares netværk
+tagline: Access your Umbrel apps from the internet through Cloudflare's network
 icon: https://getumbrel.github.io/umbrel-apps-gallery/cloudflared/icon.svg
 description: >-
   🇩🇰 Dansk
@@ -80,10 +80,19 @@ releaseNotes: >-
   - Siden med token og status er nu på engelsk.
 
 
-  Package changes, same cloudflared 2026.12.0: the token and status page is now in English.
-
-
   Fulde release notes: https://github.com/cloudflare/cloudflared/releases
+
+
+  ———
+
+
+  Package changes, same cloudflared 2026.12.0:
+
+
+  - The token and status page is now in English.
+
+
+  Full release notes: https://github.com/cloudflare/cloudflared/releases
 developer: Cloudflare
 website: https://www.cloudflare.com/products/tunnel/
 dependencies: []

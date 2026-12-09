@@ -5,7 +5,7 @@ storage:
 category: developer
 name: Codeg
 version: "0.52.0-1"
-tagline: Ét workspace til alle dine AI-kodningsagenter
+tagline: One workspace for all your AI coding agents
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
   🇩🇰 Dansk
@@ -82,6 +82,24 @@ releaseNotes: >-
 
 
   Fulde release notes: https://github.com/spacering-net/codeg/releases
+
+
+  ———
+
+
+  Package changes, same Codeg 0.52.0:
+
+
+  - Codeg now runs as the same user as Files (1000:1000) instead of root. Projects in a folder
+  you chose in Files can therefore be changed and deleted there. Existing files in the app's
+  data get the new owner on first start.
+
+
+  - The app's data (database, home folder with agent logins and projects) can be moved to
+  another drive.
+
+
+  Full release notes: https://github.com/spacering-net/codeg/releases
 developer: Spacering
 website: https://docs.codeg.app
 dependencies: []
@@ -94,8 +112,8 @@ path: ""
 deterministicPassword: true
 folderAccess:
   - id: projects
-    name: Projekter
-    note: Vælg en mappe i Filer til projekterne, så de ligger synligt i dit drev. Findes i Codeg som /projects.
+    name: Projekter / Projects
+    note: Vælg en mappe i Filer til projekterne, så de ligger synligt i dit drev. Findes i Codeg som /projects. / Choose a folder in Files for the projects, so they are visible in your drive. Shown in Codeg as /projects.
     mounts:
       - service: server
         targetPath: /projects

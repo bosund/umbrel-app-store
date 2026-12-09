@@ -1,26 +1,28 @@
 manifestVersion: 1.1
 id: bosund-noodle-gallery
+implements:
+  - immich
 storage:
   dataRoot: data
 folderAccess:
   - id: external-library
-    name: Eksternt bibliotek
-    note: Vælg en mappe med billeder eller videoer, og tilføj /mnt/external-library som importsti på et eksternt bibliotek i Noodle Gallery. Adgangen er skrivebeskyttet, så originalerne ikke kan ændres.
+    name: Eksternt bibliotek / External library
+    note: Vælg en mappe med billeder eller videoer, og tilføj /mnt/external-library som importsti på et eksternt bibliotek i Noodle Gallery. Adgangen er skrivebeskyttet, så originalerne ikke kan ændres. / Choose a folder with photos or videos, and add /mnt/external-library as an import path on an external library in Noodle Gallery. Access is read-only, so the originals cannot be changed.
     mounts:
       - service: server
         targetPath: /mnt/external-library
         readOnly: true
   - id: library
-    name: Bibliotek (originaler)
-    note: Valgfrit. Vælg en tom mappe, hvor Noodle Gallery gemmer originalerne efter lagringsskabelonen, så du kan se og dele dem i Filer. Uden valg ligger de i appens data. Flyt eksisterende filer fra appens data/upload/library med appen stoppet. Ret ikke filerne udenom appen.
+    name: Bibliotek (originaler) / Library (originals)
+    note: Valgfrit. Vælg en tom mappe, hvor Noodle Gallery gemmer originalerne efter lagringsskabelonen, så du kan se og dele dem i Filer. Uden valg ligger de i appens data. Flyt eksisterende filer fra appens data/upload/library med appen stoppet. Ret ikke filerne udenom appen. / Optional. Choose an empty folder where Noodle Gallery stores the originals following the storage template, so you can see and share them in Files. Without a choice they stay in the app's data. Move existing files from the app's data/upload/library with the app stopped. Do not change the files outside the app.
     mounts:
       - service: server
         targetPath: /data/library
         readOnly: false
 category: files
 name: Noodle Gallery
-version: "5.11.1-2"
-tagline: Immich-fork til selvhostet backup af billeder og video
+version: "5.11.1-3"
+tagline: Immich fork for self-hosted photo and video backup
 icon: https://raw.githubusercontent.com/open-noodle/gallery/main/branding/assets/app-icon.png
 description: >-
   🇩🇰 Dansk
@@ -87,16 +89,29 @@ description: >-
 
   ⚠️ If you do not have another copy of your photos, this must not be the only copy.
 releaseNotes: >-
-  Nyt valgfrit mappevalg "Bibliotek (originaler)" under appens indstillinger. Her kan du vælge en
-  mappe i Filer, hvor originalerne gemmes efter lagringsskabelonen, så du kan se og dele dem.
-  Miniaturer, konverterede videoer og databasebackup bliver i appens data.
+  Pakkeændring, samme Noodle Gallery 5.11.1:
 
 
-  Har du allerede billeder i Noodle Gallery: stop appen, flyt indholdet af data/upload/library
-  (inkl. filen .immich) til den valgte mappe, og start appen igen.
+  - Noodle Gallery kan nu vælges i stedet for den officielle Immich af apps, der kræver Immich,
+  fx Immich Power Tools og Immich Kiosk fra denne app-store. Opdatér Noodle Gallery, før du
+  installerer dem.
 
 
   Fulde release notes: https://github.com/open-noodle/gallery/releases
+
+
+  ———
+
+
+  Package change, same Noodle Gallery 5.11.1:
+
+
+  - Noodle Gallery can now be chosen instead of the official Immich by apps that require
+  Immich, such as Immich Power Tools and Immich Kiosk from this app store. Update Noodle
+  Gallery before you install them.
+
+
+  Full release notes: https://github.com/open-noodle/gallery/releases
 developer: Open Noodle
 website: https://opennoodle.de
 dependencies: []

@@ -3,9 +3,9 @@ id: bosund-cloudcmd
 storage:
   dataRoot: data
 category: files
-name: Cloud Commander (alle brugere)
+name: Cloud Commander (all users)
 version: "19.25.1-1"
-tagline: Filhåndtering med to ruder til alle brugeres filer på Umbrel
+tagline: Dual-pane file manager for all users' files on Umbrel
 icon: https://raw.githubusercontent.com/coderaiser/cloudcmd/master/img/logo/cloudcmd.png
 description: >-
   🇩🇰 Dansk
@@ -87,6 +87,18 @@ releaseNotes: >-
 
 
   Fulde release notes: https://github.com/coderaiser/cloudcmd/releases
+
+
+  ———
+
+
+  Package changes, same Cloud Commander 19.25.1:
+
+
+  - The app's own data can be moved to another drive.
+
+
+  Full release notes: https://github.com/coderaiser/cloudcmd/releases
 developer: coderaiser
 website: https://cloudcmd.io
 dependencies: []

@@ -2,7 +2,7 @@
 
 Offentligt repo (`bosund/umbrel-app-store`) med en community-app-store til umbrelOS. Appene er afledt af Dockhand-stacks på Synology og tilpasset umbrelOS. Læs `README.md` for app-oversigt, struktur og konventioner. Denne fil samler det, der ikke står dér.
 
-Skriv dansk i manifester, kommentarer, commit-beskeder og README.
+Skriv dansk i kommentarer, commit-beskeder og README. Alt i manifesterne, som brugeren ser i umbrelOS (`name`, `tagline`, `description`, `releaseNotes` og noter og navne under `folderAccess` og `environment`), skal være på engelsk eller på både dansk og engelsk (brugerens ønske 2026-12-09). `description` og `releaseNotes` har dansk først, så `———` og derefter engelsk. Taglines er på engelsk. Noter er "dansk / engelsk" på én linje. Tjek manifesterne med en YAML-parser før commit: `: ` i en tekst uden anførselstegn er ugyldig YAML, og umbrelOS springer så appen over uden at sige det.
 
 ## Regler
 
@@ -36,7 +36,7 @@ pwsh scripts/update-manual-apps.ps1 -DryRun   # kun manuelle apps (Codeg)
 
 GitHub Actions (`.github/workflows/update-apps.yml`) kører scriptet hver nat kl. 03:17 UTC og pusher direkte til main som `github-actions[bot]`. Kør `git pull` før lokale ændringer. Apps med `Manual = $true` i `$Apps` (i dag kun Codeg) springes over af den natlige kørsel og opdateres kun lokalt med `update-manual-apps.ps1` (eller `update-apps.ps1 -App <id>`). Scriptet henter tags fra Docker Hub/GHCR, slår multi-arch-digest op og retter compose, manifest og README. Noodle Gallery: server og machine learning skal have samme version (Group), og release notes skal læses for databasemigreringer.
 
-**Noodle Gallery skal være en kopi af Umbrels officielle Immich-app.** Den eneste forskel må være server- og ML-imaget (plus app-ID i værtsnavne, port og manifestets tekster) og det ekstra `folderAccess`-felt `library` (skrivbart, `server:/data/library`), som brugeren har bedt om (2026-12-08), så originalerne kan ligge i en valgt mappe i Filer. Når den officielle app ændres (Postgres-/Valkey-image, miljøvariabler, `folderAccess`), skal ændringen også laves her. Den officielle app kan læses på Umbrel i `~/umbrel/app-stores/getumbrel-umbrel-apps-github-*/immich/`. Dens `hooks/pre-start` er bevidst ikke kopieret: migreringen til v1.136 kører `app start immich` og ville sætte Immich-images ind i Noodle Gallerys compose.
+**Noodle Gallery skal være en kopi af Umbrels officielle Immich-app.** Den eneste forskel må være server- og ML-imaget (plus app-ID i værtsnavne, port og manifestets tekster) og det ekstra `folderAccess`-felt `library` (skrivbart, `server:/data/library`), som brugeren har bedt om (2026-12-08), så originalerne kan ligge i en valgt mappe i Filer. Desuden har den `implements: [immich]` og en `exports.sh` med `APP_IMMICH_SERVER_HOST`, `APP_IMMICH_DB_HOST` og `APP_IMMICH_PORT` (brugerens ønske 2026-12-09), så apps, der afhænger af `immich` (`bosund-immich-power-tools`, `bosund-immich-kiosk`), også kan bruge Noodle Gallery. Den officielle Immich har ingen `exports.sh`, så de apps skal bruge Immichs navne som standard: `${APP_IMMICH_SERVER_HOST:-immich_server_1}` osv. Når den officielle app ændres (Postgres-/Valkey-image, miljøvariabler, `folderAccess`), skal ændringen også laves her. Den officielle app kan læses på Umbrel i `~/umbrel/app-stores/getumbrel-umbrel-apps-github-*/immich/`. Dens `hooks/pre-start` er bevidst ikke kopieret: migreringen til v1.136 kører `app start immich` og ville sætte Immich-images ind i Noodle Gallerys compose.
 
 ## Lokal smoke-test (Docker Desktop på Windows)
 

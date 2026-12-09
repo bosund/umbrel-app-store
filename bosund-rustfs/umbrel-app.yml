@@ -5,7 +5,7 @@ storage:
 category: files
 name: RustFS
 version: "1.0.7-1"
-tagline: S3-kompatibelt objektlager skrevet i Rust
+tagline: S3-compatible object storage written in Rust
 icon: https://raw.githubusercontent.com/rustfs/console/main/app/icon.svg
 description: >-
   🇩🇰 Dansk
@@ -73,6 +73,18 @@ releaseNotes: >-
 
 
   Fulde release notes: https://github.com/rustfs/rustfs/releases
+
+
+  ———
+
+
+  Package changes, same RustFS 1.0.7:
+
+
+  - The app's data (buckets and logs) can be moved to another drive.
+
+
+  Full release notes: https://github.com/rustfs/rustfs/releases
 developer: RustFS
 website: https://rustfs.com
 dependencies: []
