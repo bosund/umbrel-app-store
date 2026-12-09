@@ -8,6 +8,9 @@ version: "2.4.1.2-3"
 tagline: Krypteret backup af alle brugeres filer på Umbrel
 icon: https://getumbrel.github.io/umbrel-apps-gallery/duplicati/icon.svg
 description: >-
+  🇩🇰 Dansk
+
+
   Duplicati laver krypterede, automatiske backups til fx S3, Backblaze B2, OneDrive, Google
   Drive, WebDAV, SFTP og FTP.
 
@@ -42,6 +45,50 @@ description: >-
 
 
   Appen kan køre ved siden af den officielle Duplicati-app. Brug kun én af dem til de samme
+  backups.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Duplicati makes encrypted, automatic backups to e.g. S3, Backblaze B2, OneDrive, Google
+  Drive, WebDAV, SFTP and FTP.
+
+
+  The official Duplicati app can only see the owner account's files. This edition can also
+  back up the other users' files in umbrelOS 2.1 and newer.
+
+
+  Everything that can be backed up is under /kilder. The folder picker shows it as "Home" at
+  the top. The rest of the tree is the container's own Linux folders, which should not be
+  included.
+
+  - /kilder/Ejer (owner): the owner account's files (Home)
+
+  - /kilder/Brugere/<user>/home (users): each of the other users' files
+
+  - /kilder/Apps/<app-id>/data: the apps' own data, read-only (e.g. Stash's database in
+  /kilder/Apps/bosund-stash/data/config). Stop the app or use its own backup feature, so
+  databases are not copied in the middle of a write.
+
+  - /kilder/Umbrel: Umbrel's own settings, read-only. Select umbrel.yaml,
+  umbrel-boot-config.yaml, umbrel.db and the db folder. The rest of the folder is either
+  included already (home, members, app-data) or can be recreated.
+
+  - /data: Duplicati's own configuration
+
+
+  The password for the web interface is shown on the app's page in umbrelOS.
+
+
+  ⚠️ Duplicati can read and write every user's files, also when restoring. Only give access
+  to the app to people who may see everyone's data.
+
+
+  The app can run next to the official Duplicati app. Use only one of them for the same
   backups.
 releaseNotes: >-
   Pakkeændringer, samme Duplicati 2.4.1.2:

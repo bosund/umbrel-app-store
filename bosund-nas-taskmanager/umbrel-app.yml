@@ -8,6 +8,9 @@ version: "1.5.0"
 tagline: Task manager med ZFS-cache, SMART-tests og fejlforudsigelse
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
+  🇩🇰 Dansk
+
+
   En task manager til din Umbrel, der viser det, umbrelOS ikke selv viser. Alle grafer kan
   ses live (hvert sekund) og som historik for 1 time, 24 timer og 7 dage.
 
@@ -43,6 +46,50 @@ description: >-
   ⚠️ Appen kører privilegeret med adgang til værtens processer og diske. Den kan læse
   alt på enheden og starte SMART-selvtests. Den ændrer intet andet. Del den kun med
   personer, der må se hele systemet.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  A task manager for your Umbrel that shows what umbrelOS does not show itself. Every graph
+  can be viewed live (every second) and as history for 1 hour, 24 hours and 7 days.
+
+
+  Tabs:
+
+  - Overview with "Insights": plain-language rules about what is slowing down or threatening
+  the NAS (disk pressure, swap, full pool, missing scrub, unused disks, unhealthy apps)
+
+  - Performance: CPU per core and frequency, iGPU, power (RAPL) and estimated energy use
+
+  - Processes: sorting, search, tree and grouping per Umbrel app
+
+  - Apps: CPU, RAM, disk I/O and network per app and container, plus VMs
+
+  - Memory: ARC, cache, zram compression, swap and PSI pressure
+
+  - ZFS and cache: ARC, L2ARC and prefetch hit rate, special vdev, scrub, TXG and latency per
+  vdev
+
+  - Disk I/O: throughput, IOPS, utilisation and latency per disk
+
+  - Disk health: SMART status (Healthy, Warning or Critical), Seagate FARM log, assessment of
+  WD and Seagate NAS drives, trend and prediction. Start short and extended SMART tests, or
+  schedule them like on a Synology
+
+  - Network, sensors, systemd, kernel errors, ZFS events and SMB sessions
+
+
+  Alerts can be sent to ntfy, Home Assistant or Homey via webhook. The app is available in
+  Danish and English, and a new language is one JSON file in hooks/app/i18n.
+
+
+  ⚠️ The app runs privileged with access to the host's processes and disks. It can read
+  everything on the device and start SMART self-tests. It changes nothing else. Only share it
+  with people who may see the whole system.
 releaseNotes: >-
   Appen sparer på kræfterne, når ingen ser med:
 

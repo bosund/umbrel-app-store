@@ -8,6 +8,9 @@ version: "1.0.60-2"
 tagline: Docker-administration med stacks, Git og flere miljøer
 icon: https://raw.githubusercontent.com/Finsys/dockhand/main/static/logo.svg
 description: >-
+  🇩🇰 Dansk
+
+
   ⚠️ Dockhand kører sin egen, isolerede Docker-daemon (Docker-in-Docker), præcis som Umbrels
   officielle Portainer- og Dockge-apps. Den kan ikke se eller ændre umbrelOS' egne app-containere.
 
@@ -41,6 +44,47 @@ description: >-
 
   Første gang du åbner Dockhand: Opret det lokale miljø, hvis det ikke er oprettet automatisk
   (Settings → Environments → socket `/var/run/docker.sock`).
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  ⚠️ Dockhand runs its own isolated Docker daemon (Docker-in-Docker), just like Umbrel's
+  official Portainer and Dockge apps. It cannot see or change umbrelOS' own app containers.
+
+
+  ⚠️ Use named Docker volumes in your stacks. Data in bind mounts inside the isolated daemon
+  is not stored in the app's data folder and can be lost on restart or update.
+
+
+  ⚠️ Watch out for port conflicts between your own containers and umbrelOS apps. Containers
+  that publish a port can be reached at umbrel.local:PORT.
+
+
+  Dockhand is a modern and efficient tool for managing Docker: real-time containers, Compose
+  stacks and multiple Docker environments from one place.
+
+
+  Features:
+
+  - Containers: start, stop, restart, logs and interactive terminal
+
+  - Compose stacks with a visual editor and environment variables
+
+  - Git integration: deploy stacks from Git repos with webhooks and auto-sync
+
+  - Multiple environments: local and remote Docker hosts (socket, agent or TCP)
+
+  - File browser inside containers
+
+  - Backup to Restic destinations
+
+
+  The first time you open Dockhand: create the local environment if it has not been created
+  automatically (Settings → Environments → socket `/var/run/docker.sock`).
 releaseNotes: >-
   Pakkeændringer, samme Dockhand 1.0.60:
 

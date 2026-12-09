@@ -8,6 +8,9 @@ version: "19.25.1-1"
 tagline: Filhåndtering med to ruder til alle brugeres filer på Umbrel
 icon: https://raw.githubusercontent.com/coderaiser/cloudcmd/master/img/logo/cloudcmd.png
 description: >-
+  🇩🇰 Dansk
+
+
   Cloud Commander er en filhåndtering i browseren med to ruder, som Total Commander og
   Midnight Commander. Den kan betjenes med tastaturet: F3 vis, F4 redigér, F5 kopiér, F6 flyt,
   F7 ny mappe og F8 slet.
@@ -38,6 +41,44 @@ description: >-
 
   ⚠️ Cloud Commander kan læse, ændre og slette alle brugeres filer. Del kun appen med
   personer, der må se og ændre alles data. Slettede filer går ikke i Umbrels papirkurv.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Cloud Commander is a two-pane file manager in the browser, like Total Commander and
+  Midnight Commander. It can be driven from the keyboard: F3 view, F4 edit, F5 copy, F6 move,
+  F7 new folder and F8 delete.
+
+
+  Features:
+
+  - Two panes side by side, copy and move between them
+
+  - Pack and unpack zip and tar.gz (not 7z)
+
+  - View images, video, audio and PDF
+
+  - Built-in text editor
+
+  - Upload and download
+
+
+  Folders in Cloud Commander:
+
+  - Ejer (owner): the owner account's files (Home)
+
+  - Brugere/<user>/home (users): each of the other users' files (umbrelOS 2.1 and newer)
+
+
+  The app uses Umbrel's login. Console, terminal and the settings dialog are disabled.
+
+
+  ⚠️ Cloud Commander can read, change and delete every user's files. Only share the app with
+  people who may see and change everyone's data. Deleted files do not go to Umbrel's trash.
 releaseNotes: >-
   Pakkeændringer, samme Cloud Commander 19.25.1:
 

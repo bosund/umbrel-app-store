@@ -8,6 +8,9 @@ version: "0.52.0-1"
 tagline: Ét workspace til alle dine AI-kodningsagenter
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
+  🇩🇰 Dansk
+
+
   Codeg samler AI-kodningsagenter som Claude Code, Codex, Gemini CLI, OpenCode og andre
   ACP-agenter i én web-brugerflade. Du kan importere, søge i og genoptage sessioner, lade
   agenterne uddelegere opgaver til hinanden og følge deres ændringer live.
@@ -33,6 +36,39 @@ description: >-
 
   ⚠️ Agenterne kan læse og ændre alt i de mapper, appen har adgang til, også mappen du
   vælger som Projekter.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Codeg brings AI coding agents such as Claude Code, Codex, Gemini CLI, OpenCode and other
+  ACP agents together in one web interface. You can import, search and resume sessions, let
+  the agents delegate tasks to each other and follow their changes live.
+
+
+  Login: Open the app and enter the password from the app's page in umbrelOS as the access
+  token. The same token is used in Codeg's mobile apps.
+
+
+  Folders:
+
+  - /projects: your projects. Point it at a folder in Files in the app's settings (Projekter),
+  so the projects are visible on your drive. By default it lives in the app's own data. Codeg
+  runs as the same user as Files, so you can change and delete the files there.
+
+  - /root: the agents' logins, SSH keys and globally installed npm packages. Kept across
+  updates.
+
+
+  Update Codeg through umbrelOS, not through Codeg's own "Software Update". Codeg's own
+  update disappears the next time the container is recreated.
+
+
+  ⚠️ The agents can read and change everything in the folders the app has access to,
+  including the folder you choose for projects.
 releaseNotes: >-
   Pakkeændringer, samme Codeg 0.52.0:
 

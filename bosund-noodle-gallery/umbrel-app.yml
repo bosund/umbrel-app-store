@@ -23,6 +23,9 @@ version: "5.11.1-2"
 tagline: Immich-fork til selvhostet backup af billeder og video
 icon: https://raw.githubusercontent.com/open-noodle/gallery/main/branding/assets/app-icon.png
 description: >-
+  🇩🇰 Dansk
+
+
   Noodle Gallery er en fork af Immich: en selvhostet løsning med høj ydelse til backup og
   visning af billeder og video fra telefonen. Den følger Immich tæt (v5.11.1 bygger på Immich
   v3.4.2) og tilføjer egne funktioner.
@@ -49,6 +52,40 @@ description: >-
 
 
   ⚠️ Har du ikke en anden kopi af dine billeder, må dette ikke være eneste kopi.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Noodle Gallery is a fork of Immich: a high-performance self-hosted solution for backing up
+  and viewing photos and videos from your phone. It follows Immich closely (v5.11.1 is based
+  on Immich v3.4.2) and adds its own features.
+
+
+  Features:
+
+  - Automatic backup from your phone, also in the background
+
+  - Multiple users, shared albums and share links
+
+  - Search by content, faces, places and metadata (machine learning runs locally)
+
+  - RAW, HEIC, Live Photos and video playback
+
+  - External libraries: give read-only access to an existing photo folder on Umbrel
+
+
+  The first time you open the app, you create an administrator. In the mobile app, use the
+  server address http://umbrel.local:2285.
+
+
+  ⚠️ Can be installed next to the official Immich app. They do not share data.
+
+
+  ⚠️ If you do not have another copy of your photos, this must not be the only copy.
 releaseNotes: >-
   Nyt valgfrit mappevalg "Bibliotek (originaler)" under appens indstillinger. Her kan du vælge en
   mappe i Filer, hvor originalerne gemmes efter lagringsskabelonen, så du kan se og dele dem.

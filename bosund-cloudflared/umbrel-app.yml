@@ -8,6 +8,9 @@ version: "2026.12.0-1"
 tagline: Få adgang til dine Umbrel-apps fra internettet via Cloudflares netværk
 icon: https://getumbrel.github.io/umbrel-apps-gallery/cloudflared/icon.svg
 description: >-
+  🇩🇰 Dansk
+
+
   Start en sikker tunnel, så du kan nå dine Umbrel-apps fra internettet via Cloudflares
   netværk. Du skal ikke åbne porte i routeren. cloudflared laver kun udgående forbindelser
   til Cloudflare.
@@ -35,6 +38,41 @@ description: >-
 
   ⚠️ Apps, der kan nås fra internettet, tiltrækker angribere og bots. Udstil kun apps,
   der er harmløse eller har stærk adgangskontrol.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Start a secure tunnel so you can reach your Umbrel apps from the internet through
+  Cloudflare's network. No ports need to be opened in your router: cloudflared only makes
+  outbound connections to Cloudflare.
+
+
+  The app uses Cloudflare's official cloudflared image and a small page where you paste the
+  tunnel token and see the status and public hostnames.
+
+
+  Getting started:
+
+  1. Create a tunnel in Cloudflare Zero Trust → Networks → Tunnels (type Cloudflared).
+
+  2. Copy the install command with the token, and paste it into the app.
+
+  3. Add public hostnames in Cloudflare, e.g. http://umbrel.local:<app port>.
+
+
+  You need a Cloudflare account with your own domain.
+
+
+  The app uses the same port as Umbrel's official Cloudflare Tunnel app and cannot be
+  installed at the same time.
+
+
+  ⚠️ Apps reachable from the internet attract attackers and bots. Only expose apps that are
+  harmless or have strong access control.
 releaseNotes: >-
   Pakkeændringer, samme cloudflared 2026.12.0:
 

@@ -8,6 +8,9 @@ version: "0.32.0-1"
 tagline: Organisér og gennemse din videosamling med tags og metadata
 icon: https://raw.githubusercontent.com/stashapp/stash/develop/ui/v2.5/public/stash_icon.png
 description: >-
+  🇩🇰 Dansk
+
+
   Stash er en selvhostet webapp til at organisere og afspille en video- og billedsamling.
   Den henter metadata via scrapers og StashDB, laver previews og thumbnails, og gør
   samlingen søgbar med tags, performere og studier.
@@ -31,6 +34,37 @@ description: >-
 
   Tidszonen er UTC. Den kan ændres med miljøvariablen TZ, fx Europe/Copenhagen, under appens
   indstillinger.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Stash is a self-hosted web app for organising and playing a video and image collection. It
+  fetches metadata via scrapers and StashDB, creates previews and thumbnails, and makes the
+  collection searchable by tags, performers and studios.
+
+
+  The content is intended for adults. This is not the same as Umbrel's official app "Stash".
+
+
+  Getting started:
+
+  1. In the app's settings in umbrelOS: point Samling (collection) at the folder with your
+  files.
+
+  2. Open the app and complete the setup. The collection is /data in Stash, and the paths for
+  metadata, cache, blobs and generated are already set.
+
+
+  Umbrel's login protects the app, because Stash does not have login enabled by default. If
+  you set up a username and password in Stash, Umbrel's login can be turned off.
+
+
+  The time zone is UTC. It can be changed with the environment variable TZ, e.g.
+  Europe/Copenhagen, in the app's settings.
 releaseNotes: >-
   Pakkeændringer, samme Stash v0.32.0:
 

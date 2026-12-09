@@ -8,6 +8,9 @@ version: "1.0.7-1"
 tagline: S3-kompatibelt objektlager skrevet i Rust
 icon: https://raw.githubusercontent.com/rustfs/console/main/app/icon.svg
 description: >-
+  🇩🇰 Dansk
+
+
   RustFS er et open source, S3-kompatibelt objektlager med høj ydelse. Det kan bruges som
   backup-mål, til Coolify, restic, Immich og alt andet, der taler S3. Det kan også erstatte MinIO.
 
@@ -30,6 +33,38 @@ description: >-
 
   ⚠️ S3-trafikken er ukrypteret HTTP. Udstil ikke port 9541 på internettet uden en reverse
   proxy med TLS.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  RustFS is an open-source, high-performance S3-compatible object store. It can be used as a
+  backup target, for Coolify, restic, Immich and anything else that speaks S3. It can also
+  replace MinIO.
+
+
+  Access:
+
+  - Web console: open the app from umbrelOS
+
+  - S3 endpoint: http://umbrel.local:9541 (region us-east-1, path-style)
+
+  - Root user: umbrel. The password is shown on the app's page in umbrelOS.
+
+
+  Create a service account or a user with limited permissions for each client instead of
+  using the root login.
+
+
+  ⚠️ If your data is on a single disk without parity, use RustFS as a backup copy, not as the
+  only copy.
+
+
+  ⚠️ S3 traffic is unencrypted HTTP. Do not expose port 9541 to the internet without a
+  reverse proxy with TLS.
 releaseNotes: >-
   Pakkeændringer, samme RustFS 1.0.7:
 
