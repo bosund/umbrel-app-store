@@ -114,6 +114,15 @@ $Apps = @(
         )
     }
     @{
+        Id           = 'bosund-nas-taskmanager'
+        Name         = 'NAS Task Manager'
+        ReleaseNotes = 'https://github.com/bosund/umbrel-app-store/tree/main/bosund-nas-taskmanager'
+        Images       = @(
+            # Koden (hooks/app) bruger kun standardbiblioteket; kun patch-opdateringer af Python 3.15.
+            @{ Image = 'python'; TagPattern = '^(3\.15\.\d+)-alpine$' }
+        )
+    }
+    @{
         Id           = 'bosund-face-helper'
         Name         = 'Face Helper (Stash)'
         ReleaseNotes = 'https://github.com/OpenSourceLuffy/stash-plugins/blob/main/plugins/BetterTaggingAI/CHANGELOG.md'

@@ -5,3 +5,5 @@ Thumbs.db
 
 # Lokale Claude Code-data og -indstillinger
 .claude/
+__pycache__/
+*.pyc

@@ -1,0 +1,57 @@
+manifestVersion: 1.1
+id: bosund-nas-taskmanager
+storage:
+  dataRoot: data
+category: developer
+name: NAS Task Manager
+version: "1.0.0"
+tagline: Task manager med ZFS-cache, SMART-tests og fejlforudsigelse
+icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
+description: >-
+  En task manager til din Umbrel, der viser det, umbrelOS ikke selv viser. Alle grafer kan
+  ses live (hvert sekund) og som historik for 1 time, 24 timer og 7 dage.
+
+
+  Faner:
+
+  - Overblik med "Indsigt": regler i klar tekst om, hvad der bremser eller truer NAS'en
+  (diskpres, swap, fuld pool, manglende scrub, ubrugte diske, usunde apps)
+
+  - Ydelse: CPU pr. kerne og frekvens, iGPU, strøm (RAPL) og anslået elforbrug
+
+  - Processer: sortering, søgning, træ og gruppering pr. Umbrel-app
+
+  - Apps: CPU, RAM, disk-I/O og netværk pr. app og container, samt VM'er
+
+  - Hukommelse: ARC, cache, zram-komprimering, swap og PSI-tryk
+
+  - ZFS og cache: ARC-, L2ARC- og prefetch-hitrate, special vdev, scrub, TXG og ventetid pr. vdev
+
+  - Disk-I/O: hastighed, IOPS, udnyttelse og ventetid pr. disk
+
+  - Diskhelbred: SMART-status (Sund, Advarsel eller Kritisk), Seagate FARM-log,
+  vurdering af WD- og Seagate-NAS-diske, trend og forudsigelse. Start korte og udvidede
+  SMART-tests, eller planlæg dem som i Synology
+
+  - Netværk, sensorer, systemd, kernefejl, ZFS-hændelser og SMB-sessioner
+
+
+  Varsler kan sendes til ntfy, Home Assistant eller Homey via webhook. Appen findes på
+  dansk og engelsk, og et nyt sprog er én JSON-fil i hooks/app/i18n.
+
+
+  ⚠️ Appen kører privilegeret med adgang til værtens processer og diske. Den kan læse
+  alt på enheden og starte SMART-selvtests. Den ændrer intet andet. Del den kun med
+  personer, der må se hele systemet.
+releaseNotes: >-
+  Første udgave.
+developer: bosund
+website: https://github.com/bosund/umbrel-app-store
+dependencies: []
+repo: https://github.com/bosund/umbrel-app-store
+support: https://github.com/bosund/umbrel-app-store/issues
+port: 7460
+gallery: []
+path: ""
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

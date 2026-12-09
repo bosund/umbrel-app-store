@@ -1,0 +1,10 @@
+17 1 0x01 8 2176 4021666139 291091355674565
+name                            type data
+hits                            4    451877806
+future                          4    40295320
+stride                          4    4051043
+past                            4    221965972
+misses                          4    207821735
+max_streams                     4    124644142
+io_issued                       4    94043512
+io_active                       4    65
