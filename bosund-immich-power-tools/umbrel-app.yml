@@ -7,7 +7,7 @@ environment:
     services:
       - server
     default: http://umbrel.local:2285
-    note: Adressen på Noodle Gallery, som din browser bruger, når Power Tools linker til et billede. Hvis umbrel.local ikke virker hos dig, så brug enhedens IP-adresse: http://<ip>:2285. / Noodle Gallery address your browser uses for links to photos. If umbrel.local does not resolve, use the device's IP address: http://<ip>:2285.
+    note: Adressen på Noodle Gallery, som din browser bruger, når Power Tools linker til et billede. Hvis umbrel.local ikke virker hos dig, så brug enhedens IP-adresse, fx http://<ip>:2285. / Noodle Gallery address your browser uses for links to photos. If umbrel.local does not resolve, use the device's IP address, e.g. http://<ip>:2285.
   - name: AI_BASE_URL
     services:
       - server
