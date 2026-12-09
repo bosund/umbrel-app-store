@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.4.0"
+version: "1.5.0"
 tagline: Task manager med ZFS-cache, SMART-tests og fejlforudsigelse
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
@@ -44,20 +44,18 @@ description: >-
   alt på enheden og starte SMART-selvtests. Den ændrer intet andet. Del den kun med
   personer, der må se hele systemet.
 releaseNotes: >-
-  Prognoser, advarselslog, historik pr. app og lyst tema:
+  Appen sparer på kræfterne, når ingen ser med:
 
 
-  - Prognose for, hvornår en pool bliver fuld (efter en uges målinger), og forventet restlevetid for NVMe-diske
+  - Når ingen har siden åben, måler appen hvert 30. sekund i stedet for hvert sekund (ca. 20 gange mindre CPU). Historik, advarsler og advarselslog fortsætter
 
-  - Advarselslog under System med start, varighed og hvad der ellers skete samtidig (fx hvilken app der brugte CPU'en)
+  - Ny indstilling: målinger, når siden er lukket, kan slås helt fra
 
-  - Historik for CPU, RAM, disk og netværk i hver apps vindue (10 min, 1 t, 24 t, 7 d)
+  - NVMe- og RAM-temperaturer læses sjældnere, så diskene ikke vækkes hvert sekund
 
-  - Sammenligning med det normale niveau for samme ugedag og time, og advarsel ved usædvanligt forbrug
+  - ZFS-statistik og SMB-sessioner hentes kun, mens siden er åben
 
-  - Lyst tema (auto, mørkt eller lyst), og appen kan lægges på telefonens hjemmeskærm
-
-  - Tabeller og forklaringer under graferne flytter sig ikke længere, når tallene skifter
+  - Siden pauser live-forbindelsen, når fanen har ligget i baggrunden i et minut
 developer: Bo Sundgaard
 website: https://www.uniteapps.dk
 dependencies: []

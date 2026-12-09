@@ -18,7 +18,7 @@ TRANSIENT = {"ins.io_pressure", "ins.iowait", "ins.mem_pressure", "ins.swapping"
 # Parametre, der siger, hvad en indsigt handler om (ikke hvor meget).
 IDENTITY = ("disk", "pool", "app", "unit", "iface", "what")
 RAISE_S = 60       # så længe skal en svingende indsigt have været til stede ...
-RAISE_FRAC = 0.75  # ... i mindst så stor en del af sekunderne
+RAISE_FRAC = 0.75  # ... i mindst så stor en del af målingerne (hvert sekund eller hvert 30. sekund)
 HOLD_S = 300       # så længe bliver den stående, efter at den er forsvundet
 HOLD_STATE_S = 15  # tilstandsindsigter forsvinder næsten med det samme
 REFRESH_S = 60     # så tit opdateres tallene i teksten
@@ -46,6 +46,7 @@ class Stabilizer:
         """on_start(item) -> id kaldes, når en indsigt bliver vist; on_end(id, params, now), når
         den forsvinder. Bruges til advarselsloggen. Samme emne logges kun én gang ad gangen."""
         self.tracks = {}
+        self.ticks = deque()  # tidspunkter for alle målinger i vinduet
         self.on_start, self.on_end = on_start, on_end
 
     def _logged_elsewhere(self, tid):
@@ -55,6 +56,9 @@ class Stabilizer:
 
     def update(self, raw, now=None):
         now = time.time() if now is None else now
+        self.ticks.append(now)
+        while self.ticks and self.ticks[0] < now - RAISE_S:
+            self.ticks.popleft()
         for r in raw:
             ident = tuple((k, r["params"].get(k)) for k in IDENTITY if k in r["params"])
             tid = (r["key"], ident, r["level"])
@@ -77,7 +81,7 @@ class Stabilizer:
                 if not transient:
                     ready = tr["last"] == now
                 else:
-                    ready = now - tr["first"] >= RAISE_S and len(tr["hits"]) >= RAISE_FRAC * RAISE_S
+                    ready = now - tr["first"] >= RAISE_S and len(tr["hits"]) >= RAISE_FRAC * len(self.ticks)
                 if ready:
                     tr["active"], tr["since"], tr["refreshed"] = True, tr["first"], now
                     tr["params"] = _average(tr["samples"]) if transient else dict(tr["samples"][-1][1])

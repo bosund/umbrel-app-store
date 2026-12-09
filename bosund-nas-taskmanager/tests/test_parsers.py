@@ -308,6 +308,17 @@ class InsightStability(unittest.TestCase):
             self.assertEqual(out[0]["params"]["swapin"], first)
         self.assertEqual(st.update([], t0 + 361), [])
 
+    def test_rest_mode_every_30_seconds(self):
+        # I hvile måles hvert 30. sekund: tre målinger i træk (et minut) giver en indsigt, én alene gør ikke.
+        st = insights.Stabilizer()
+        self.assertEqual(st.update(self.swap("info", 100), 1000.0), [])
+        self.assertEqual(st.update(self.swap("info", 100), 1030.0), [])
+        self.assertEqual(len(st.update(self.swap("info", 100), 1060.0)), 1)
+        st = insights.Stabilizer()
+        for i, hit in enumerate([True, False, False, True, False, False, True]):
+            out = st.update(self.swap("info", 100) if hit else [], 1000.0 + 30 * i)
+        self.assertEqual(out, [])
+
     def test_flapping_never_shows(self):
         st = insights.Stabilizer()
         for i in range(300):

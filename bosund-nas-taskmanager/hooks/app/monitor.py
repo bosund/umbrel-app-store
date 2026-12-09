@@ -65,10 +65,11 @@ def send_webhook(url, fmt, level, title, msg):
 
 
 class DiskMonitor:
-    def __init__(self, store, notifier, sysinfo_fn):
+    def __init__(self, store, notifier, sysinfo_fn, refresh_fn=None):
         self.store = store
         self.notify = notifier
         self.sysinfo_fn = sysinfo_fn
+        self.refresh_fn = refresh_fn  # henter pool-status på ny (når baggrundsmålinger er slået fra)
         self.lock = threading.RLock()
         self.state = {}      # dev -> resumé + status
         self.raw = {}        # dev -> seneste smartctl-JSON (til fejlsøgning)
@@ -218,6 +219,18 @@ class DiskMonitor:
             return
         if cfg.get("skip_during_scrub", True) and self._scrub_running(si):
             return
+        fresh = []
+
+        def may_start():
+            """Lige før en planlagt test: tjek scrub med friske tal (højst én gang pr. runde)."""
+            if not cfg.get("skip_during_scrub", True) or not self.refresh_fn:
+                return True
+            if not fresh:
+                try:
+                    fresh.append(not self._scrub_running(self.refresh_fn() or {}))
+                except Exception:  # noqa: BLE001
+                    fresh.append(True)
+            return fresh[0]
         now = datetime.datetime.now(self.tz)
         excluded = set(cfg.get("exclude") or [])
         candidates = []
@@ -233,6 +246,8 @@ class DiskMonitor:
                 for s in candidates:
                     if "short" in s["tests_supported"] and self.store.sched_last(s["serial"], "short") < occ.timestamp() \
                             and not (s.get("test") or {}).get("running"):
+                        if not may_start():
+                            return
                         self.store.sched_mark(s["serial"], "short", time.time())
                         self.start_test(s["dev"], "short", "schedule")
         # Udvidet test: månedlig, én disk ad gangen, kun i tidsvinduet.
@@ -243,6 +258,8 @@ class DiskMonitor:
                 if not any((s.get("test") or {}).get("running") for s in candidates):
                     for s in candidates:
                         if "long" in s["tests_supported"] and self.store.sched_last(s["serial"], "long") < occ.timestamp():
+                            if not may_start():
+                                return
                             self.store.sched_mark(s["serial"], "long", time.time())
                             self.start_test(s["dev"], "long", "schedule")
                             break

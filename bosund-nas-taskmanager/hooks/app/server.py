@@ -5,6 +5,7 @@ Kun Pythons standardbibliotek. Siden ligger bag Umbrels login (app_proxy).
 
 import gzip
 import json
+import math
 import mimetypes
 import os
 import re
@@ -23,6 +24,8 @@ import system
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(APP_DIR, "static")
+IDLE_AFTER = 60  # sekunder uden browser, før appen går i hvile
+REST_S = 30      # målinger i hvile
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 I18N_DIR = os.path.join(APP_DIR, "i18n")
 PORT = int(os.environ.get("PORT", "7460"))
@@ -81,6 +84,7 @@ class App:
         self.i18n = I18n(I18N_DIR)
         self.notifier = monitor.Notifier(self.store, self.i18n)
         self.sysinfo = {}
+        self.sysinfo_t = 0
         self.extra = {"iostat": {}, "smb": None, "kernel": [], "zfs_events": []}
         self.sampler = collectors.Sampler(self.pool_names)
         self.procs = collectors.ProcessSampler()
@@ -93,7 +97,13 @@ class App:
         self.store.close_open_insights()
         self.stabilizer = insights.Stabilizer(self._log_start, self._log_end)
         self.cond = threading.Condition()
-        self.disks = monitor.DiskMonitor(self.store, self.notifier, lambda: self.sysinfo)
+        # Hviletilstand: 60 s efter at den sidste browser er lukket måles der kun hvert 30. sekund
+        # (eller slet ikke, hvis det er slået fra i indstillingerne).
+        self.clients = 0
+        self.last_req = time.time()
+        self.act = threading.Condition()
+        self.background = self.store.settings().get("background", "30s")
+        self.disks = monitor.DiskMonitor(self.store, self.notifier, lambda: self.sysinfo, self.refresh_sysinfo)
         self.started = time.time()
 
     # --- Advarselslog ---
@@ -119,6 +129,42 @@ class App:
     def _log_end(self, row_id, params, end):
         self.store.insight_end(row_id, end, params)
 
+    # --- Hviletilstand ---
+
+    def active(self):
+        """Har nogen siden åben (en live-forbindelse eller et API-kald inden for det seneste minut)?"""
+        return self.clients > 0 or time.time() - self.last_req < IDLE_AFTER
+
+    def touch(self, delta=0):
+        """Registrér aktivitet fra en browser; vækker trådene, hvis appen hvilede."""
+        with self.act:
+            was = self.active()
+            self.clients += delta
+            self.last_req = time.time()
+            if not was:
+                self.act.notify_all()
+
+    def nap(self, active_s, rest_s):
+        """Vent active_s (siden er åben) eller rest_s (ingen ser med). Vågner straks, når siden åbnes.
+        rest_s=None venter, til nogen åbner siden."""
+        start = time.time()
+        with self.act:
+            while True:
+                act = self.active()
+                if act:
+                    left = start + active_s - time.time()
+                else:
+                    left = None if rest_s is None else start + rest_s - time.time()
+                if left is not None and left <= 0:
+                    return
+                # Mens siden er åben, tjekkes der jævnligt, om den er lukket igen.
+                self.act.wait(min(left, 30) if left is not None else None)
+
+    def refresh_sysinfo(self):
+        self.sysinfo = system.collect_all()
+        self.sysinfo_t = time.time()
+        return self.sysinfo
+
     def pool_names(self):
         return [p["name"] for p in ((self.sysinfo.get("zfs") or {}).get("pools") or [])]
 
@@ -132,6 +178,15 @@ class App:
     def loop_sample(self):
         nxt = time.time()
         while True:
+            act = self.active()
+            if not act and self.background == "off":
+                with self.act:
+                    self.act.wait_for(self.active)
+                self.sampler.prev.clear()  # ingen gennemsnit hen over pausen
+                self.sampler.prev_t = None
+                nxt = time.time()
+                act = True
+            self.sampler.slow_sensor_s = 5 if act else 60
             try:
                 s = self.sampler.sample()
                 flat = store_mod.flatten_sample(s)
@@ -146,28 +201,36 @@ class App:
                     self.cond.notify_all()
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
-            nxt += 1
-            time.sleep(max(0.05, nxt - time.time()))
-            if time.time() - nxt > 5:
+            if self.active():
+                nxt += 1
+                if time.time() - nxt > 5:
+                    nxt = time.time()
+                time.sleep(max(0.05, nxt - time.time()))
+            else:
+                # Hvert 30. sekund, fast placeret i minuttet (:15 og :45), så hvert minut får to målinger.
+                target = math.floor((time.time() - 15) / REST_S) * REST_S + REST_S + 15
+                with self.act:
+                    self.act.wait_for(self.active, timeout=max(0.05, target - time.time()))
                 nxt = time.time()
 
     def loop_system(self):
         while True:
             try:
-                self.sysinfo = system.collect_all()
-                self.extra["smb"] = system.smb_sessions()
+                self.refresh_sysinfo()
+                self.extra["smb"] = system.smb_sessions() if self.active() else None
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
-            time.sleep(30)
+            self.nap(30, None if self.background == "off" else 300)
 
     def loop_iostat(self):
         time.sleep(3)
         while True:
-            try:
-                self.extra["iostat"] = system.zfs_iostat()
-            except Exception:  # noqa: BLE001
-                traceback.print_exc()
-            time.sleep(25)
+            if self.active():  # kun til ZFS-fanen; kører ikke, når ingen ser med
+                try:
+                    self.extra["iostat"] = system.zfs_iostat()
+                except Exception:  # noqa: BLE001
+                    traceback.print_exc()
+            self.nap(25, None)
 
     def loop_trends(self):
         """Normalniveau og poolens fyldning (hvert minut; poolen gemmes én gang i timen)."""
@@ -175,8 +238,9 @@ class App:
         while True:
             try:
                 fc = {}
+                fresh = time.time() - self.sysinfo_t < 600  # gamle tal (målinger slået fra) gemmes ikke
                 for p in (self.sysinfo.get("zfs") or {}).get("pools") or []:
-                    if p.get("alloc") is not None and p.get("size"):
+                    if fresh and p.get("alloc") is not None and p.get("size"):
                         self.store.add_pool_usage(p["name"], p["alloc"], p["size"])
                         fc[p["name"]] = forecast.pool_forecast(self.store.pool_usage(p["name"], 90))
                 base = forecast.compute_baseline(self.store, self.latest, store_mod.sensor_key)
@@ -306,6 +370,8 @@ class Handler(BaseHTTPRequestHandler):
         p = u.path
         if p == "/health":
             return self._send(200, {"ok": APP.latest is not None})
+        if p.startswith("/api/"):
+            APP.touch()
         if p == "/api/stream":
             return self._stream()
         if p == "/api/snapshot":
@@ -369,6 +435,13 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         last = None
         self.wfile.write(b"retry: 3000\n\n")
+        APP.touch(+1)
+        try:
+            self._stream_loop(last)
+        finally:
+            APP.touch(-1)
+
+    def _stream_loop(self, last):
         while True:
             with APP.cond:
                 APP.cond.wait_for(lambda: APP.latest is not None and APP.latest is not last, timeout=15)
@@ -424,6 +497,7 @@ class Handler(BaseHTTPRequestHandler):
                     not re.match(r"^https?://", str(allowed["webhook_url"])):
                 return self._send(400, {"error": "webhook_url"})
             APP.store.save_settings(allowed)
+            APP.background = APP.store.settings().get("background", "30s")
             APP.disks.wake.set()
             return self._send(200, APP.store.settings())
         if p == "/api/settings/test-webhook":

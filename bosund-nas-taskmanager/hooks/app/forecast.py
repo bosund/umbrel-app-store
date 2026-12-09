@@ -91,13 +91,23 @@ def normal_value(rows, now=None):
     return None
 
 
+_NORMAL_CACHE = {}
+NORMAL_TTL = 900  # normalniveauet gælder pr. time, så det regnes kun om hvert kvarter
+
+
 def compute_baseline(store, sample, sensor_key, now=None):
     """{gruppe: {now, normal, basis, days, unusual}}."""
     now = now or time.time()
     out = {}
     for name, names in baseline_groups(sample, sensor_key).items():
         cur = store.recent_sum(names, 300)
-        nv = normal_value(store.sums_15m(names, now - 36 * 86400), now)
+        key = (id(store), name, tuple(names))
+        hit = _NORMAL_CACHE.get(key)
+        if hit and now - hit[0] < NORMAL_TTL and int(hit[0] // 3600) == int(now // 3600):
+            nv = hit[1]
+        else:
+            nv = normal_value(store.sums_15m(names, now - 36 * 86400), now)
+            _NORMAL_CACHE[key] = (now, nv)
         if cur is None or nv is None:
             continue
         normal, basis, days = nv

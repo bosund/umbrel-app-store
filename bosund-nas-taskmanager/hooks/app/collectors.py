@@ -188,13 +188,24 @@ def app_from_container(name):
 # --- Statiske/langsomme oplysninger -------------------------------------------
 
 
-def hwmon():
-    """Alle hwmon-sensorer: [{chip, label, kind, value, max, crit, min}]."""
+# Chips, hvor en aflæsning sender en kommando til hardwaren (NVMe-controller, RAM-modulets
+# temperaturchip over SMBus). De vækker enheden og tager op til 20 ms, så de læses sjældnere.
+SLOW_CHIPS = {"nvme", "spd5118", "jc42", "drivetemp"}
+
+
+def hwmon(cache=None, refresh_slow=True):
+    """Alle hwmon-sensorer: [{chip, label, kind, value, max, crit, min}].
+    cache (dict): seneste værdier for de langsomme chips, som genbruges, når refresh_slow er False."""
     base = hpath("/sys/class/hwmon")
     out = []
     for h in listdir(base):
         d = os.path.join(base, h)
         chip = (read(os.path.join(d, "name")) or h).strip()
+        slow = chip in SLOW_CHIPS and cache is not None
+        if slow and not refresh_slow and h in cache:
+            out.extend(dict(x) for x in cache[h])
+            continue
+        start = len(out)
         dev = os.path.realpath(os.path.join(d, "device"))
         devname = os.path.basename(dev) if os.path.exists(dev) else ""
         files = set(listdir(d))
@@ -217,6 +228,8 @@ def hwmon():
                 if v is not None and abs(v) < 10**9:
                     item[lim] = v / scale
             out.append(item)
+        if slow:
+            cache[h] = [dict(x) for x in out[start:]]
     return out
 
 
@@ -387,7 +400,7 @@ def _container_info(cid, max_age=30):
 
 
 class Sampler:
-    """Måler hvert sekund og regner forskelle ud."""
+    """Måler hvert sekund (hvert 30. sekund, når ingen ser med) og regner forskelle ud."""
 
     def __init__(self, pool_names_fn=lambda: []):
         self.prev = {}
@@ -395,6 +408,9 @@ class Sampler:
         self.pool_names_fn = pool_names_fn
         self.slow = {}
         self.slow_t = 0
+        self.hw_cache = {}
+        self.hw_t = 0
+        self.slow_sensor_s = 5  # sættes af serveren: 5 s, når siden er åben, ellers 60 s
         self.cpu_model = cpu_model()
         self.ncpu = os.cpu_count() or 1
 
@@ -573,7 +589,10 @@ class Sampler:
             s["tcp"]["retrans_pct"] = 100.0 * s["tcp"]["retrans"] / s["tcp"]["outsegs"]
 
         # Sensorer, strøm og GPU
-        sensors = hwmon()
+        refresh = now - self.hw_t >= self.slow_sensor_s
+        sensors = hwmon(self.hw_cache, refresh)
+        if refresh:
+            self.hw_t = now
         nvmap = self.slow.get("nvme_hwmon") or {}
         for x in sensors:
             h = x["id"].split(".")[0]

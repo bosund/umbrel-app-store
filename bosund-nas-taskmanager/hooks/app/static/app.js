@@ -1512,6 +1512,9 @@ TABS.settings = {
     const disks = Object.values(S.disks?.disks || {});
     const f = $("#st-form");
     f.innerHTML = `
+      <h4>${t("st.measure")}</h4>
+      <label>${t("st.background")}</label><select name="background"><option value="30s">${t("st.bg_30s")}</option><option value="off">${t("st.bg_off")}</option></select>
+      <div class="hint">${t("st.bg_hint")}</div>
       <h4>${t("st.schedule")}</h4>
       <label>${t("st.sched_enabled")}</label><input type="checkbox" name="sched_enabled">
       <label>${t("st.short")}</label><div><input type="checkbox" name="short_enabled"> <select name="short_weekday">${days}</select> <select name="short_hour">${hours}</select></div>
@@ -1537,6 +1540,7 @@ TABS.settings = {
     E.skip_scrub.checked = sc.skip_during_scrub;
     $$('input[name="ex"]', f).forEach((x) => { x.checked = (sc.exclude || []).includes(x.value); });
     E.webhook_url.value = s.webhook_url || ""; E.webhook_format.value = s.webhook_format; E.webhook_min_level.value = s.webhook_min_level; E.notify_lang.value = s.notify_lang || "da";
+    E.background.value = s.background || "30s";
     E.price_kwh.value = s.price_kwh; E.currency.value = s.currency; E.hidden_ifaces.value = (s.hidden_ifaces || []).join(", ");
     const collect = () => ({
       schedule: {
@@ -1548,6 +1552,7 @@ TABS.settings = {
       webhook_url: E.webhook_url.value.trim(), webhook_format: E.webhook_format.value, webhook_min_level: E.webhook_min_level.value, notify_lang: E.notify_lang.value,
       price_kwh: parseFloat(E.price_kwh.value) || 0, currency: E.currency.value.trim() || "kr.",
       hidden_ifaces: E.hidden_ifaces.value.split(",").map((x) => x.trim()).filter(Boolean),
+      background: E.background.value,
     });
     f.onsubmit = async (e) => {
       e.preventDefault();
@@ -1663,11 +1668,30 @@ function onSample(d) {
   if (crit.length) b.innerHTML = crit.map((i) => `⛔ ${esc(t(i.key, i.params))}`).join("<br>");
 }
 
+/** Live-forbindelsen. Den lukkes, når fanen har ligget i baggrunden i et minut, så appen
+ * på NAS'en kan gå i hvile; den åbnes igen, når fanen bliver synlig. */
+let ES = null, hideTimer = null;
 function connect() {
-  const es = new EventSource("api/stream");
+  if (ES) return;
+  const es = ES = new EventSource("api/stream");
   es.onmessage = (e) => { $("#live").className = "live on"; $("#live").title = ""; try { onSample(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   es.onerror = () => { $("#live").className = "live"; $("#live").title = t("offline"); };
 }
+function disconnect() {
+  if (!ES) return;
+  ES.close(); ES = null;
+  $("#live").className = "live"; $("#live").title = t("paused");
+}
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(hideTimer);
+  if (document.hidden) {
+    hideTimer = setTimeout(disconnect, 60000);
+  } else if (!ES) {
+    connect();
+    loadHistory().catch(() => {}); // fyld hullet i graferne ud fra serverens historik
+    if (PANEL.charts.length) loadHistoryFor(PANEL.charts, PANEL.range).catch(() => {});
+  }
+});
 
 async function setLang(code) {
   S.lang = code;

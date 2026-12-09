@@ -25,6 +25,8 @@ DEFAULT_SETTINGS = {
     "notify_lang": "da",
     "hidden_ifaces": ["veth*"],
     "temp_unit": "C",
+    # Målinger, når ingen har siden åben: "30s" (historik og advarsler fortsætter) eller "off".
+    "background": "30s",
     "schedule": {
         "enabled": True,
         "short": {"enabled": True, "weekday": 6, "hour": 3},
@@ -210,7 +212,10 @@ class Store:
             names = self._expand(metrics)
             out = {n: [] for n in names}
             if rng == "10m":
+                cutoff = time.time() - RING_SECONDS
                 for t, flat in self.ring:
+                    if t < cutoff:
+                        continue
                     for n in names:
                         if n in flat:
                             out[n].append([round(t, 1), flat[n]])
