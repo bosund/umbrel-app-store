@@ -40,7 +40,7 @@ def parse_token(raw):
     """
     candidates = TOKEN_RX.findall(raw or "")
     if not candidates:
-        raise ValueError("Fandt intet token. Det starter med \"eyJ\".")
+        raise ValueError("No token found. It starts with \"eyJ\".")
     token = max(candidates, key=len)
     try:
         padded = token + "=" * (-len(token) % 4)
@@ -49,7 +49,7 @@ def parse_token(raw):
         if not (data.get("a") and data.get("s")):
             raise KeyError
     except (ValueError, KeyError, TypeError):
-        raise ValueError("Det ligner ikke et Cloudflare Tunnel-token.")
+        raise ValueError("That does not look like a Cloudflare Tunnel token.")
     return token, str(tunnel_id)
 
 
@@ -162,7 +162,7 @@ def get_status():
 
 # --- HTML ----------------------------------------------------------------------
 PAGE = """<!DOCTYPE html>
-<html lang="da">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -204,34 +204,34 @@ PAGE = """<!DOCTYPE html>
   </header>
   {message}
   <div class="card">
-    <div class="status stopped" id="status"><span class="dot"></span><span id="status-text">Henter status…</span></div>
+    <div class="status stopped" id="status"><span class="dot"></span><span id="status-text">Loading status…</span></div>
     <div class="muted" id="tunnel" style="margin-top:6px"></div>
-    <h2>Offentlige adresser</h2>
+    <h2>Public hostnames</h2>
     <div id="routes" class="muted">–</div>
   </div>
 
   <div class="card">
-    <h2 style="margin-top:0">Tunnel-token</h2>
+    <h2 style="margin-top:0">Tunnel token</h2>
     <div id="current" class="muted" style="margin-bottom:8px">{current}</div>
     <form method="post" action="token">
       <input type="hidden" name="key" value="{key}">
-      <textarea name="token" placeholder="Indsæt tokenet (eyJ…) eller hele installationskommandoen fra Cloudflare" required></textarea>
+      <textarea name="token" placeholder="Paste the token (eyJ…) or the whole install command from Cloudflare" required></textarea>
       <button type="submit">{button}</button>
     </form>
   </div>
 
   <div class="card muted">
-    <h2 style="margin-top:0">Sådan sætter du en tunnel op</h2>
+    <h2 style="margin-top:0">How to set up a tunnel</h2>
     <ol>
-      <li>Åbn <a href="https://one.dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Zero Trust</a> → Networks → Tunnels → Create a tunnel → Cloudflared.</li>
-      <li>Kopiér installationskommandoen (den indeholder tokenet), og indsæt den herover.</li>
-      <li>Tilføj offentlige adresser i Cloudflare under tunnelens <em>Public hostnames</em>. Som service bruger du fx
-        <code>http://{domain}:&lt;appens port&gt;</code>.</li>
+      <li>Open <a href="https://one.dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Zero Trust</a> → Networks → Tunnels → Create a tunnel → Cloudflared.</li>
+      <li>Copy the install command (it contains the token), and paste it above.</li>
+      <li>Add public hostnames in Cloudflare under the tunnel's <em>Public hostnames</em>. As the service, use e.g.
+        <code>http://{domain}:&lt;app port&gt;</code>.</li>
     </ol>
   </div>
 </main>
 <script>
-const LABEL = { connected: "Forbundet", connecting: "Forbinder…", stopped: "Kører ikke" };
+const LABEL = { connected: "Connected", connecting: "Connecting…", stopped: "Not running" };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function refresh() {
   try {
@@ -239,15 +239,15 @@ async function refresh() {
     const el = document.getElementById("status");
     el.className = "status " + s.state;
     let text = LABEL[s.state];
-    if (s.state === "connected") text += ` (${s.connections} forbindelser til Cloudflare)`;
-    if (s.state === "stopped") text += s.token ? " – starter inden for et minut" : " – indsæt et token herunder";
+    if (s.state === "connected") text += ` (${s.connections} connections to Cloudflare)`;
+    if (s.state === "stopped") text += s.token ? " – starting within a minute" : " – paste a token below";
     document.getElementById("status-text").textContent = text;
     document.getElementById("version").textContent = s.version ? "cloudflared " + s.version : "";
-    document.getElementById("tunnel").textContent = s.token && s.token.tunnelId ? "Tunnel-ID: " + s.token.tunnelId : "";
+    document.getElementById("tunnel").textContent = s.token && s.token.tunnelId ? "Tunnel ID: " + s.token.tunnelId : "";
     const routes = document.getElementById("routes");
     routes.innerHTML = s.routes.length
       ? "<table>" + s.routes.map(r => `<tr><td><a href="https://${esc(r.hostname)}" target="_blank" rel="noopener">${esc(r.hostname + r.path)}</a></td><td class="muted">→ ${esc(r.service)}</td></tr>`).join("") + "</table>"
-      : (s.state === "connected" ? "Ingen endnu. Tilføj dem i Cloudflare Zero Trust." : "–");
+      : (s.state === "connected" ? "None yet. Add them in Cloudflare Zero Trust." : "–");
   } catch (e) { /* prøv igen næste gang */ }
 }
 refresh();
@@ -260,19 +260,19 @@ setInterval(refresh, 5000);
 
 def render_page(message="", domain="umbrel.local"):
     info = token_info()
-    current = f"Gemt token: <code>{html.escape(info['masked'])}</code>" if info else "Intet token gemt endnu."
+    current = f"Saved token: <code>{html.escape(info['masked'])}</code>" if info else "No token saved yet."
     return (
         PAGE.replace("{message}", message)
         .replace("{current}", current)
-        .replace("{button}", "Skift token" if info else "Gem og start")
+        .replace("{button}", "Change token" if info else "Save and start")
         .replace("{key}", FORM_KEY)
         .replace("{domain}", html.escape(domain))
     )
 
 
 MESSAGES = {
-    "gemt": ("ok", "Tokenet er gemt. Tunnelen genstarter og forbinder om få sekunder."),
-    "gemt-start": ("ok", "Tokenet er gemt. Tunnelen starter inden for et minut."),
+    "saved": ("ok", "The token is saved. The tunnel restarts and connects in a few seconds."),
+    "saved-start": ("ok", "The token is saved. The tunnel starts within a minute."),
 }
 
 
@@ -309,21 +309,21 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/":
             q = urllib.parse.parse_qs(url.query)
             msg = ""
-            if q.get("besked", [""])[0] in MESSAGES:
-                cls, text = MESSAGES[q["besked"][0]]
+            if q.get("msg", [""])[0] in MESSAGES:
+                cls, text = MESSAGES[q["msg"][0]]
                 msg = f'<div class="msg {cls}">{html.escape(text)}</div>'
             return self.send(200, render_page(msg, self.domain()))
-        self.send(404, "Ikke fundet", "text/plain")
+        self.send(404, "Not found", "text/plain")
 
     def do_POST(self):
         if urllib.parse.urlsplit(self.path).path != "/token":
-            return self.send(404, "Ikke fundet", "text/plain")
+            return self.send(404, "Not found", "text/plain")
         length = int(self.headers.get("Content-Length") or 0)
         if length > 64 * 1024:
-            return self.send(413, "For stor", "text/plain")
+            return self.send(413, "Too large", "text/plain")
         form = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
         if not secrets.compare_digest(form.get("key", [""])[0], FORM_KEY):
-            msg = '<div class="msg err">Siden var forældet. Prøv igen.</div>'
+            msg = '<div class="msg err">The page was out of date. Please try again.</div>'
             return self.send(400, render_page(msg, self.domain()))
         try:
             token, _ = parse_token(form.get("token", [""])[0])
@@ -332,9 +332,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(400, render_page(msg, self.domain()))
         write_token(token)
         restarted = restart_cloudflared()
-        self.send(303, "", headers={"Location": "./?besked=" + ("gemt" if restarted else "gemt-start")})
+        self.send(303, "", headers={"Location": "./?msg=" + ("saved" if restarted else "saved-start")})
 
 
 if __name__ == "__main__":
-    print(f"Lytter på port {PORT}; token i {TOKEN_FILE}; metrics fra {METRICS_URL}", flush=True)
+    print(f"Listening on port {PORT}; token in {TOKEN_FILE}; metrics from {METRICS_URL}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()

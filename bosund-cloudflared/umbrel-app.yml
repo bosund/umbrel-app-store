@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: networking
 name: Cloudflare Tunnel
-version: "2026.12.0-1"
+version: "2026.12.0-2"
 tagline: Få adgang til dine Umbrel-apps fra internettet via Cloudflares netværk
 icon: https://getumbrel.github.io/umbrel-apps-gallery/cloudflared/icon.svg
 description: >-
@@ -77,10 +77,10 @@ releaseNotes: >-
   Pakkeændringer, samme cloudflared 2026.12.0:
 
 
-  - Siden med token og status (server.py) kommer nu også med ved fremtidige opdateringer.
+  - Siden med token og status er nu på engelsk.
 
 
-  - Appens data kan flyttes til et andet drev.
+  Package changes, same cloudflared 2026.12.0: the token and status page is now in English.
 
 
   Fulde release notes: https://github.com/cloudflare/cloudflared/releases
