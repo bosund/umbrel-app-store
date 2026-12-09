@@ -4,8 +4,8 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.5.1"
-tagline: Task manager med ZFS-cache, SMART-tests og fejlforudsigelse
+version: "1.5.2"
+tagline: Task manager with ZFS cache, SMART tests and failure prediction
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
   🇩🇰 Dansk
@@ -91,12 +91,23 @@ description: >-
   everything on the device and start SMART self-tests. It changes nothing else. Only share it
   with people who may see the whole system.
 releaseNotes: >-
-  Hviletilstanden virker nu også med siden åben i en skjult fane:
+  Endnu mindre forbrug i hvile:
 
 
-  - En skjult fane opdaterer ikke længere i baggrunden og holder ikke appen vågen. Alt hentes med det samme, når fanen bliver synlig igen
+  - Containerens sundhedstjek bruger nu wget i stedet for Python. Det sparer ca. 1 % af en CPU-kerne, som tjekket alene brugte hvert 30. sekund
 
-  - Fra 1.5.0: Når ingen ser med, måler appen hvert 30. sekund (kan slås helt fra under Indstillinger), og NVMe- og RAM-temperaturer læses sjældnere
+  - Fra 1.5.x: Når ingen ser med, måler appen hvert 30. sekund (kan slås helt fra under Indstillinger), og en skjult fane holder den ikke vågen
+
+
+  ———
+
+
+  Even lower usage when idle:
+
+
+  - The container's health check now uses wget instead of Python. This saves about 1 % of a CPU core that the check alone used every 30 seconds
+
+  - Since 1.5.x: When nobody is looking, the app measures every 30 seconds (can be turned off entirely under Settings), and a hidden tab no longer keeps it awake
 developer: Bo Sundgaard
 website: https://www.uniteapps.dk
 dependencies: []
