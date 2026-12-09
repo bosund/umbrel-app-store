@@ -6,7 +6,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Faste farver pr. ressource (samme som CSS-variablerne).
 const C = { cpu: "#5b8cff", mem: "#a78bfa", read: "#2dd4bf", write: "#fbbf24", rx: "#38bdf8", tx: "#f472b6", arc: "#34d399", l2: "#fb923c",
-  temp: "#f87171", power: "#facc15", violet: "#c084fc", slate: "#94a3b8", ok: "#22c55e", warn: "#f5a524", crit: "#f43f5e" };
+  temp: "#f87171", power: "#facc15", gpu: "#a3e635", violet: "#c084fc", slate: "#94a3b8", ok: "#22c55e", warn: "#f5a524", crit: "#f43f5e" };
 const COLORS = ["#5b8cff", "#2dd4bf", "#fbbf24", "#c084fc", "#fb7185", "#38bdf8", "#a3e635", "#f472b6", "#94a3b8", "#facc15"];
 const LIVE_SECONDS = 600;
 
@@ -54,6 +54,8 @@ const ICONS = {
   vm: "M3 4h18v12H3zM8 20h8M12 16v4",
   chev: "M9 6l6 6-6 6",
   close: "M6 6l12 12M18 6L6 18",
+  github: "M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21",
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z",
 };
 const ic = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] || ""}"/></svg>`;
 
@@ -530,6 +532,7 @@ function tile(id, label, color, go) {
 TABS.overview = {
 
   render() {
+    const hasGpu = (S.sample?.gpu || []).length > 0;
     return `
     <div class="card hero" id="o-hero">
       <div class="status-ring" id="o-ring"></div>
@@ -537,9 +540,10 @@ TABS.overview = {
         <div class="hero-meta" id="o-meta"></div><div class="pool-line" id="o-pool"></div></div>
       <div class="bay" id="o-bay"></div>
     </div>
-    <div class="grid tiles" style="margin-top:16px">
+    <div class="grid tiles ${hasGpu ? "n8" : ""}" style="margin-top:16px">
       ${tile("k-cpu", t("k.cpu"), C.cpu, "performance")}${tile("k-mem", t("k.mem"), C.mem, "memory")}${tile("k-arc", t("k.arc"), C.arc, "zfs")}
       ${tile("k-disk", t("c.diskio"), C.read, "disks")}${tile("k-net", t("c.network"), C.rx, "network")}${tile("k-temp", t("k.temp"), C.temp, "sensors")}${tile("k-power", t("k.power"), C.power, "performance")}
+      ${hasGpu ? tile("k-gpu", S.sample.gpu[0].integrated ? "iGPU" : "GPU", C.gpu, "performance") : ""}
     </div>
     <div class="grid two">
       ${card(t("c.insights"), `<div class="insights" id="o-ins"></div>`, "", `<span id="o-ins-n"></span>`, "alert")}
@@ -567,6 +571,7 @@ TABS.overview = {
     chartIn("k-net-c", netSeries, { fmt: "rate", size: "mini" });
     const cs = cpuSensor(S.sample);
     chartIn("k-temp-c", cs ? [{ key: "sensor." + sensorKey(cs), label: "CPU", color: C.temp }] : [], { fmt: "temp", size: "mini" });
+    if (document.getElementById("k-gpu-c")) chartIn("k-gpu-c", [{ key: "gpu.0.busy", label: t("l.busy"), color: C.gpu }], { fmt: "pct", max: 100, size: "mini" });
     chartIn("k-power-c", () => Object.keys(S.flat).filter((k) => k.startsWith("power.")).slice(0, 1).map((k) => ({ key: k, label: "SoC", color: C.power })), { fmt: "w", size: "mini" });
     chartIn("o-cpu", [{ key: "cpu.busy", label: t("l.busy"), color: C.cpu }, { key: "cpu.iowait", label: t("l.iowait"), color: C.write }], { fmt: "pct", max: 100 });
     chartIn("o-mem", [{ key: "mem.used", label: t("l.apps_os"), color: C.mem }, { key: "mem.arc", label: "ZFS ARC", color: C.arc }, { key: "mem.cached", label: t("l.cache"), color: C.slate }], { fmt: "bytes", stacked: true });
@@ -613,6 +618,14 @@ TABS.overview = {
     const gp = (s.gpu || [])[0]?.power;
     set("k-power", pw !== undefined ? `${fmtNum(pw, 0)}<small>W</small>` : "–");
     set("k-power-d", pw !== undefined ? `${t("l.soc")}${gp && !(s.gpu || [])[0]?.integrated ? ` · GPU ${fmtW(gp)}` : ""}` : t("na"));
+    const g0 = (s.gpu || [])[0];
+    if (g0) {
+      const gt = g0.temp ?? null;
+      const tcol = gt === null ? "" : gt >= 95 ? C.crit : gt >= 85 ? C.warn : "";
+      set("k-gpu", `${fmtNum(g0.busy, 0)}<small>%</small>${gt !== null ? `<span class="v2" style="${tcol ? `color:${tcol}` : ""}">${fmtNum(gt, 0)}<small>°C</small></span>` : ""}`);
+      set("k-gpu-d", [g0.vram_total ? `VRAM ${fmtIBytes(g0.vram_used)} / ${fmtIBytes(g0.vram_total)}` : "", g0.freq_mhz ? `${fmtNum(g0.freq_mhz / 1000, 2)} GHz` : "",
+        g0.power && !g0.integrated ? fmtW(g0.power) : ""].filter(Boolean).join(" · "));
+    }
     set("o-ins-n", ins.length ? `${ins.length}` : "");
     set("o-ins", insightHtml(ins, 5) + (ins.length > 5 ? `<button class="more-link" id="o-more">${t("o.show_all", { n: ins.length })}</button>` : ""));
     refreshPanel("ins");
@@ -658,7 +671,7 @@ TABS.performance = {
       { key: "cpu.irq", label: "irq", color: C.tx }, { key: "cpu.steal", label: "steal", color: C.crit }], { fmt: "pct", stacked: true, max: 100, size: "tall" });
     chartIn("p-sched", [{ key: "sched.ctxt", label: t("l.ctxt"), color: C.cpu }, { key: "sched.intr", label: t("l.intr"), color: C.read }], { fmt: "count" });
     chartIn("p-load", [{ key: "load.1", label: t("l.load1"), color: C.cpu }], { fmt: "num" });
-    chartIn("p-gpu", [{ key: "gpu.0.busy", label: t("l.busy"), color: C.violet }], { fmt: "pct", max: 100 });
+    chartIn("p-gpu", [{ key: "gpu.0.busy", label: t("l.busy"), color: C.gpu }], { fmt: "pct", max: 100 });
     chartIn("p-power", () => Object.keys(S.flat).filter((k) => k.startsWith("power.") || /^gpu\.\d+\.power$/.test(k)).map((k) => ({ key: k, label: k.startsWith("gpu") ? gpuPowerLabel(+k.split(".")[1]) : t("l.soc"), color: k.startsWith("gpu") ? C.violet : C.power })), { fmt: "w" });
     this.energy();
     S.timers.push(setInterval(() => this.energy(), 60000));
@@ -1415,6 +1428,18 @@ function navItem(id) {
   return `<button class="nav ${S.tab === id ? "on" : ""}" data-tab="${id}">${ic(id)}<span class="lbl">${t("tab." + id)}</span><span class="val" id="nv-${id}"></span>
     ${live ? `<canvas class="spark" id="sp-${id}"></canvas>` : ""}</button>`;
 }
+/** Credits nederst på siden. */
+function renderCredits() {
+  const ext = (href, icon, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${ic(icon)}${esc(label)}</a>`;
+  set("credits", [
+    `<span><b>NAS Task Manager</b>${S.meta?.version ? ` ${esc(S.meta.version)}` : ""}</span>`,
+    `<span>${esc(t("cr.by"))} <b>Bo Sundgaard</b></span>`,
+    ext("https://www.uniteapps.dk", "globe", "uniteapps.dk"),
+    ext("https://github.com/bosund", "github", "GitHub"),
+    ext("https://github.com/bosund/umbrel-app-store/blob/main/bosund-nas-taskmanager/LICENSE", "info", t("cr.license")),
+  ].join(`<span class="sep">·</span>`));
+}
+
 function renderTabs() {
   $("#tabs").innerHTML = NAV.map(([g, items]) => `<div class="nav-group">${t(g)}</div>${items.map(navItem).join("")}`).join("") +
     `<div class="side-foot">${navItem("settings")}</div>`;
@@ -1457,6 +1482,7 @@ function show(tab) {
   S.timers = [];
   $("#view").onclick = null;
   renderTabs();
+  renderCredits();
   const T = TABS[tab];
   if (!S.sample && tab !== "settings") { $("#view").innerHTML = `<div class="empty">${t("loading")}</div>`; return; }
   $("#view").innerHTML = T.render();
@@ -1519,6 +1545,7 @@ async function init() {
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
   const snap = await api("/api/snapshot");
   S.meta = { cpu_model: snap.cpu_model, ncpu: snap.ncpu, version: snap.version };
+  renderCredits();
   const sysLoad = async () => { try { S.sys = await api("/api/system"); } catch { /* */ } };
   await Promise.all([sysLoad(), loadDisks(), api("/api/settings").then((s) => { S.settings = s; })]);
   setInterval(sysLoad, 30000);

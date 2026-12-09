@@ -298,6 +298,21 @@ def apps_meta():
     return res
 
 
+def own_version(app_id="bosund-nas-taskmanager"):
+    """Appens version fra dens installerede umbrel-app.yml (Umbrel sætter ingen miljøvariabel).
+    Filen skiftes kun ved en opdatering, som også genstarter containeren."""
+    import glob
+    for f in glob.glob(host.hpath(f"/home/*/umbrel/app-data/{app_id}/umbrel-app.yml")):
+        try:
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                m = re.search(r"^version:\s*['\"]?([^'\"\s]+)", fh.read(4096), re.M)
+        except OSError:
+            continue
+        if m:
+            return m.group(1)
+    return ""
+
+
 def collect_all():
     t = time.time()
     dl = disks()

@@ -100,6 +100,7 @@ def flatten_sample(s):
         put(f"gpu.{i}.busy", g.get("busy"))
         put(f"gpu.{i}.power", g.get("power"))
         put(f"gpu.{i}.vram", g.get("vram_used"))
+        put(f"gpu.{i}.temp", g.get("temp"))
     for ap in s.get("apps") or []:
         for k in ("cpu", "mem", "read", "write", "rx", "tx"):
             put(f"app.{_safe(ap['app'])}.{k}", ap.get(k))

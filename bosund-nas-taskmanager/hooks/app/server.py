@@ -25,7 +25,7 @@ STATIC = os.path.join(APP_DIR, "static")
 I18N_DIR = os.path.join(APP_DIR, "i18n")
 PORT = int(os.environ.get("PORT", "7460"))
 DB_PATH = os.environ.get("DB_PATH", "/data/nas-taskmanager.sqlite")
-VERSION = os.environ.get("APP_VERSION", "")
+VERSION = os.environ.get("APP_VERSION") or system.own_version()
 
 
 class I18n:

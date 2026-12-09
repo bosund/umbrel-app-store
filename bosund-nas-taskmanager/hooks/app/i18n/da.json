@@ -56,6 +56,8 @@
  "c.units": "Fejlede tjenester (systemd)",
  "c.vms": "Virtuelle maskiner",
  "c.zfs_events": "ZFS-hændelser",
+ "cr.by": "Lavet af",
+ "cr.license": "MIT-licens",
  "ctr.cmd_timeout": "Kommando-timeouts",
  "ctr.crc": "CRC-fejl (kabel)",
  "ctr.media_errors": "Mediefejl",

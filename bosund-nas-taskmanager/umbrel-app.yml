@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.2.1"
+version: "1.3.0"
 tagline: Task manager med ZFS-cache, SMART-tests og fejlforudsigelse
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
@@ -44,10 +44,20 @@ description: >-
   alt på enheden og starte SMART-selvtests. Den ændrer intet andet. Del den kun med
   personer, der må se hele systemet.
 releaseNotes: >-
-  Lysere grå tekst, så etiketter, akser og forklaringer er lettere at læse.
-  Al tekst har nu mindst kontrastforhold 5:1 mod baggrunden.
-developer: bosund
-website: https://github.com/bosund/umbrel-app-store
+  GPU på overblikket, credits og licens:
+
+
+  - Nyt nøgletal for GPU på Overblik: belastning, temperatur, VRAM og frekvens med minigraf
+
+  - GPU-temperaturen gemmes nu i historikken
+
+  - Appens version vises igen (den blev ikke fundet før)
+
+  - Credits nederst på siden med link til udviklerens hjemmeside og GitHub
+
+  - Appen er udgivet under MIT-licensen
+developer: Bo Sundgaard
+website: https://www.uniteapps.dk
 dependencies: []
 repo: https://github.com/bosund/umbrel-app-store
 support: https://github.com/bosund/umbrel-app-store/issues
