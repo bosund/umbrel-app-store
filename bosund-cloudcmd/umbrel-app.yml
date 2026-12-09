@@ -93,7 +93,8 @@ dependencies: []
 repo: https://github.com/coderaiser/cloudcmd
 support: https://github.com/coderaiser/cloudcmd/issues
 port: 8030
-gallery: []
+gallery:
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-cloudcmd/1.jpg
 path: ""
 submitter: bosund
 submission: https://github.com/bosund/umbrel-app-store

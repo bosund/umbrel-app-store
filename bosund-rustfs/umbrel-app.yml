@@ -79,7 +79,8 @@ dependencies: []
 repo: https://github.com/rustfs/rustfs
 support: https://github.com/rustfs/rustfs/issues
 port: 9540
-gallery: []
+gallery:
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-rustfs/1.jpg
 path: "/rustfs/console/"
 deterministicPassword: true
 defaultUsername: umbrel

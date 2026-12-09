@@ -90,7 +90,8 @@ dependencies: []
 repo: https://github.com/cloudflare/cloudflared
 support: https://github.com/bosund/umbrel-app-store/issues
 port: 4499
-gallery: []
+gallery:
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-cloudflared/1.jpg
 path: ""
 defaultUsername: ""
 defaultPassword: ""

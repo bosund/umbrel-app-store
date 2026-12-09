@@ -112,7 +112,9 @@ dependencies: []
 repo: https://github.com/duplicati/duplicati
 support: https://forum.duplicati.com/
 port: 38477
-gallery: []
+gallery:
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-duplicati/1.jpg
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-duplicati/2.jpg
 path: ""
 deterministicPassword: true
 submitter: bosund

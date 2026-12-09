@@ -33,6 +33,7 @@ bosund-<app>/
   docker-compose.yml          services + app_proxy (APP_HOST = <app-id>_<service>_1)
   data/<mappe>/.gitkeep       datamapper, der oprettes ved installation
   hooks/pre-start             (valgfri) script, der kører før appen starter
+gallery/<app-id>/N.jpg        screenshots til app-storens galleri (2160×1350)
 ```
 
 ## Konventioner

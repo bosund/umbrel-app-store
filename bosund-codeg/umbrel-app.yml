@@ -88,7 +88,8 @@ dependencies: []
 repo: https://github.com/spacering-net/codeg
 support: https://github.com/spacering-net/codeg/issues
 port: 3086
-gallery: []
+gallery:
+  - https://raw.githubusercontent.com/bosund/umbrel-app-store/main/gallery/bosund-codeg/1.jpg
 path: ""
 deterministicPassword: true
 folderAccess:

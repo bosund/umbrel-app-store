@@ -15,6 +15,7 @@ Skriv dansk i manifester, kommentarer, commit-beskeder og README.
 - **Porte** må ikke kollidere med `getumbrel/umbrel-apps` eller med de andre apps i denne store (se tabellen i README).
 - **Linjeskift:** `.gitattributes` tvinger LF (undtagen `*.cmd`). Scripts og hooks skal være eksekverbare: `git update-index --chmod=+x <fil>`.
 - **Versioner:** umbrelOS viser en opdatering, når `version` i `umbrel-app.yml` ændres. Ændres kun et hjælpe-image, får versionen en revision (`1.0.60` → `1.0.60-1`).
+- **Screenshots** i `gallery/` må ikke vise personlige oplysninger (filnavne, brugere, IP'er, serienumre, logins i kommandolinjer). Tag dem med demodata eller gennem en rensende proxy. Opskriften ligger uden for repoet i arbejdsmappens `screenshots/`. Stash vises ikke.
 - Commit og push kun, når brugeren beder om det.
 
 ## Ny app
