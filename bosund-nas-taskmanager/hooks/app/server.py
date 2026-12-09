@@ -186,7 +186,14 @@ class App:
     def energy(self):
         s = self.store.settings()
         out = {}
-        for name in self.store.metric_names():
+        names = self.store.metric_names()
+        gpus = (self.latest or {}).get("gpu") or []
+        has_pkg = any(n.startswith("power.") for n in names)
+        for name in names:
+            if name.startswith("gpu.") and name.endswith(".power") and has_pkg:
+                i = int(name.split(".")[1]) if name.split(".")[1].isdigit() else -1
+                if 0 <= i < len(gpus) and gpus[i].get("integrated"):
+                    continue  # samme måling som RAPL-pakken
             if name.startswith("power.") or (name.startswith("gpu.") and name.endswith(".power")):
                 e = self.store.energy_kwh(name, 24)
                 if e:

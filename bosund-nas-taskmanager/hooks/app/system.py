@@ -161,9 +161,10 @@ def zfs_events(limit=60):
         return []
     ev = []
     for line in out.splitlines():
-        p = line.split(None, 2)
-        if len(p) >= 2:
-            ev.append({"time": " ".join(p[:2]) if len(p) == 3 else p[0], "class": p[-1].strip()})
+        # "Dec  9 2026 09:10:20.737327499<TAB>sysevent.fs.zfs.config_sync"
+        when, _, cls = line.rpartition("\t")
+        if cls.strip():
+            ev.append({"time": " ".join(when.split()).rsplit(".", 1)[0], "class": cls.strip()})
     ev = [e for e in ev if not e["class"].startswith(("sysevent.fs.zfs.history_event", "sysevent.fs.zfs.config_sync"))]
     return ev[-limit:]
 
@@ -226,12 +227,17 @@ def smb_sessions():
 
 
 def ssh_sessions():
-    rc, out, _ = host.run(["who"])
+    """Indloggede brugere fra systemd-logind (Debian 13 har ikke utmp/who)."""
+    sessions = _json(["loginctl", "list-sessions", "--json=short"]) or []
     res = []
-    for line in out.splitlines() if rc == 0 else []:
-        p = line.split()
-        if len(p) >= 4:
-            res.append({"user": p[0], "tty": p[1], "since": " ".join(p[2:4]), "from": p[4].strip("()") if len(p) > 4 else ""})
+    for s in sessions:
+        if s.get("class") != "user":
+            continue
+        rc, out, _ = host.run(["loginctl", "show-session", str(s["session"]), "-p", "RemoteHost",
+                               "-p", "Service", "-p", "Timestamp", "-p", "Type"])
+        props = dict(l.split("=", 1) for l in out.splitlines() if "=" in l) if rc == 0 else {}
+        res.append({"user": s.get("user"), "tty": props.get("Service") or s.get("tty") or "",
+                    "since": props.get("Timestamp", ""), "from": props.get("RemoteHost", "")})
     return res
 
 
@@ -240,7 +246,20 @@ def kernel_errors(limit=50):
     if rc != 0:
         rc, out, _ = host.run(["dmesg", "--level=emerg,alert,crit,err", "-T"], timeout=15)
     lines = [l for l in out.splitlines() if l.strip()] if rc == 0 else []
-    return lines[-limit:]
+    return group_kernel(lines)[-limit:]
+
+
+def group_kernel(lines):
+    """Samler gentagne kernebeskeder: [{time, first, msg, count}], ældste først."""
+    groups = {}
+    for line in lines:
+        m = re.match(r"^\[([^\]]+)\]\s*(.*)$", line)
+        when, msg = (m.group(1), m.group(2)) if m else ("", line)
+        g = groups.pop(msg, None) or {"first": when, "msg": msg, "count": 0}
+        g["time"] = when
+        g["count"] += 1
+        groups[msg] = g  # genindsæt, så rækkefølgen følger seneste forekomst
+    return list(groups.values())
 
 
 def os_info():
@@ -257,10 +276,33 @@ def os_info():
     }
 
 
+GALLERY = "https://getumbrel.github.io/umbrel-apps-gallery/{}/icon.svg"
+
+
+def apps_meta():
+    """Navn og ikon for installerede Umbrel-apps, fra deres umbrel-app.yml (samme
+    regel for ikoner som umbreld: manifestets icon, ellers Umbrels galleri)."""
+    import glob
+    res = {}
+    for f in glob.glob(host.hpath("/home/*/umbrel/app-data/*/umbrel-app.yml")):
+        app_id = os.path.basename(os.path.dirname(f))
+        try:
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                head = fh.read(4096)
+        except OSError:
+            continue
+        name = re.search(r"^name:\s*['\"]?(.+?)['\"]?\s*$", head, re.M)
+        icon = re.search(r"^icon:\s*['\"]?(https?://\S+?)['\"]?\s*$", head, re.M)
+        res[app_id] = {"name": name.group(1) if name else app_id,
+                       "icon": icon.group(1) if icon else GALLERY.format(app_id)}
+    return res
+
+
 def collect_all():
     t = time.time()
     dl = disks()
     return {
         "t": t, "zfs": zfs_info(), "disks": dl, "system_disk": system_disk_name(dl),
         "failed_units": failed_units(), "ssh": ssh_sessions(), "os": os_info(),
+        "apps_meta": apps_meta(),
     }

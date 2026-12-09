@@ -130,7 +130,7 @@ HEALTHY = [
     (5, "Reallocated_Sector_Ct", 100, 10, 0, None),
     (7, "Seek_Error_Rate", 90, 45, 900000000, None),
     (187, "Reported_Uncorrect", 100, 0, 0, None),
-    (188, "Command_Timeout", 100, 0, 0, "0 0 0"),
+    (188, "Command_Timeout", 100, 0, 219046674494, "219046674494"),  # pakket: 51/51/62
     (193, "Load_Cycle_Count", 99, 0, 3000, None),
     (194, "Temperature_Celsius", 38, 0, 38, "38 (0 20 0 0 0)"),
     (197, "Current_Pending_Sector", 100, 0, 0, None),
@@ -148,12 +148,12 @@ class DiskHealth(unittest.TestCase):
         self.assertEqual(diskhealth.vendor_of("ST12000VN0008-2JH101"), "seagate")
         self.assertEqual(diskhealth.vendor_of("WDC WD80EFZX"), "wd")
 
-    def test_healthy_seagate(self):
+    def test_seagate_decoding(self):
         s = diskhealth.summarize("sdb", ata(HEALTHY))
         status, reasons = diskhealth.evaluate(s)
-        self.assertEqual(status, "ok", reasons)
         self.assertEqual(s["counters"]["read_errors"], 0)  # pakket 48-bit afkodet
-        self.assertEqual(s["counters"]["cmd_timeout"], 0)
+        self.assertEqual(s["counters"]["cmd_timeout"], 62)  # som på den rigtige pool-disk
+        self.assertEqual(status, "warning", reasons)
         self.assertEqual(s["tests_supported"], ["short", "long"])
 
     def test_seagate_packed_errors(self):
@@ -217,11 +217,18 @@ class DiskHealth(unittest.TestCase):
         self.assertTrue(p and p[0]["id"] == 5 and p[0]["days"] > 0)
 
     def test_farm_summary(self):
-        farm = {"page_1": {"power_on_hours": 100}, "page_2": {"logical_sectors_written": 2000},
-                "page_4": {"highest_temperature": 51}}
+        # Nøglerne som smartctl 7.4 skriver dem for en IronWolf.
+        farm = {"page_1_drive_information": {"head_flight_hours": 369},
+                "page_2_workload_statistics": {"logical_sectors_written": 2000, "logical_sectors_read": 10},
+                "page_3_error_statistics": {"number_of_reallocated_sectors": 0, "number_of_reallocated_candidate_sectors": 2},
+                "page_4_environment_statistics": {"highest_temp": 41, "lowest_temp": 23, "max_temp": 70, "min_temp": 5},
+                "page_5_reliability_statistics": {"number_of_reallocated_sectors_by_head_0": 0}}
         f = diskhealth.farm_summary(farm)
         self.assertEqual(f["bytes_written"], 2000 * 512)
-        self.assertEqual(f["max_temp"], 51)
+        self.assertEqual(f["max_temp"], 41)
+        self.assertEqual(f["temp_limit"], 70)
+        self.assertEqual(f["realloc_candidates"], 2)
+        self.assertEqual(f["head_flight_hours"], 369)
 
     def test_standby_keeps_status(self):
         status, _ = diskhealth.evaluate({"standby": True})
@@ -268,6 +275,17 @@ class Schedule(unittest.TestCase):
         self.assertEqual(monitor._last_monthly(now, 5, 1), datetime.datetime(2026, 12, 5, 1, tzinfo=tz))
         self.assertEqual(monitor._next_monthly(now, 5, 1), datetime.datetime(2027, 1, 2, 1, tzinfo=tz))
 
+
+
+class KernelLog(unittest.TestCase):
+    def test_group(self):
+        lines = ["[Wed Dec  9 09:27:58 2026] CIFS: VFS: Error connecting to socket. Aborting operation.",
+                 "[Wed Dec  9 09:28:00 2026] ata3: COMRESET failed",
+                 "[Wed Dec  9 09:28:58 2026] CIFS: VFS: Error connecting to socket. Aborting operation."]
+        g = system.group_kernel(lines)
+        self.assertEqual([x["count"] for x in g], [1, 2])
+        self.assertEqual(g[1]["time"], "Wed Dec  9 09:28:58 2026")
+        self.assertEqual(g[1]["first"], "Wed Dec  9 09:27:58 2026")
 
 if __name__ == "__main__":
     unittest.main()

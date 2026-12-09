@@ -6,6 +6,7 @@ hastigheder (pr. sekund) og procenter ud fra forskellen.
 """
 
 import json
+import functools
 import os
 import re
 import time
@@ -257,6 +258,7 @@ def cpu_freqs():
     return out
 
 
+@functools.lru_cache(maxsize=1)
 def cpu_model():
     for line in (read(PROC + "/cpuinfo") or "").splitlines():
         if line.startswith("model name"):
@@ -289,6 +291,9 @@ def gpu_info():
             f = read_int(os.path.join(hd, "freq1_input"))
             if f is not None:
                 g["freq_mhz"] = f / 1e6
+        # En integreret Radeon (APU) måler effekt for hele chippen (PPT), ikke kun grafikken.
+        # Den må ikke lægges oven i RAPL-pakken, ellers tælles strømmen to gange.
+        g["integrated"] = bool(g["vram_total"] is not None and g["vram_total"] <= 4 << 30 and "Radeon" in cpu_model())
         out.append(g)
     return out
 

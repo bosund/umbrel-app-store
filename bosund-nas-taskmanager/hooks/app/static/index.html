@@ -8,23 +8,33 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <img src="icon.svg" alt="" width="26" height="26">
-    <div>
-      <div class="brand-name">NAS Task Manager</div>
-      <div class="brand-sub" id="host-line">…</div>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="30" height="30">
+      <div>
+        <div class="brand-name">NAS Task Manager</div>
+        <div class="brand-sub" id="host-line">…</div>
+      </div>
     </div>
+    <nav id="tabs"></nav>
+  </aside>
+  <div class="content">
+    <header class="top">
+      <div style="min-width:0">
+        <h1 class="page-title" id="page-title"></h1>
+        <div class="page-sub" id="page-sub"></div>
+      </div>
+      <div class="top-right">
+        <div class="seg" id="range" role="group"></div>
+        <select id="lang" aria-label="Language"></select>
+        <span class="live" id="live" title=""></span>
+      </div>
+    </header>
+    <div class="banner" id="banner" hidden></div>
+    <main id="view"></main>
   </div>
-  <nav class="tabs" id="tabs"></nav>
-  <div class="top-right">
-    <div class="range" id="range" role="group"></div>
-    <select id="lang" aria-label="Language"></select>
-    <span class="live" id="live" title=""></span>
-  </div>
-</header>
-<div class="banner" id="banner" hidden></div>
-<main id="view"></main>
+</div>
 <div class="tooltip" id="tooltip" hidden></div>
 <dialog id="dialog"><form method="dialog" id="dialog-form"></form></dialog>
 <script src="app.js"></script>

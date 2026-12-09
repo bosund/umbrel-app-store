@@ -123,14 +123,22 @@ def farm_summary(farm):
 
     sectors_w = find(r"logical_sectors_written$", r"sectors_written$")
     sectors_r = find(r"logical_sectors_read$", r"sectors_read$")
+    # Nøgler fra smartctl 7.4 (seagate_farm_log), fx page_4_environment_statistics.highest_temp.
+    # max_temp/min_temp er diskens specifikation, ikke målte værdier.
     return {
         "power_on_hours": find(r"power_on_hours$"),
         "head_flight_hours": find(r"head_flight_hours$", r"head_flying_hours$"),
         "bytes_written": sectors_w * 512 if sectors_w else None,
         "bytes_read": sectors_r * 512 if sectors_r else None,
-        "max_temp": find(r"highest_temp", r"max_temp", agg="max"),
+        "max_temp": find(r"environment\w*\.highest_temp$", r"\.highest_temp$"),
+        "min_temp": find(r"environment\w*\.lowest_temp$"),
+        "temp_limit": find(r"environment\w*\.max_temp$"),
+        "over_temp_time": find(r"over_temp_time$"),
         "shock_events": find(r"shock", r"g_sense|gsense", agg="sum"),
-        "reallocated_sectors": find(r"reallocat\w*sectors?$", agg="first"),
+        "reallocated_sectors": find(r"error_statistics\.number_of_reallocated_sectors$", r"reallocat\w*sectors$"),
+        "realloc_candidates": find(r"error_statistics\.number_of_reallocated_candidate_sectors$"),
+        "unrecoverable": find(r"number_of_unrecoverable_read_errors$"),
+        "read_recovery": find(r"number_of_read_recovery_attempts$"),
         "fields": len(flat),
     }
 
@@ -157,8 +165,6 @@ def ata_attrs(raw, vendor):
             # Pakket 48-bit: øverste 16 bit er fejl, nederste 32 er operationer.
             counter = rv >> 32
             extra = {"ops": rv & 0xFFFFFFFF}
-        if vendor == "seagate" and aid in (240,):
-            counter = rv & 0xFFFFFFFF
         if aid == 188 and vendor == "seagate" and rv > 0xFFFF and counter == rv:
             counter = rv & 0xFFFF
         if aid in (190, 194):

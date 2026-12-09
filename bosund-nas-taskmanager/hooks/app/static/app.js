@@ -4,7 +4,10 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const COLORS = ["#5b8cff", "#18c29c", "#f5b041", "#c77dff", "#ff7a59", "#4fd1e8", "#e85d9c", "#a3d65c", "#9aa5ff", "#ffd166"];
+// Faste farver pr. ressource (samme som CSS-variablerne).
+const C = { cpu: "#5b8cff", mem: "#a78bfa", read: "#2dd4bf", write: "#fbbf24", rx: "#38bdf8", tx: "#f472b6", arc: "#34d399", l2: "#fb923c",
+  temp: "#f87171", power: "#facc15", violet: "#c084fc", slate: "#94a3b8", ok: "#22c55e", warn: "#f5a524", crit: "#f43f5e" };
+const COLORS = ["#5b8cff", "#2dd4bf", "#fbbf24", "#c084fc", "#fb7185", "#38bdf8", "#a3e635", "#f472b6", "#94a3b8", "#facc15"];
 const LIVE_SECONDS = 600;
 
 const S = {
@@ -13,8 +16,45 @@ const S = {
   range: localStorage.getItem("ntm.range") || "10m",
   tab: location.hash.slice(1) || "overview",
   sample: null, flat: {}, insights: [], sys: null, disks: null, settings: null,
-  charts: [], timers: [], meta: {},
+  charts: [], timers: [], meta: {}, sparks: {},
 };
+
+// --- Ikoner (egne, enkle streger i et 24×24-gitter) ----------------------------------
+const ICONS = {
+  overview: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+  performance: "M3 12h4l3-8 4 16 3-8h4",
+  processes: "M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01",
+  apps: "M12 3l8.5 4.5L12 12 3.5 7.5zM3.5 7.5v9L12 21l8.5-4.5v-9M12 12v9",
+  memory: "M3 7h18v9H3zM7 7v9M11 7v9M15 7v9M5 16v3M19 16v3M9 16v3M13 16v3",
+  zfs: "M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5",
+  disks: "M4 13h16v6H4zM5 13l2.5-8h9L19 13M8 16h.01M12 16h.01",
+  health: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-4.5",
+  network: "M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4",
+  sensors: "M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0zM12 9v7",
+  system: "M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01M11 7h6M11 17h6",
+  settings: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",
+  nvme: "M3 8h18v8H3zM6 11h2v2H6zM11 11h7M11 13h5M21 10v4",
+  hdd: "M4 13h16v6H4zM5 13l2.5-8h9L19 13M8 16h.01M12 16h.01",
+  check: "M5 12.5l4.5 4.5L19 7",
+  alert: "M12 9v4M12 16.5h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
+  info: "M12 8h.01M11 12h1v5h1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
+  stop: "M12 7v6M12 16.5h.01M8 3h8l5 5v8l-5 5H8l-5-5V8z",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+  cpu: "M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4",
+  gpu: "M3 6h18v12H3zM7 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10h6M12 14h6",
+  bolt: "M13 2 4 14h7l-1 8 9-12h-7z",
+  play: "M7 5l12 7-12 7z",
+  refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  log: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
+  users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3",
+  link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
+  fan: "M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 10c0-4 1-7 4-7 2 0 3 2 1 4l-3 3M14 12c4 0 7 1 7 4 0 2-2 3-4 1l-3-3M12 14c0 4-1 7-4 7-2 0-3-2-1-4l3-3M10 12c-4 0-7-1-7-4 0-2 2-3 4-1l3 3",
+  vm: "M3 4h18v12H3zM8 20h8M12 16v4",
+  chev: "M9 6l6 6-6 6",
+};
+const ic = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] || ""}"/></svg>`;
 
 // --- i18n og formatering -------------------------------------------------------
 
@@ -33,6 +73,7 @@ function fmtParam(k, v) {
   if (k === "origin") return t("test.origin." + v);
   if (k === "reason" && typeof v === "object") return t(v.key, v.params);
   if (k === "passed") return v ? t("test.passed") : t("test.failed");
+  if (k === "app") return appName(v);
   if (typeof v === "number") return fmtNum(v, Number.isInteger(v) ? 0 : 1);
   return String(v);
 }
@@ -108,14 +149,15 @@ function toast(msg) {
 // --- Graf -------------------------------------------------------------------------
 
 class Chart {
-  /** series: [{key, label, color}] eller fn(flat)->series; opts: fmt, min, max, stacked */
+  /** series: [{key, label, color}] eller fn(flat)->series; opts: fmt, min, max, stacked, size, legend */
   constructor(el, series, opts = {}) {
     this.el = el; this.opts = opts; this.seriesDef = series; this.data = {};
     this.el.classList.add("chart");
     if (opts.size) this.el.classList.add(opts.size);
+    this.compact = opts.size === "small" || opts.size === "mini";
     this.canvas = document.createElement("canvas");
     this.el.appendChild(this.canvas);
-    if (opts.legend !== false) {
+    if (opts.legend !== false && opts.size !== "mini") {
       this.legendEl = document.createElement("div");
       this.legendEl.className = "legend";
       this.el.after(this.legendEl);
@@ -150,7 +192,7 @@ class Chart {
     for (const s of this.series) {
       const v = s.value ? s.value(flat) : flat[s.key];
       const arr = (this.data[s.key] ??= []);
-      if (v !== undefined && v !== null) arr.push([ts, v]);
+      if (v !== undefined && v !== null && !Number.isNaN(v)) arr.push([ts, v]);
       while (arr.length && arr[0][0] < cutoff) arr.shift();
     }
     this.draw();
@@ -160,7 +202,7 @@ class Chart {
     const c = this.canvas, dpr = window.devicePixelRatio || 1;
     const w = this.el.clientWidth, h = this.el.clientHeight;
     if (!w || !h) return;
-    if (c.width !== w * dpr || c.height !== h * dpr) { c.width = w * dpr; c.height = h * dpr; }
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     const g = c.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
@@ -182,57 +224,75 @@ class Chart {
     if (stacked && this.opts.max === undefined) for (const v of sums.values()) vmax = Math.max(vmax, v);
     // Mindste skala, så tomgang ikke ligner fuld belastning.
     const floor = { rate: 10000, bytes: 1e6, pct: 1, temp: 10, w: 1 }[this.opts.fmt] || 1;
-    if (this.opts.max === undefined) vmax = niceMax(Math.max(vmax, floor));
-    const padL = 4, padR = 58, padT = 6, padB = 16;
+    if (this.opts.max === undefined) vmax = niceMax(Math.max(vmax, floor) * (this.compact ? 1.08 : 1));
+    const mini = this.opts.size === "mini";
+    const padL = this.compact ? 0 : 2, padR = this.compact ? 0 : 60, padT = this.compact ? 3 : 8, padB = this.compact ? 0 : 20;
     const W = w - padL - padR, H = h - padT - padB;
     const X = (ts) => padL + ((ts - x0) / (x1 - x0)) * W;
     const Y = (v) => padT + H - ((v - vmin) / (vmax - vmin || 1)) * H;
-    // gitter
-    g.strokeStyle = "rgba(255,255,255,.06)"; g.lineWidth = 1;
-    g.fillStyle = "#5b6478"; g.font = "11px system-ui"; g.textAlign = "left"; g.textBaseline = "middle";
-    for (let i = 0; i <= 3; i++) {
-      const v = vmin + ((vmax - vmin) * i) / 3, y = Math.round(Y(v)) + 0.5;
-      g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + W, y); g.stroke();
-      if (this.opts.size !== "small") g.fillText(this.fmt(v), padL + W + 6, y);
-    }
-    if (this.opts.size !== "small") {
-      g.textAlign = "center"; g.textBaseline = "top";
-      for (let i = 0; i <= 4; i++) {
-        const ts = x0 + (span * i) / 4;
-        g.fillText(axisTime(ts, span), Math.min(Math.max(X(ts), 20), padL + W - 20), h - padB + 3);
+    if (!mini) {
+      g.strokeStyle = "rgba(255,255,255,.07)"; g.lineWidth = 1; g.setLineDash([2, 4]);
+      g.fillStyle = "#5d6679"; g.font = "11px system-ui"; g.textAlign = "left"; g.textBaseline = "middle";
+      const steps = this.compact ? 1 : 3;
+      for (let i = 0; i <= steps; i++) {
+        const v = vmin + ((vmax - vmin) * i) / steps, y = Math.round(Y(v)) + 0.5;
+        g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + W, y); g.stroke();
+        if (!this.compact) g.fillText(this.fmt(v), padL + W + 8, y);
+      }
+      g.setLineDash([]);
+      if (!this.compact) {
+        g.textAlign = "center"; g.textBaseline = "top";
+        for (let i = 0; i <= 4; i++) {
+          const ts = x0 + (span * i) / 4;
+          g.fillText(axisTime(ts, span), Math.min(Math.max(X(ts), 22), padL + W - 22), h - padB + 6);
+        }
       }
     }
-    // serier
+    // Let udglatning i live-visningen, så sekund-støj ikke dominerer.
+    const smooth = S.range === "10m" && this.opts.smooth !== false && !stacked ? 3 : 1;
     const base = new Map();
+    const fillAll = series.length <= 3 || stacked;
     series.forEach((s) => {
-      const pts = (this.data[s.key] || []).filter((p) => p[0] >= x0 - 60000);
+      let pts = (this.data[s.key] || []).filter((p) => p[0] >= x0 - 60000);
       if (!pts.length) return;
+      if (smooth > 1) pts = pts.map((p, i) => { let a = 0, n = 0; for (let j = Math.max(0, i - smooth + 1); j <= i; j++) { a += pts[j][1]; n++; } return [p[0], a / n]; });
       const gapMs = Math.max(span / 120, { "10m": 5000, "1h": 180000, "24h": 180000, "7d": 2700000 }[S.range]);
-      g.beginPath();
-      let prev = null, first = true;
-      const yy = [];
+      const segs = [];
+      let cur = [], prev = null;
       for (const [ts, v] of pts) {
         const k = Math.round(ts / 1000);
         const b = stacked ? base.get(k) || 0 : 0;
         const val = v + b;
         if (stacked) base.set(k, val);
-        const x = X(ts), y = Y(val);
-        if (prev && ts - prev > gapMs) first = true;
-        if (first) { g.moveTo(x, y); first = false; } else g.lineTo(x, y);
-        yy.push([x, y]);
+        if (prev && ts - prev > gapMs && cur.length) { segs.push(cur); cur = []; }
+        cur.push([X(ts), Y(val), Y(b)]);
         prev = ts;
       }
-      g.strokeStyle = s.color; g.lineWidth = 1.6; g.lineJoin = "round"; g.stroke();
-      if (series.length <= 2 || stacked) {
-        g.lineTo(yy[yy.length - 1][0], Y(vmin)); g.lineTo(yy[0][0], Y(vmin)); g.closePath();
-        const grad = g.createLinearGradient(0, padT, 0, padT + H);
-        grad.addColorStop(0, s.color + (stacked ? "55" : "38")); grad.addColorStop(1, s.color + "05");
-        g.fillStyle = grad; g.fill();
+      if (cur.length) segs.push(cur);
+      for (const seg of segs) {
+        if (fillAll) {
+          g.beginPath();
+          seg.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+          for (let i = seg.length - 1; i >= 0; i--) g.lineTo(seg[i][0], stacked ? seg[i][2] : Y(vmin));
+          g.closePath();
+          const grad = g.createLinearGradient(0, padT, 0, padT + H);
+          grad.addColorStop(0, s.color + (stacked ? "60" : "48")); grad.addColorStop(1, s.color + (stacked ? "18" : "00"));
+          g.fillStyle = grad; g.fill();
+        }
+        g.beginPath();
+        seg.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+        g.strokeStyle = s.color; g.lineWidth = mini ? 1.4 : 1.7; g.lineJoin = "round"; g.lineCap = "round"; g.stroke();
+      }
+      // Prik for seneste værdi.
+      const last = segs[segs.length - 1]?.slice(-1)[0];
+      if (last && !mini && now - prev < 15000) {
+        g.beginPath(); g.arc(last[0], last[1], 2.8, 0, Math.PI * 2); g.fillStyle = s.color; g.fill();
+        g.lineWidth = 2; g.strokeStyle = "#111620"; g.stroke();
       }
     });
     if (this.hoverX !== null && this.hoverX !== undefined) {
-      g.strokeStyle = "rgba(255,255,255,.25)"; g.beginPath();
-      g.moveTo(this.hoverX + 0.5, padT); g.lineTo(this.hoverX + 0.5, padT + H); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 1; g.beginPath();
+      g.moveTo(Math.round(this.hoverX) + 0.5, padT); g.lineTo(Math.round(this.hoverX) + 0.5, padT + H); g.stroke();
     }
     this.geom = { X, x0, x1, padL, W };
     this.drawLegend(series);
@@ -297,26 +357,42 @@ async function loadHistory() {
   for (const c of S.charts) c.setHistory(h);
 }
 
+/** Lille sparkline i sidebjælken (egen ringbuffer, uafhængig af fanen). */
+function drawSpark(canvas, arr, color, max) {
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+  const g = canvas.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  if (arr.length < 2) return;
+  const m = max || niceMax(Math.max(...arr, 1e-9) * 1.1);
+  const n = 60, step = w / (n - 1), off = n - arr.length;
+  g.beginPath();
+  arr.forEach((v, i) => { const x = (i + off) * step, y = h - 1 - (Math.min(v, m) / m) * (h - 2); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.strokeStyle = color; g.lineWidth = 1.3; g.stroke();
+  g.lineTo(w, h); g.lineTo(off * step, h); g.closePath();
+  g.fillStyle = color + "26"; g.fill();
+}
+
 // --- Små byggeklodser -----------------------------------------------------------------
 
-const card = (title, body, cls = "", sub = "") => `<div class="card ${cls}"><h3>${esc(title)}${sub ? `<span class="sub">${sub}</span>` : ""}</h3>${body}</div>`;
-const kpi = (label, id, extra = "") => `<div class="card kpi"><div class="l">${esc(label)}</div><div class="v" id="${id}">–</div><div class="d" id="${id}-d">${extra}</div></div>`;
-const kv = (rows) => `<dl class="kv">${rows.filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
-const pill = (status, label) => `<span class="pill ${esc(status)}">${esc(label ?? t("st." + status))}</span>`;
-function bar(parts, total) {
-  return `<div class="bar">${parts.map((p) => `<span style="width:${Math.max(0, (100 * (p.v || 0)) / (total || 1))}%;background:${p.c}" title="${esc(p.l)}"></span>`).join("")}</div>
-  <div class="stack-legend">${parts.map((p) => `<span><i style="background:${p.c}"></i>${esc(p.l)} ${p.f ?? fmtIBytes(p.v)}</span>`).join("")}</div>`;
+const cardH = (title, icon, sub) => `<div class="card-h"><h3>${icon ? ic(icon) : ""}${esc(title)}</h3>${sub ? `<div class="sub">${sub}</div>` : ""}</div>`;
+const card = (title, body, cls = "", sub = "", icon = "") => `<div class="card ${cls}">${title ? cardH(title, icon, sub) : ""}${body}</div>`;
+const kv = (rows, cls = "") => `<dl class="kv ${cls}">${rows.filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl>`;
+const pill = (status, label, cls = "") => `<span class="pill ${esc(status)} ${cls}">${esc(label ?? t("st." + status))}</span>`;
+const stat = (label, value, sub = "", id = "") => `<div class="stat"><div class="l">${esc(label)}</div><div class="v"${id ? ` id="${id}"` : ""}>${value}</div>${sub !== null ? `<div class="s"${id ? ` id="${id}-s"` : ""}>${sub}</div>` : ""}</div>`;
+function bar(parts, total, cls = "") {
+  return `<div class="bar ${cls}">${parts.map((p) => `<span style="width:${Math.max(0, (100 * (p.v || 0)) / (total || 1))}%;background:${p.c}" title="${esc(p.l)}"></span>`).join("")}</div>
+  <div class="stack-legend">${parts.map((p) => `<span><i style="background:${p.c}"></i>${esc(p.l)}<b>${p.f ?? fmtIBytes(p.v)}</b></span>`).join("")}</div>`;
 }
+const barOne = (pct, color, cls = "thin") => `<div class="bar ${cls}"><span style="width:${Math.max(0, Math.min(100, pct || 0))}%;background:${color}"></span></div>`;
 function set(id, html) { const el = document.getElementById(id); if (el && el._h !== html) { el.innerHTML = html; el._h = html; } }
 function chartIn(id, series, opts) { return new Chart(document.getElementById(id), series, opts); }
-const levelIcon = { critical: "⛔", warning: "⚠️", info: "ℹ️" };
-function insightHtml(list) {
-  if (!list || !list.length) return `<div class="ins ok"><span class="ic">✅</span><div>${t("ins.none")}</div></div>`;
-  return list.map((i) => {
-    const tip = S.dict[i.key + ".tip"] ?? S.en[i.key + ".tip"];
-    return `<div class="ins ${i.level}"><span class="ic">${levelIcon[i.level] || "ℹ️"}</span><div>${esc(t(i.key, i.params))}${tip ? `<div class="tip">${esc(t(i.key + ".tip", i.params))}</div>` : ""}</div></div>`;
-  }).join("");
-}
+const levelRank = { critical: 0, warning: 1, info: 2 };
+const levelIcon = { critical: "stop", warning: "alert", info: "info", ok: "check" };
+const usageColor = (r) => (r >= 0.9 ? C.crit : r >= 0.75 ? C.warn : null);
 function physNets(s) {
   return Object.entries(s?.net || {}).filter(([n, v]) => v.kind === "physical" || v.kind === "vpn").filter(([n]) => !hiddenIface(n));
 }
@@ -325,101 +401,81 @@ function hiddenIface(n) {
   return pats.some((p) => (p.endsWith("*") ? n.startsWith(p.slice(0, -1)) : n === p));
 }
 function sumBy(obj, f) { return Object.values(obj || {}).reduce((a, v) => a + (f(v) || 0), 0); }
-function cpuTemp(s) {
-  const x = (s?.sensors || []).find((x) => x.chip === "k10temp" || x.chip === "coretemp" || x.chip === "cpu_thermal");
-  return x ? x.value : null;
+function cpuSensor(s) { return (s?.sensors || []).find((x) => x.chip === "k10temp" || x.chip === "coretemp" || x.chip === "cpu_thermal"); }
+function cpuTemp(s) { return cpuSensor(s)?.value ?? null; }
+function memPct(m) { return m && m.total ? (100 * (m.total - m.available)) / m.total : null; }
+function diskInfo(dev) { return (S.sys?.disks || []).find((x) => x.name === dev); }
+function diskLabel(dev) { const d = diskInfo(dev); return d ? `${dev} · ${d.model || ""}` : dev; }
+function diskRole(dev) {
+  for (const p of S.sys?.zfs?.pools || []) {
+    const v = (p.vdevs || []).find((x) => x.disk === dev);
+    if (v) return { kind: "pool", label: t("z.class." + v.class), pool: p.name };
+  }
+  if (dev === S.sys?.system_disk) return { kind: "system", label: t("sy.system_disk") };
+  return { kind: "free", label: t("bay.free") };
 }
-function diskLabel(dev) {
-  const d = (S.sys?.disks || []).find((x) => x.name === dev);
-  return d ? `${dev} · ${d.model || ""}` : dev;
-}
-
-// --- Faner ----------------------------------------------------------------------------
-
-const TABS = {};
-
-TABS.overview = {
-  render() {
-    return `
-    <div class="grid k">
-      ${kpi(t("k.cpu"), "k-cpu")}${kpi(t("k.mem"), "k-mem")}${kpi(t("k.arc"), "k-arc")}${kpi(t("k.l2"), "k-l2")}
-      ${kpi(t("k.net"), "k-net")}${kpi(t("k.disk"), "k-disk")}${kpi(t("k.temp"), "k-temp")}${kpi(t("k.power"), "k-power")}
-    </div>
-    <div class="grid wide" style="margin-top:14px">
-      ${card(t("c.insights"), `<div class="insights" id="o-ins"></div>`, "span2")}
-      ${card(t("c.cpu"), `<div id="o-cpu"></div>`)}
-      ${card(t("c.memory"), `<div id="o-mem"></div>`)}
-      ${card(t("c.network"), `<div id="o-net"></div>`)}
-      ${card(t("c.diskio"), `<div id="o-disk"></div>`)}
-      ${card(t("c.cache_hit"), `<div id="o-arc"></div>`)}
-      ${card(t("c.top_apps"), `<div id="o-apps"></div>`)}
-      ${card(t("c.temps"), `<div class="chips" id="o-temps"></div>`, "span2")}
-    </div>`;
-  },
-  mount() {
-    chartIn("o-cpu", [{ key: "cpu.busy", label: t("l.busy") }, { key: "cpu.iowait", label: t("l.iowait") }], { fmt: "pct", max: 100 });
-    chartIn("o-mem", [{ key: "mem.used", label: t("l.apps_os") }, { key: "mem.arc", label: "ZFS ARC" }, { key: "mem.cached", label: t("l.cache") }], { fmt: "bytes", stacked: true });
-    const netDeps = (k) => physNets(S.sample).map(([n]) => `net.${n}.${k}`);
-    const diskDeps = (k) => Object.keys(S.sample?.disks || {}).map((n) => `disk.${n}.${k}`);
-    chartIn("o-net", () => [
-      { key: "x.net.rx", label: t("l.rx"), value: (f) => sumNet(f, "rx"), deps: netDeps("rx") },
-      { key: "x.net.tx", label: t("l.tx"), value: (f) => sumNet(f, "tx"), deps: netDeps("tx") }], { fmt: "rate" });
-    chartIn("o-disk", () => [
-      { key: "x.disk.read", label: t("l.read"), value: (f) => sumDisk(f, "read"), deps: diskDeps("read") },
-      { key: "x.disk.write", label: t("l.write"), value: (f) => sumDisk(f, "write"), deps: diskDeps("write") }], { fmt: "rate" });
-    chartIn("o-arc", [{ key: "arc.hit_pct", label: "ARC" }, { key: "l2.hit_pct", label: "L2ARC" }, { key: "prefetch.hit_pct", label: t("l.prefetch") }], { fmt: "pct", max: 100 });
-  },
-  update(s) {
-    const c = s.cpu || {};
-    set("k-cpu", `${fmtNum(c.busy, 0)}<small>%</small>`);
-    set("k-cpu-d", `${t("l.load")} ${s.load?.map((x) => fmtNum(x, 2)).join(" · ")}`);
-    const m = s.mem || {};
-    set("k-mem", `${fmtNum((100 * (m.total - m.available)) / m.total, 0)}<small>%</small>`);
-    set("k-mem-d", `${fmtIBytes(m.used)} + ARC ${fmtIBytes(m.arc)} / ${fmtIBytes(m.total)}`);
-    set("k-arc", s.arc ? `${fmtNum(s.arc.hit_total_pct, 1)}<small>%</small>` : "–");
-    set("k-arc-d", s.arc ? `${t("l.now")} ${fmtPct(s.arc.hit_pct)} · ${fmtIBytes(s.arc.size)}` : t("na"));
-    set("k-l2", s.l2 ? `${fmtNum(s.l2.hit_total_pct, 1)}<small>%</small>` : "–");
-    set("k-l2-d", s.l2 ? `${t("l.now")} ${fmtPct(s.l2.hit_pct)} · ${fmtIBytes(s.l2.size)}` : t("na.l2"));
-    const nets = physNets(s);
-    set("k-net", `${fmtRate(nets.reduce((a, [, v]) => a + (v.rx || 0), 0))}`);
-    set("k-net-d", `↑ ${fmtRate(nets.reduce((a, [, v]) => a + (v.tx || 0), 0))}`);
-    set("k-disk", `${fmtRate(sumBy(s.disks, (d) => d.read))}`);
-    set("k-disk-d", `${t("l.write")} ${fmtRate(sumBy(s.disks, (d) => d.write))}`);
-    set("k-temp", fmtTemp(cpuTemp(s)));
-    set("k-temp-d", `${t("l.uptime")} ${fmtDur(s.uptime)}`);
-    const pw = Object.values(s.power || {})[0];
-    set("k-power", pw !== undefined ? fmtW(pw) : "–");
-    set("k-power-d", pw !== undefined ? t("l.soc_power") : t("na"));
-    set("o-ins", insightHtml(S.insights));
-    set("o-temps", tempChips(s, true));
-    const apps = (s.apps || []).slice(0, 7);
-    set("o-apps", `<table class="t"><tr><th>${t("l.app")}</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.diskio")}</th></tr>${apps.map((a) =>
-      `<tr><td>${esc(appName(a.app))}</td><td class="num">${fmtPct(a.cpu)}</td><td class="num">${fmtIBytes(a.mem)}</td><td class="num">${fmtRate((a.read || 0) + (a.write || 0))}</td></tr>`).join("")}</table>`);
-  },
-};
-function sumNet(f, k) {
-  let v = 0, any = false;
-  for (const [n, x] of physNets(S.sample)) { const val = f[`net.${n}.${k}`]; if (val !== undefined) { v += val; any = true; } }
-  return any ? v : null;
-}
-function sumDisk(f, k) {
-  let v = 0, any = false;
-  for (const key in f) if (key.startsWith("disk.") && key.endsWith("." + k)) { v += f[key]; any = true; }
-  return any ? v : null;
-}
+function gpuPowerLabel(i) { return S.sample?.gpu?.[i]?.integrated ? t("p.apu_power") : "GPU"; }
+function appMeta(id) { return S.sys?.apps_meta?.[id]; }
 function appName(id) {
-  return String(id || "").replace(/^bosund-/, "").replace(/-/g, " ");
+  return appMeta(id)?.name || String(id || "").replace(/^bosund-/, "").replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
-function tempChips(s, compact) {
-  const items = (s.sensors || []).filter((x) => x.kind === "temp");
-  const disks = Object.values(S.disks?.disks || {}).filter((d) => !d.nvme && d.temp !== undefined && d.temp !== null);
-  const html = items.map((x) => {
-    const lbl = sensorLabel(x);
-    const cls = x.crit && x.value >= x.crit ? "crit-t" : x.max && x.value >= x.max ? "warn-t" : "";
-    return `<div class="temp-chip"><div class="v ${cls}">${fmtTemp(x.value)}</div><div class="l">${esc(lbl)}</div></div>`;
-  });
-  for (const d of disks) html.push(`<div class="temp-chip"><div class="v">${fmtTemp(d.temp)}</div><div class="l">${esc(d.dev)} (SMART${d.standby ? ", " + t("st.standby") : ""})</div></div>`);
-  return html.join("") || `<div class="empty">${t("na")}</div>`;
+function appIcon(id, sm = false) {
+  const m = appMeta(id);
+  const cls = `app-ic${sm ? " sm" : ""}`;
+  if (m?.icon) return `<img class="${cls}" src="${esc(m.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">`;
+  return `<span class="${cls} ph">${esc(appName(id).slice(0, 1))}</span>`;
+}
+const appCell = (id, extra = "", sm = false) => `<span class="app-cell">${appIcon(id, sm)}<span>${esc(appName(id))}</span>${extra}</span>`;
+const inlineBar = (r, color) => `<span class="inline-bar"><i style="width:${Math.max(2, Math.min(100, r * 100))}%;background:${color}"></i></span>`;
+function worstDisk() {
+  return Object.values(S.disks?.disks || {}).reduce((w, d) => (d.status === "critical" ? "critical" : d.status === "warning" && w !== "critical" ? "warning" : w), "ok");
+}
+const INS_TAB = { io_pressure: "disks", iowait: "disks", disk_busy: "disks", top_io_app: "apps", disk_health: "health", unused_disk: "health", test_running: "health",
+  swapping: "memory", mem_pressure: "memory", oom: "memory", arc_low: "zfs", l2_low: "zfs", scrub_never: "zfs", scrub_old: "zfs", scrub_running: "zfs",
+  pool_full: "zfs", pool_errors: "zfs", pool_state: "zfs", app_cpu: "apps", app_restarts: "apps", app_unhealthy: "apps", cpu_hot: "sensors",
+  failed_unit: "system", link_slow: "network", tcp_retrans: "network" };
+function insightHtml(list, limit) {
+  if (!list || !list.length) return `<div class="ins ok"><span class="ic">${ic("check")}</span><div class="msg">${t("ins.none")}</div></div>`;
+  const sorted = list.slice().sort((a, b) => (levelRank[a.level] ?? 3) - (levelRank[b.level] ?? 3));
+  return sorted.slice(0, limit || sorted.length).map((i) => {
+    const tip = S.dict[i.key + ".tip"] ?? S.en[i.key + ".tip"];
+    const go = INS_TAB[i.key.replace(/^ins\./, "")];
+    return `<div class="ins ${i.level}"><span class="ic">${ic(levelIcon[i.level] || "info")}</span><div><div class="msg">${esc(t(i.key, i.params))}</div>${tip ? `<div class="tip">${esc(t(i.key + ".tip", i.params))}</div>` : ""}</div>${go ? `<a class="go" href="#${go}">${esc(t("tab." + go))} →</a>` : "<span></span>"}</div>`;
+  }).join("");
+}
+
+/** Temperaturer samlet pr. komponent, med fornuftige grænser. */
+function tempGroups(s) {
+  const groups = { cpu: [], gpu: [], ram: [], nvme: [], hdd: [], net: [], other: [] };
+  for (const x of s.sensors || []) {
+    if (x.kind !== "temp") continue;
+    const ok = (v) => v !== undefined && v !== null && v > 20 && v < 150 ? v : null;
+    const item = { name: sensorLabel(x), short: x.chip === "nvme" ? `${x.disk || x.dev} · ${x.label || ""}` : x.chip === "spd5118" ? `DIMM ${x.dev}` : x.chip.startsWith("r8169") ? x.chip.replace(/^r8169_/, "NIC ") : x.label || sensorLabel(x),
+      value: x.value, max: ok(x.max), crit: ok(x.crit) };
+    if (x.chip === "k10temp" || x.chip === "coretemp" || x.chip === "cpu_thermal") { item.crit ??= 100; groups.cpu.push(item); }
+    else if (x.chip === "acpitz") groups.cpu.push(item);
+    else if (x.chip === "amdgpu" || x.chip === "i915") { item.crit ??= 100; groups.gpu.push(item); }
+    else if (x.chip === "spd5118" || x.chip === "jc42") { item.crit ??= 85; groups.ram.push(item); }
+    else if (x.chip === "nvme") { item.crit ??= 80; groups.nvme.push(item); }
+    else if (x.chip.startsWith("r8169") || x.chip.includes("eth")) { item.crit ??= 110; groups.net.push(item); }
+    else groups.other.push(item);
+  }
+  for (const d of Object.values(S.disks?.disks || {})) {
+    if (d.nvme || d.temp === undefined || d.temp === null) continue;
+    const fam = (d.info?.family || d.family || d.model || "").replace(/^Seagate |^Western Digital |^WDC /, "");
+    groups.hdd.push({ name: `${d.dev} · ${fam}`, short: `${d.dev} · ${fam}`, value: d.temp, max: 50, crit: 60, standby: d.standby });
+  }
+  return groups;
+}
+function tempMeter(x, useShort) {
+  const nm = useShort && x.short ? x.short : x.name;
+  const lim = x.crit || x.max || 100;
+  const r = x.value / lim;
+  const col = x.crit && x.value >= x.crit ? C.crit : (x.max && x.value >= x.max) || r >= 0.85 ? C.warn : r >= 0.7 ? "#eab308" : C.ok;
+  const mk = x.max && x.crit && x.max < x.crit ? `<span class="mk" style="left:${(100 * x.max) / lim}%" title="max ${fmtTemp(x.max)}"></span>` : "";
+  return `<div class="meter thermo"><span class="n" title="${esc(x.name)}">${esc(nm)}</span>
+    <div class="bar thin"><span style="width:${Math.min(100, r * 100)}%;background:${col}"></span>${mk}</div>
+    <span class="x" style="color:${col === C.ok ? "var(--text)" : col}">${fmtTemp(x.value)}</span></div>`;
 }
 function sensorLabel(x) {
   const chipNames = { k10temp: "CPU", coretemp: "CPU", amdgpu: "iGPU", nvme: "NVMe", spd5118: "RAM", acpitz: "ACPI" };
@@ -429,71 +485,227 @@ function sensorLabel(x) {
   else if (x.chip.startsWith("r8169")) base += " " + x.chip.replace(/^r8169_/, "");
   return x.label ? `${base} · ${x.label}` : base;
 }
+function sensorKey(x) {
+  const lbl = x.label || x.id.split(".").pop();
+  return `${x.chip}-${x.disk || x.dev || ""}-${x.kind}-${lbl}`.replace(/[^A-Za-z0-9_.:+-]/g, "_");
+}
+function sumNet(f, k) {
+  let v = 0, any = false;
+  for (const [n] of physNets(S.sample)) { const val = f[`net.${n}.${k}`]; if (val !== undefined) { v += val; any = true; } }
+  return any ? v : null;
+}
+function sumDisk(f, k) {
+  let v = 0, any = false;
+  for (const key in f) if (key.startsWith("disk.") && key.endsWith("." + k)) { v += f[key]; any = true; }
+  return any ? v : null;
+}
+const netDeps = (k) => physNets(S.sample).map(([n]) => `net.${n}.${k}`);
+const diskDeps = (k) => Object.keys(S.sample?.disks || {}).map((n) => `disk.${n}.${k}`);
+const netSeries = () => [
+  { key: "x.net.rx", label: t("l.rx"), color: C.rx, value: (f) => sumNet(f, "rx"), deps: netDeps("rx") },
+  { key: "x.net.tx", label: t("l.tx"), color: C.tx, value: (f) => sumNet(f, "tx"), deps: netDeps("tx") }];
+const diskSeries = () => [
+  { key: "x.disk.read", label: t("l.read"), color: C.read, value: (f) => sumDisk(f, "read"), deps: diskDeps("read") },
+  { key: "x.disk.write", label: t("l.write"), color: C.write, value: (f) => sumDisk(f, "write"), deps: diskDeps("write") }];
+const memSeries = () => [{ key: "x.mem.pct", label: t("k.mem"), color: C.mem, deps: ["mem.available"],
+  value: (f) => (f["mem.available"] !== undefined && S.sample?.mem?.total ? 100 * (1 - f["mem.available"] / S.sample.mem.total) : null) }];
+
+// --- Faner ----------------------------------------------------------------------------
+
+const TABS = {};
+
+function tile(id, label, color, go) {
+  return `<div class="card tile" ${go ? `data-go="${go}"` : ""}><div class="l"><i style="background:${color}"></i>${esc(label)}</div>
+    <div class="v" id="${id}">–</div><div class="d" id="${id}-d"></div><div id="${id}-c"></div></div>`;
+}
+
+TABS.overview = {
+  showAll: false,
+  render() {
+    return `
+    <div class="card hero" id="o-hero">
+      <div class="status-ring" id="o-ring"></div>
+      <div class="hero-text"><div class="t1" id="o-t1"></div><div class="t2" id="o-t2"></div>
+        <div class="hero-meta" id="o-meta"></div><div class="pool-line" id="o-pool"></div></div>
+      <div class="bay" id="o-bay"></div>
+    </div>
+    <div class="grid tiles" style="margin-top:16px">
+      ${tile("k-cpu", t("k.cpu"), C.cpu, "performance")}${tile("k-mem", t("k.mem"), C.mem, "memory")}${tile("k-arc", t("k.arc"), C.arc, "zfs")}
+      ${tile("k-disk", t("c.diskio"), C.read, "disks")}${tile("k-net", t("c.network"), C.rx, "network")}${tile("k-temp", t("k.temp"), C.temp, "sensors")}${tile("k-power", t("k.power"), C.power, "performance")}
+    </div>
+    <div class="grid two">
+      ${card(t("c.insights"), `<div class="insights" id="o-ins"></div>`, "", `<span id="o-ins-n"></span>`, "alert")}
+      ${card(t("c.top_apps"), `<div id="o-apps"></div>`, "", `<a href="#apps">${esc(t("tab.apps"))} →</a>`, "apps")}
+    </div>
+    <div class="grid two">
+      ${card(t("c.cpu"), `<div id="o-cpu"></div>`, "", "", "cpu")}
+      ${card(t("c.memory"), `<div id="o-mem"></div>`, "", "", "memory")}
+      ${card(t("c.network"), `<div id="o-net"></div>`, "", "", "network")}
+      ${card(t("c.diskio"), `<div id="o-disk"></div>`, "", "", "disks")}
+      ${card(t("c.cache_hit"), `<div id="o-arc"></div>`, "", "", "zfs")}
+      ${card(t("c.temps"), `<div id="o-temps"></div>`, "", `<a href="#sensors">${esc(t("tab.sensors"))} →</a>`, "sensors")}
+    </div>`;
+  },
+  mount() {
+    $("#view").onclick = (e) => {
+      const tl = e.target.closest("[data-go]");
+      if (tl) location.hash = tl.dataset.go;
+      if (e.target.closest("#o-more")) { this.showAll = !this.showAll; this.update(S.sample); }
+    };
+    chartIn("k-cpu-c", [{ key: "cpu.busy", label: "CPU", color: C.cpu }], { fmt: "pct", max: 100, size: "mini" });
+    chartIn("k-mem-c", memSeries, { fmt: "pct", max: 100, size: "mini" });
+    chartIn("k-arc-c", [{ key: "arc.hit_pct", label: "ARC", color: C.arc }], { fmt: "pct", max: 100, size: "mini" });
+    chartIn("k-disk-c", diskSeries, { fmt: "rate", size: "mini" });
+    chartIn("k-net-c", netSeries, { fmt: "rate", size: "mini" });
+    const cs = cpuSensor(S.sample);
+    chartIn("k-temp-c", cs ? [{ key: "sensor." + sensorKey(cs), label: "CPU", color: C.temp }] : [], { fmt: "temp", size: "mini" });
+    chartIn("k-power-c", () => Object.keys(S.flat).filter((k) => k.startsWith("power.")).slice(0, 1).map((k) => ({ key: k, label: "SoC", color: C.power })), { fmt: "w", size: "mini" });
+    chartIn("o-cpu", [{ key: "cpu.busy", label: t("l.busy"), color: C.cpu }, { key: "cpu.iowait", label: t("l.iowait"), color: C.write }], { fmt: "pct", max: 100 });
+    chartIn("o-mem", [{ key: "mem.used", label: t("l.apps_os"), color: C.mem }, { key: "mem.arc", label: "ZFS ARC", color: C.arc }, { key: "mem.cached", label: t("l.cache"), color: C.slate }], { fmt: "bytes", stacked: true });
+    chartIn("o-net", netSeries, { fmt: "rate" });
+    chartIn("o-disk", diskSeries, { fmt: "rate" });
+    chartIn("o-arc", [{ key: "arc.hit_pct", label: "ARC", color: C.arc }, { key: "l2.hit_pct", label: "L2ARC", color: C.l2 }, { key: "prefetch.hit_pct", label: t("l.prefetch"), color: C.violet }], { fmt: "pct", max: 100 });
+  },
+  update(s) {
+    const ins = S.insights || [];
+    const worst = ins.some((i) => i.level === "critical") ? "critical" : ins.some((i) => i.level === "warning") ? "warning" : "ok";
+    const nIssues = ins.filter((i) => i.level !== "info").length;
+    const col = { ok: C.ok, warning: C.warn, critical: C.crit }[worst];
+    const circ = 2 * Math.PI * 40;
+    const frac = worst === "ok" ? 1 : Math.max(0.12, 1 - nIssues / Math.max(ins.length, 1));
+    set("o-ring", `<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="7"/>
+      <circle cx="46" cy="46" r="40" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circ * frac} ${circ}"/></svg>
+      <div class="c" style="color:${col}">${worst === "ok" ? `<div>${ic("check")}<span>${t("o.ok")}</span></div>` : `<div><b>${nIssues}</b><span>${t("o.issues")}</span></div>`}</div>`);
+    set("o-t1", worst === "ok" ? t("o.all_ok") : t("o.attention", { n: nIssues }));
+    const os = S.sys?.os || {};
+    set("o-t2", [os.hostname, os.umbrel ? "umbrelOS " + os.umbrel : "", `${t("l.uptime")} ${fmtDur(s.uptime)}`].filter(Boolean).map(esc).join(" · "));
+    const m = s.mem || {};
+    set("o-meta", [[ "CPU", esc((S.meta.cpu_model || "").replace(/ w\/.*$/, "")) ], ["RAM", fmtIBytes(m.total)],
+      [t("o.drives"), String((S.sys?.disks || []).length)], ["Apps", String((s.apps || []).length)]].map(([k, v]) => `<span>${esc(k)} <b>${v}</b></span>`).join(""));
+    const p = (S.sys?.zfs?.pools || [])[0];
+    set("o-pool", p ? `<div class="row"><span>${ic("zfs")} ${esc(p.name)}</span><span><b>${fmtIBytes(p.alloc)}</b> / ${fmtIBytes(p.size)} · ${fmtNum(p.cap, 0)} %</span></div>${barOne(p.cap, usageColor(p.cap / 100) || C.cpu, "")}` : "");
+    set("o-bay", bayHtml());
+    const c = s.cpu || {};
+    set("k-cpu", `${fmtNum(c.busy, 0)}<small>%</small>`);
+    set("k-cpu-d", `${t("l.load")} ${s.load?.map((x) => fmtNum(x, 1)).join(" · ")}`);
+    set("k-mem", `${fmtNum(memPct(m), 0)}<small>%</small>`);
+    set("k-mem-d", `${fmtIBytes(m.total - m.available)} / ${fmtIBytes(m.total)} · ARC ${fmtIBytes(m.arc)}`);
+    set("k-arc", s.arc ? `${fmtNum(s.arc.hit_total_pct, 1)}<small>%</small>` : "–");
+    set("k-arc-d", s.arc ? `L2ARC ${fmtPct(s.l2?.hit_total_pct)} · ${fmtIBytes(s.arc.size)}` : t("na"));
+    const nets = physNets(s);
+    set("k-disk", fmtRate(sumBy(s.disks, (d) => d.read) + sumBy(s.disks, (d) => d.write)));
+    set("k-disk-d", `↓ ${fmtRate(sumBy(s.disks, (d) => d.read))} · ↑ ${fmtRate(sumBy(s.disks, (d) => d.write))}`);
+    set("k-net", fmtRate(nets.reduce((a, [, v]) => a + (v.rx || 0) + (v.tx || 0), 0)));
+    set("k-net-d", `↓ ${fmtRate(nets.reduce((a, [, v]) => a + (v.rx || 0), 0))} · ↑ ${fmtRate(nets.reduce((a, [, v]) => a + (v.tx || 0), 0))}`);
+    const ct = cpuTemp(s);
+    set("k-temp", ct !== null ? `${fmtNum(ct, 0)}<small>°C</small>` : "–");
+    const hot = Object.values(tempGroups(s)).flat().sort((a, b) => b.value / (b.crit || 100) - a.value / (a.crit || 100))[0];
+    set("k-temp-d", hot ? `${t("o.hottest")}: ${esc(hot.name)}` : "");
+    const pw = Object.values(s.power || {})[0];
+    const gp = (s.gpu || [])[0]?.power;
+    set("k-power", pw !== undefined ? `${fmtNum(pw, 0)}<small>W</small>` : "–");
+    set("k-power-d", pw !== undefined ? `${t("l.soc")}${gp && !(s.gpu || [])[0]?.integrated ? ` · GPU ${fmtW(gp)}` : ""}` : t("na"));
+    set("o-ins-n", ins.length ? `${ins.length}` : "");
+    set("o-ins", insightHtml(ins, this.showAll ? 0 : 5) + (ins.length > 5 ? `<button class="more-link" id="o-more">${this.showAll ? t("o.show_less") : t("o.show_all", { n: ins.length })}</button>` : ""));
+    const apps = (s.apps || []).slice(0, 7);
+    const maxCpu = Math.max(1, ...apps.map((a) => a.cpu || 0)), maxMem = Math.max(1, ...apps.map((a) => a.mem || 0));
+    set("o-apps", `<table class="t"><thead><tr><th>${t("l.app")}</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.diskio")}</th></tr></thead><tbody>${apps.map((a) =>
+      `<tr><td>${appCell(a.app)}</td><td class="num">${fmtPct(a.cpu, 0)}${inlineBar(a.cpu / maxCpu, C.cpu)}</td><td class="num">${fmtIBytes(a.mem)}${inlineBar(a.mem / maxMem, C.mem)}</td><td class="num">${fmtRate((a.read || 0) + (a.write || 0))}</td></tr>`).join("")}</tbody></table>`);
+    const g = tempGroups(s);
+    const key = [...g.cpu.filter((x) => !x.name.startsWith("ACPI")), ...g.gpu.slice(-1), ...(g.ram.length ? [g.ram.reduce((a, b) => (b.value > a.value ? b : a))] : []),
+      ...g.nvme.filter((x) => /Composite/.test(x.name)), ...g.hdd];
+    set("o-temps", key.map((x) => tempMeter(x)).join("") || `<div class="empty">${t("na")}</div>`);
+  },
+};
+
+function bayHtml() {
+  const list = (S.sys?.disks || []).slice().sort((a, b) => (b.rotational - a.rotational) || a.name.localeCompare(b.name));
+  return list.map((d) => {
+    const h = S.disks?.disks?.[d.name] || {};
+    const st = h.standby && !h.counters ? "standby" : h.status || "unknown";
+    const role = diskRole(d.name);
+    const busy = S.sample?.disks?.[d.name]?.util || 0;
+    return `<a class="slot ${st} ${busy < 1 ? "idle" : ""}" href="#health" title="${esc(d.model || "")} · ${esc(t("st." + st))}">
+      <span class="led"></span><div class="nm">${esc(d.name)}</div><div class="grill"></div>
+      <div class="tp">${d.rotational ? "HDD" : "SSD"} · ${h.temp !== undefined && h.temp !== null ? fmtTemp(h.temp) : fmtBytes(d.size, 0)}</div>
+      <div class="use">${esc(role.label)}</div></a>`;
+  }).join("");
+}
 
 TABS.performance = {
   render() {
     return `
-    <div class="grid wide">
-      ${card(t("c.cpu_breakdown"), `<div id="p-cpu" class="tall"></div>`, "span2", `<span id="p-model"></span>`)}
-      ${card(t("c.cores"), `<div class="cores" id="p-cores"></div>`, "span2")}
-      ${card(t("c.sched"), `<div id="p-sched"></div><div id="p-sched-kv" style="margin-top:10px"></div>`)}
-      ${card(t("c.load"), `<div id="p-load"></div>`)}
-      ${card(t("c.gpu"), `<div id="p-gpu"></div><div id="p-gpu-kv" style="margin-top:10px"></div>`)}
-      ${card(t("c.power"), `<div id="p-power"></div><div id="p-energy" style="margin-top:10px"></div>`)}
+    ${card(t("c.cpu_breakdown"), `<div id="p-cpu" class="tall"></div>`, "", `<span id="p-model"></span>`, "cpu")}
+    ${card(t("c.cores"), `<div class="cores" id="p-cores"></div>`, "", `<span id="p-cores-s"></span>`, "cpu")}
+    <div class="grid two">
+      ${card(t("c.load"), `<div id="p-load"></div><div class="stat-row" id="p-load-s" style="margin-top:12px"></div>`, "", "", "performance")}
+      ${card(t("c.sched"), `<div id="p-sched"></div><div class="stat-row" id="p-sched-s" style="margin-top:12px"></div>`, "", "", "processes")}
+      ${card(t("c.gpu"), `<div id="p-gpu"></div><div class="stat-row" id="p-gpu-s" style="margin-top:12px"></div>`, "", "", "gpu")}
+      ${card(t("c.power"), `<div id="p-power"></div><div id="p-energy" style="margin-top:12px"></div>`, "", "", "bolt")}
     </div>`;
   },
   mount() {
-    chartIn("p-cpu", [{ key: "cpu.user", label: "user" }, { key: "cpu.system", label: "system" }, { key: "cpu.iowait", label: "iowait" }, { key: "cpu.irq", label: "irq" }, { key: "cpu.steal", label: "steal" }], { fmt: "pct", stacked: true, max: 100, size: "tall" });
-    chartIn("p-sched", [{ key: "sched.ctxt", label: t("l.ctxt") }, { key: "sched.intr", label: t("l.intr") }], { fmt: "count" });
-    chartIn("p-load", [{ key: "load.1", label: t("l.load1") }, { key: "cpu.freq", label: t("l.freq"), }], { fmt: "num" });
-    chartIn("p-gpu", [{ key: "gpu.0.busy", label: t("l.busy") }], { fmt: "pct", max: 100 });
-    chartIn("p-power", () => Object.keys(S.flat).filter((k) => k.startsWith("power.") || /^gpu\.\d+\.power$/.test(k)).map((k) => ({ key: k, label: k.startsWith("gpu") ? "iGPU" : t("l.soc") + " (" + k.slice(6) + ")" })), { fmt: "w" });
+    chartIn("p-cpu", [{ key: "cpu.user", label: "user", color: C.cpu }, { key: "cpu.system", label: "system", color: C.violet }, { key: "cpu.iowait", label: "iowait", color: C.write },
+      { key: "cpu.irq", label: "irq", color: C.tx }, { key: "cpu.steal", label: "steal", color: C.crit }], { fmt: "pct", stacked: true, max: 100, size: "tall" });
+    chartIn("p-sched", [{ key: "sched.ctxt", label: t("l.ctxt"), color: C.cpu }, { key: "sched.intr", label: t("l.intr"), color: C.read }], { fmt: "count" });
+    chartIn("p-load", [{ key: "load.1", label: t("l.load1"), color: C.cpu }], { fmt: "num" });
+    chartIn("p-gpu", [{ key: "gpu.0.busy", label: t("l.busy"), color: C.violet }], { fmt: "pct", max: 100 });
+    chartIn("p-power", () => Object.keys(S.flat).filter((k) => k.startsWith("power.") || /^gpu\.\d+\.power$/.test(k)).map((k) => ({ key: k, label: k.startsWith("gpu") ? gpuPowerLabel(+k.split(".")[1]) : t("l.soc"), color: k.startsWith("gpu") ? C.violet : C.power })), { fmt: "w" });
     this.energy();
     S.timers.push(setInterval(() => this.energy(), 60000));
   },
   async energy() {
     try {
       const e = await api("/api/energy");
-      const rows = Object.entries(e.energy).map(([k, v]) => [k.startsWith("gpu") ? "iGPU" : t("l.soc") + " " + k.slice(6),
-        `${fmtNum(v.kwh_day, 2)} kWh/${t("u.d")} · ≈ ${fmtNum(v.cost, 2)} ${esc(e.currency)}/${t("u.d")} · ${fmtNum(v.kwh_day * 365, 0)} kWh/${t("u.y")}`]);
-      set("p-energy", rows.length ? kv(rows) + `<div class="faint" style="margin-top:6px;font-size:12px">${t("p.energy_note", { price: e.price_kwh, cur: e.currency })}</div>` : `<div class="empty">${t("p.energy_wait")}</div>`);
+      const rows = Object.entries(e.energy);
+      set("p-energy", rows.length ? `<div class="stat-row">${rows.map(([k, v]) => stat(k.startsWith("gpu") ? "GPU" : t("l.soc"),
+        `${fmtNum(v.kwh_day, 2)} <small>kWh/${t("u.d")}</small>`, `≈ ${fmtNum(v.cost, 2)} ${esc(e.currency)}/${t("u.d")} · ${fmtNum(v.kwh_day * 365, 0)} kWh/${t("u.y")}`)).join("")}</div>
+        <div class="help">${t("p.energy_note", { price: e.price_kwh, cur: e.currency })}</div>` : `<div class="empty">${t("p.energy_wait")}</div>`);
     } catch { /* ignoreres */ }
   },
   update(s) {
     set("p-model", `${esc(S.meta.cpu_model || "")} · ${S.meta.ncpu} ${t("l.threads")}`);
     const freqs = Object.values(s.freq || {});
+    const avgF = freqs.length ? freqs.reduce((a, b) => a + b, 0) / freqs.length : null;
+    set("p-cores-s", avgF ? `${t("l.avg_freq")} ${fmtNum(avgF, 0)} MHz` : "");
     set("p-cores", (s.cores || []).map((c, i) => {
       const f = s.freq?.["cpu" + i];
-      return `<div class="core"><div class="h"><span>#${i}</span><b>${fmtNum(c.busy, 0)} %</b></div>
-        <div class="progress" style="margin:4px 0"><span style="width:${c.busy}%;background:${c.busy > 85 ? "var(--crit)" : c.busy > 50 ? "var(--warn)" : "var(--accent)"}"></span></div>
-        <div class="faint">${f ? fmtNum(f, 0) + " MHz" : ""}${c.iowait > 1 ? ` · io ${fmtNum(c.iowait, 0)}%` : ""}</div></div>`;
+      const col = c.busy > 90 ? C.crit : c.busy > 70 ? C.warn : C.cpu;
+      return `<div class="core"><div class="fill" style="height:${c.busy}%;background:${col}"></div><div class="h"><span>#${i}</span>${c.iowait > 1 ? `<span title="iowait">io ${fmtNum(c.iowait, 0)}</span>` : ""}</div>
+        <div class="p">${fmtNum(c.busy, 0)}<small style="font-size:11px;color:var(--muted)">%</small></div><div class="f">${f ? fmtNum(f / 1000, 2) + " GHz" : ""}</div></div>`;
     }).join(""));
     const sc = s.sched || {};
-    set("p-sched-kv", kv([[t("l.tasks"), fmtNum(s.tasks, 0)], [t("l.running"), sc.running], [t("l.blocked"), sc.blocked],
-      [t("l.forks"), fmtNum(sc.forks, 1) + "/s"], [t("l.avg_freq"), freqs.length ? fmtNum(freqs.reduce((a, b) => a + b, 0) / freqs.length, 0) + " MHz" : "–"]]));
+    set("p-sched-s", [stat(t("l.tasks"), fmtNum(s.tasks, 0)), stat(t("l.running"), fmtNum(sc.running, 0)), stat(t("l.blocked"), fmtNum(sc.blocked, 0), "", ""), stat(t("l.forks"), fmtNum(sc.forks, 1) + "/s")].join(""));
+    const ld = s.load || [];
+    set("p-load-s", [stat("1 min", fmtNum(ld[0], 2), `${fmtNum((100 * ld[0]) / (S.meta.ncpu || 1), 0)} % ${t("p.of_threads")}`), stat("5 min", fmtNum(ld[1], 2)), stat("15 min", fmtNum(ld[2], 2)),
+      stat(t("l.freq"), avgF ? fmtNum(avgF / 1000, 2) + " <small>GHz</small>" : "–")].join(""));
     const g = (s.gpu || [])[0];
-    set("p-gpu-kv", g ? kv([[t("l.busy"), fmtPct(g.busy, 0)], ["VRAM", `${fmtIBytes(g.vram_used)} / ${fmtIBytes(g.vram_total)}`],
-      ["GTT", fmtIBytes(g.gtt_used)], [t("l.power"), fmtW(g.power)], [t("l.temp"), fmtTemp(g.temp)], [t("l.freq"), g.freq_mhz ? fmtNum(g.freq_mhz, 0) + " MHz" : "–"]]) : `<div class="empty">${t("na.gpu")}</div>`);
+    set("p-gpu-s", g ? [stat(t("l.busy"), fmtPct(g.busy, 0)), stat("VRAM", fmtIBytes(g.vram_used), `/ ${fmtIBytes(g.vram_total)}`), stat(gpuPowerLabel(0), fmtW(g.power), g.integrated ? t("p.ppt_note") : ""),
+      stat(t("l.temp"), fmtTemp(g.temp), g.freq_mhz ? fmtNum(g.freq_mhz, 0) + " MHz" : "")].join("") : `<div class="empty">${t("na.gpu")}</div>`);
   },
 };
 
 TABS.processes = {
-  state: { sort: "cpu", asc: false, q: "", group: false, tree: false, kthreads: false },
+  state: { sort: "cpu", asc: false, q: "", view: "list", kthreads: false },
   render() {
     const st = this.state;
     return `<div class="toolbar">
-      <input type="text" id="pr-q" placeholder="${esc(t("pr.search"))}" value="${esc(st.q)}">
-      <label><input type="checkbox" id="pr-group" ${st.group ? "checked" : ""}> ${t("pr.group")}</label>
-      <label><input type="checkbox" id="pr-tree" ${st.tree ? "checked" : ""}> ${t("pr.tree")}</label>
+      <div class="search">${ic("search")}<input type="text" id="pr-q" placeholder="${esc(t("pr.search"))}" value="${esc(st.q)}"></div>
+      <div class="seg" id="pr-view">${["list", "tree", "group"].map((v) => `<button data-v="${v}" class="${st.view === v ? "on" : ""}">${t("pr.view." + v)}</button>`).join("")}</div>
       <label><input type="checkbox" id="pr-k" ${st.kthreads ? "checked" : ""}> ${t("pr.kthreads")}</label>
-      <span class="muted" id="pr-count"></span></div>
-      <div class="card" style="padding:0"><div class="table-wrap" id="pr-table"></div></div>`;
+      <span class="faint small" id="pr-count" style="margin-left:auto"></span></div>
+      <div class="card flush"><div class="table-wrap" id="pr-table"></div></div>`;
   },
   mount() {
     const st = this.state;
     $("#pr-q").oninput = (e) => { st.q = e.target.value.toLowerCase(); this.draw(); };
-    $("#pr-group").onchange = (e) => { st.group = e.target.checked; if (st.group) st.tree = false; $("#pr-tree").checked = st.tree; this.draw(); };
-    $("#pr-tree").onchange = (e) => { st.tree = e.target.checked; if (st.tree) st.group = false; $("#pr-group").checked = st.group; this.draw(); };
+    $("#pr-view").onclick = (e) => {
+      const b = e.target.closest("button[data-v]");
+      if (!b) return;
+      st.view = b.dataset.v;
+      $$("#pr-view button").forEach((x) => x.classList.toggle("on", x === b));
+      this.draw();
+    };
     $("#pr-k").onchange = (e) => { st.kthreads = e.target.checked; this.draw(); };
     $("#pr-table").onclick = (e) => {
       const th = e.target.closest("th[data-k]");
@@ -506,40 +718,47 @@ TABS.processes = {
     S.timers.push(setInterval(load, 2500));
   },
   cols() {
-    return [["pid", "PID", 1], ["name", t("pr.name")], ["app", t("l.app")], ["user", t("pr.user")], ["cpu", "CPU", 1], ["rss", "RAM", 1],
-      ["read", t("l.read"), 1], ["write", t("l.write"), 1], ["threads", t("pr.threads"), 1], ["fds", t("pr.fds"), 1], ["nice", "Nice", 1],
+    return [["pid", "PID", 1], ["name", t("pr.name")], ["app", t("l.app")], ["cpu", "CPU", 1], ["rss", "RAM", 1],
+      ["read", t("l.read"), 1], ["write", t("l.write"), 1], ["threads", t("pr.threads"), 1], ["fds", t("pr.fds"), 1], ["user", t("pr.user")], ["nice", "Nice", 1],
       ["state", t("pr.state")], ["start", t("pr.start")], ["cmd", t("pr.cmd")]];
   },
   draw() {
     if (!this.list) return;
     const st = this.state;
     let L = this.list.filter((p) => st.kthreads || !p.kthread);
-    if (st.q) L = L.filter((p) => `${p.pid} ${p.name} ${p.cmd} ${p.app} ${p.user} ${p.container}`.toLowerCase().includes(st.q));
+    if (st.q) L = L.filter((p) => `${p.pid} ${p.name} ${p.cmd} ${p.app} ${appName(p.app)} ${p.user} ${p.container}`.toLowerCase().includes(st.q));
     const cmp = (a, b) => {
       const x = a[st.sort], y = b[st.sort];
       const r = typeof x === "string" || typeof y === "string" ? String(x ?? "").localeCompare(String(y ?? "")) : (x ?? -1) - (y ?? -1);
       return st.asc ? r : -r;
     };
-    const cpuMax = Math.max(1, ...L.map((p) => p.cpu || 0));
+    const memTotal = S.sample?.mem?.total || 1;
+    // Varmefarve: 100 % = én fuld kerne, 10 % af RAM, 50 MB/s.
+    const heat = (v, full) => `--h:${Math.min(0.42, (0.42 * (v || 0)) / full)}`;
+    const user = (u) => (String(u).length > 14 ? `<span title="${esc(u)}">${esc(String(u).slice(0, 12))}…</span>` : esc(u));
     const row = (p, indent = 0) => `<tr>
-      <td class="num">${p.pid}</td><td style="padding-left:${8 + indent * 14}px" title="${esc(p.cmd)}">${indent ? "└ " : ""}${esc(p.name)}</td>
-      <td>${esc(p.app ? appName(p.app) : "")}</td><td>${esc(p.user)}</td>
-      <td class="num heat" style="--h:${((p.cpu || 0) / cpuMax) * 0.35}"><span>${fmtPct(p.cpu)}</span></td>
-      <td class="num">${fmtIBytes(p.rss)}</td><td class="num">${p.read ? fmtRate(p.read) : ""}</td><td class="num">${p.write ? fmtRate(p.write) : ""}</td>
-      <td class="num">${p.threads}</td><td class="num">${p.fds ?? ""}</td><td class="num">${p.nice}</td><td>${esc(S.dict["ps." + p.state] ?? S.en["ps." + p.state] ?? p.state)}</td>
-      <td>${fmtTime(p.start)}</td><td class="cmd" title="${esc(p.cmd)}">${esc(p.cmd)}</td></tr>`;
+      <td class="num dim">${p.pid}</td><td style="padding-left:${10 + indent * 16}px" title="${esc(p.cmd)}">${indent ? '<span class="faint">└ </span>' : ""}${esc(p.name)}</td>
+      <td>${p.app ? appCell(p.app, "", true) : ""}</td>
+      <td class="num heat" style="${heat(p.cpu, 100)}"><span>${fmtPct(p.cpu)}</span></td>
+      <td class="num heat" style="${heat(p.rss, memTotal / 10)}"><span>${fmtIBytes(p.rss)}</span></td>
+      <td class="num heat" style="${heat(p.read, 5e7)}"><span>${p.read ? fmtRate(p.read) : ""}</span></td>
+      <td class="num heat" style="${heat(p.write, 5e7)}"><span>${p.write ? fmtRate(p.write) : ""}</span></td>
+      <td class="num">${p.threads}</td><td class="num dim">${p.fds ?? ""}</td><td>${user(p.user)}</td><td class="num dim">${p.nice}</td>
+      <td class="dim">${esc(S.dict["ps." + p.state] ?? S.en["ps." + p.state] ?? p.state)}</td>
+      <td class="dim">${fmtTime(p.start)}</td><td class="cmd" title="${esc(p.cmd)}">${esc(p.cmd)}</td></tr>`;
     let body = "";
-    if (st.group) {
+    if (st.view === "group") {
       const groups = new Map();
-      for (const p of L) { const k = p.app || (p.kthread ? t("pr.kernel") : t("pr.system")); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
+      for (const p of L) { const k = p.app || (p.kthread ? "_kernel" : "_system"); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
       const gl = [...groups.entries()].map(([k, ps]) => ({ k, ps, cpu: ps.reduce((a, p) => a + (p.cpu || 0), 0), rss: ps.reduce((a, p) => a + p.rss, 0),
         read: ps.reduce((a, p) => a + (p.read || 0), 0), write: ps.reduce((a, p) => a + (p.write || 0), 0) }));
       gl.sort((a, b) => (st.sort === "rss" ? b.rss - a.rss : b.cpu - a.cpu));
       for (const g of gl) {
-        body += `<tr class="group"><td></td><td colspan="3">${esc(appName(g.k))} <span class="faint">(${g.ps.length})</span></td><td class="num">${fmtPct(g.cpu)}</td><td class="num">${fmtIBytes(g.rss)}</td><td class="num">${fmtRate(g.read)}</td><td class="num">${fmtRate(g.write)}</td><td colspan="6"></td></tr>`;
+        const nm = g.k === "_kernel" ? esc(t("pr.kernel")) : g.k === "_system" ? esc(t("pr.system")) : appCell(g.k);
+        body += `<tr class="group"><td></td><td colspan="2">${nm} <span class="faint">(${g.ps.length})</span></td><td class="num">${fmtPct(g.cpu)}</td><td class="num">${fmtIBytes(g.rss)}</td><td class="num">${fmtRate(g.read)}</td><td class="num">${fmtRate(g.write)}</td><td colspan="7"></td></tr>`;
         body += g.ps.sort(cmp).slice(0, 200).map((p) => row(p, 1)).join("");
       }
-    } else if (st.tree) {
+    } else if (st.view === "tree") {
       const kids = new Map(), byPid = new Map(L.map((p) => [p.pid, p]));
       for (const p of L) { const k = byPid.has(p.ppid) ? p.ppid : 0; if (!kids.has(k)) kids.set(k, []); kids.get(k).push(p); }
       const walk = (pid, d) => (kids.get(pid) || []).sort(cmp).forEach((p) => { body += row(p, d); if (d < 12) walk(p.pid, d + 1); });
@@ -560,14 +779,14 @@ TABS.processes = {
 TABS.apps = {
   open: new Set(),
   render() {
-    return `<div class="grid wide">
-      ${card(t("c.app_cpu"), `<div id="a-cpu"></div>`)}
-      ${card(t("c.app_mem"), `<div id="a-mem"></div>`)}
-      ${card(t("c.app_io"), `<div id="a-io"></div>`)}
-      ${card(t("c.app_net"), `<div id="a-net"></div>`)}
+    return `<div class="grid two">
+      ${card(t("c.app_cpu"), `<div id="a-cpu"></div>`, "", "", "cpu")}
+      ${card(t("c.app_mem"), `<div id="a-mem"></div>`, "", "", "memory")}
+      ${card(t("c.app_io"), `<div id="a-io"></div>`, "", "", "disks")}
+      ${card(t("c.app_net"), `<div id="a-net"></div>`, "", "", "network")}
     </div>
-    <div class="card" style="margin-top:14px;padding:0"><div class="table-wrap" id="a-table"></div></div>
-    <div class="section-title">${t("c.vms")}</div><div class="card" id="a-vms"><div class="empty">…</div></div>`;
+    <div class="card flush" style="margin-top:16px"><div class="table-wrap" id="a-table"></div></div>
+    <div id="a-vms"></div>`;
   },
   topApps(k, n = 6) {
     return (S.sample?.apps || []).slice().sort((a, b) => (b[k] || 0) - (a[k] || 0)).slice(0, n).map((a) => ({ key: `app.${a.app}.${k}`, label: appName(a.app) }));
@@ -590,150 +809,163 @@ TABS.apps = {
       try {
         const ps = await api("/api/processes");
         const v = ps.filter((p) => /qemu|kvm/.test(p.name));
-        set("a-vms", v.length ? `<table class="t"><tr><th>PID</th><th>${t("l.name")}</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.diskio")}</th></tr>${v.map((p) =>
-          `<tr><td>${p.pid}</td><td>${esc((p.cmd.match(/-name\s+(?:guest=)?([^,\s]+)/) || [])[1] || p.name)}</td><td class="num">${fmtPct(p.cpu)}</td><td class="num">${fmtIBytes(p.rss)}</td><td class="num">${fmtRate((p.read || 0) + (p.write || 0))}</td></tr>`).join("")}</table>`
-          : `<div class="empty">${t("a.no_vms")}</div>`);
+        set("a-vms", v.length ? card(t("c.vms"), `<table class="t"><thead><tr><th>PID</th><th>${t("l.name")}</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.diskio")}</th></tr></thead><tbody>${v.map((p) =>
+          `<tr><td>${p.pid}</td><td>${esc((p.cmd.match(/-name\s+(?:guest=)?([^,\s]+)/) || [])[1] || p.name)}</td><td class="num">${fmtPct(p.cpu)}</td><td class="num">${fmtIBytes(p.rss)}</td><td class="num">${fmtRate((p.read || 0) + (p.write || 0))}</td></tr>`).join("")}</tbody></table>`, "", "", "vm")
+          : `<div class="help">${ic("vm")} ${t("a.no_vms")}</div>`);
       } catch { /* */ }
     };
     vms();
     S.timers.push(setInterval(vms, 5000));
   },
   update(s) {
-    const rows = (s.apps || []).map((a) => {
+    const apps = s.apps || [];
+    const maxCpu = Math.max(1, ...apps.map((a) => a.cpu || 0)), maxMem = Math.max(1, ...apps.map((a) => a.mem || 0));
+    const rate = (v) => (v ? fmtRate(v) : `<span class="faint">–</span>`);
+    const rows = apps.map((a) => {
       const open = this.open.has(a.app);
-      let h = `<tr data-app="${esc(a.app)}" style="cursor:pointer"><td>${open ? "▾" : "▸"} ${esc(appName(a.app))} <span class="faint">${a.containers.length > 1 ? `(${a.containers.length})` : ""}</span></td>
-        <td>${a.health ? pill(a.health === "healthy" ? "ok" : "warning", t("h." + a.health)) : ""}</td>
-        <td class="num">${fmtPct(a.cpu)}</td><td class="num">${fmtIBytes(a.mem)}</td><td class="num">${fmtRate(a.read)}</td><td class="num">${fmtRate(a.write)}</td>
-        <td class="num">${fmtRate(a.rx)}</td><td class="num">${fmtRate(a.tx)}</td><td class="num">${a.procs ?? ""}</td><td class="num">${a.restarts || ""}</td><td></td></tr>`;
-      if (open) for (const c of a.containers) h += `<tr><td style="padding-left:28px" class="faint">${esc(c.service || c.name)} <span class="mono">${esc(c.id)}</span></td>
-        <td>${c.health ? pill(c.health === "healthy" ? "ok" : "warning", t("h." + c.health)) : ""}</td><td class="num">${fmtPct(c.cpu)}</td><td class="num">${fmtIBytes(c.mem)}</td>
-        <td class="num">${fmtRate(c.read)}</td><td class="num">${fmtRate(c.write)}</td><td class="num">${fmtRate(c.rx)}</td><td class="num">${fmtRate(c.tx)}</td><td class="num">${c.procs}</td><td class="num">${c.restarts || ""}</td>
-        <td class="mono faint" title="${esc(c.image)}">${esc((c.image || "").split("@")[0])} · ${c.started ? fmtDur((Date.now() - new Date(c.started)) / 1000) : ""}</td></tr>`;
+      const badges = (a.health && a.health !== "healthy" ? " " + pill("warning", t("h." + a.health)) : "") + (a.restarts ? ` <span class="tag" title="${esc(t("a.restarts"))}">↻ ${a.restarts}</span>` : "");
+      let h = `<tr data-app="${esc(a.app)}" style="cursor:pointer"><td><span class="chev ${open ? "open" : ""}">${ic("chev")}</span>${appCell(a.app, badges)}</td>
+        <td class="num">${fmtPct(a.cpu)}${inlineBar((a.cpu || 0) / maxCpu, C.cpu)}</td><td class="num">${fmtIBytes(a.mem)}${inlineBar((a.mem || 0) / maxMem, C.mem)}</td>
+        <td class="num">${rate(a.read)}</td><td class="num">${rate(a.write)}</td><td class="num">${rate(a.rx)}</td><td class="num">${rate(a.tx)}</td>
+        <td class="num dim">${a.procs ?? ""}</td><td class="num dim">${a.containers.length}</td></tr>`;
+      if (open) for (const c of a.containers) h += `<tr><td style="padding-left:46px"><span class="muted">${esc(c.service || c.name)}</span> ${c.health ? pill(c.health === "healthy" ? "ok" : "warning", t("h." + c.health)) : ""}
+          <div class="mono faint" title="${esc(c.image)}">${esc((c.image || "").split("@")[0])}${c.started ? ` · ${t("a.up")} ${fmtDur((Date.now() - new Date(c.started)) / 1000)}` : ""}${c.restarts ? ` · ↻ ${c.restarts}` : ""}</div></td>
+        <td class="num">${fmtPct(c.cpu)}</td><td class="num">${fmtIBytes(c.mem)}</td><td class="num">${rate(c.read)}</td><td class="num">${rate(c.write)}</td><td class="num">${rate(c.rx)}</td><td class="num">${rate(c.tx)}</td><td class="num dim">${c.procs}</td><td></td></tr>`;
       return h;
     }).join("");
-    set("a-table", `<table class="t"><thead><tr><th>${t("l.app")}</th><th>${t("a.health")}</th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.read")}</th><th class="num">${t("l.write")}</th><th class="num">${t("l.rx")}</th><th class="num">${t("l.tx")}</th><th class="num">${t("a.procs")}</th><th class="num">${t("a.restarts")}</th><th>${t("a.image")}</th></tr></thead><tbody>${rows}</tbody></table>`);
+    set("a-table", `<table class="t"><thead><tr><th>${t("l.app")} <span class="faint">(${apps.length})</span></th><th class="num">CPU</th><th class="num">RAM</th><th class="num">${t("l.read")}</th><th class="num">${t("l.write")}</th><th class="num">${t("l.rx")}</th><th class="num">${t("l.tx")}</th><th class="num">${t("a.procs")}</th><th class="num">${t("a.containers")}</th></tr></thead><tbody>${rows}</tbody></table>`);
   },
 };
 
 TABS.memory = {
   render() {
-    return `<div class="grid wide">
-      ${card(t("c.memory"), `<div id="m-bar"></div><div id="m-kv" style="margin-top:12px"></div>`)}
-      ${card(t("c.memory_hist"), `<div id="m-chart"></div>`)}
-      ${card(t("c.swap"), `<div id="m-zram"></div>`)}
-      ${card(t("c.swap_activity"), `<div id="m-swap"></div>`)}
-      ${card(t("c.psi"), `<div id="m-psi"></div><div class="faint" style="font-size:12px;margin-top:6px">${t("m.psi_help")}</div>`, "span2")}
-    </div>`;
+    return `<div class="grid two">
+      ${card(t("c.memory"), `<div id="m-bar"></div><div class="stat-row" id="m-stats" style="margin-top:14px"></div><div id="m-kv" style="margin-top:14px"></div>`, "", `<span id="m-total"></span>`, "memory")}
+      ${card(t("c.memory_hist"), `<div id="m-chart" class="tall"></div>`, "", "", "performance")}
+      ${card(t("c.swap"), `<div class="stat-row" id="m-zram"></div><div id="m-swapbar" style="margin-top:14px"></div>`, "", "", "memory")}
+      ${card(t("c.swap_activity"), `<div id="m-swap"></div>`, "", "", "refresh")}
+    </div>
+    ${card(t("c.psi"), `<div id="m-psi"></div><div class="help">${t("m.psi_help")}</div>`, "", "", "clock")}`;
   },
   mount() {
-    chartIn("m-chart", [{ key: "mem.used", label: t("l.apps_os") }, { key: "mem.arc", label: "ZFS ARC" }, { key: "mem.cached", label: t("l.cache") }, { key: "mem.swap_used", label: "Swap" }], { fmt: "bytes" });
-    chartIn("m-swap", [{ key: "vm.swapin", label: t("l.swapin") }, { key: "vm.swapout", label: t("l.swapout") }, { key: "vm.majflt", label: t("l.majflt") }], { fmt: "count" });
-    chartIn("m-psi", [{ key: "psi.cpu", label: "CPU" }, { key: "psi.memory", label: t("l.memory") }, { key: "psi.io", label: "I/O" }, { key: "psi.io_full", label: "I/O (full)" }], { fmt: "pct", size: "tall" });
+    chartIn("m-chart", [{ key: "mem.used", label: t("l.apps_os"), color: C.mem }, { key: "mem.arc", label: "ZFS ARC", color: C.arc }, { key: "mem.cached", label: t("l.cache"), color: C.slate }, { key: "mem.swap_used", label: "Swap", color: C.l2 }], { fmt: "bytes", size: "tall" });
+    chartIn("m-swap", [{ key: "vm.swapin", label: t("l.swapin"), color: C.read }, { key: "vm.swapout", label: t("l.swapout"), color: C.write }, { key: "vm.majflt", label: t("l.majflt"), color: C.violet }], { fmt: "count" });
+    chartIn("m-psi", [{ key: "psi.cpu", label: "CPU", color: C.cpu }, { key: "psi.memory", label: t("l.memory"), color: C.mem }, { key: "psi.io", label: "I/O", color: C.write }, { key: "psi.io_full", label: "I/O (full)", color: C.crit }], { fmt: "pct", size: "tall" });
   },
   update(s) {
     const m = s.mem || {};
-    const other = Math.max(0, m.total - m.available - (m.arc || 0) - m.used);
-    set("m-bar", bar([{ l: t("l.apps_os"), v: m.used, c: COLORS[0] }, { l: "ZFS ARC", v: m.arc, c: COLORS[1] }, { l: t("l.cache"), v: m.cached + m.buffers, c: COLORS[2] },
-      { l: t("l.free"), v: m.free, c: "#2a3245" }], m.total));
-    set("m-kv", kv([[t("l.total"), fmtIBytes(m.total)], [t("l.available"), fmtIBytes(m.available)], [t("l.anon"), fmtIBytes(m.anon)], ["Slab", fmtIBytes(m.slab)],
-      ["Shmem", fmtIBytes(m.shmem)], ["Dirty / Writeback", `${fmtIBytes(m.dirty)} / ${fmtIBytes(m.writeback)}`],
-      [t("l.committed"), `${fmtIBytes(m.committed)} / ${fmtIBytes(m.commit_limit)}`], ["OOM kills", fmtNum(s.vm?.oom_kill, 0)]]));
+    set("m-total", `${fmtIBytes(m.total)} · ${fmtNum(memPct(m), 0)} %`);
+    set("m-bar", bar([{ l: t("l.apps_os"), v: m.used, c: C.mem }, { l: "ZFS ARC", v: m.arc, c: C.arc }, { l: t("l.cache"), v: m.cached + m.buffers, c: C.slate },
+      { l: t("l.free"), v: m.free, c: "#2a3346" }], m.total, "thick"));
+    set("m-stats", [stat(t("l.available"), fmtIBytes(m.available)), stat(t("l.anon"), fmtIBytes(m.anon)), stat("Slab", fmtIBytes(m.slab)), stat("OOM kills", fmtNum(s.vm?.oom_kill, 0))].join(""));
+    set("m-kv", kv([["Shmem", fmtIBytes(m.shmem)], ["Dirty / Writeback", `${fmtIBytes(m.dirty)} / ${fmtIBytes(m.writeback)}`],
+      [t("l.committed"), `${fmtIBytes(m.committed)} / ${fmtIBytes(m.commit_limit)}`]]));
     const z = (s.zram || [])[0];
-    set("m-zram", (z ? kv([[t("m.zram_size"), fmtIBytes(z.disksize)], [t("m.zram_orig"), fmtIBytes(z.orig)], [t("m.zram_compr"), fmtIBytes(z.compr)],
-      [t("m.zram_ratio"), z.compr ? fmtNum(z.orig / z.compr, 2) + " ×" : "–"], [t("m.zram_mem"), fmtIBytes(z.mem)]]) : "") +
-      kv([["Swap", `${fmtIBytes(m.swap_used)} / ${fmtIBytes(m.swap_total)}`], [t("l.swapin"), fmtNum(s.vm?.swapin, 0) + " /s"], [t("l.swapout"), fmtNum(s.vm?.swapout, 0) + " /s"]]));
+    set("m-zram", z ? [stat(t("m.zram_orig"), fmtIBytes(z.orig), `${t("m.zram_size")} ${fmtIBytes(z.disksize)}`), stat(t("m.zram_compr"), fmtIBytes(z.compr)),
+      stat(t("m.zram_ratio"), z.compr ? fmtNum(z.orig / z.compr, 2) + " ×" : "–"), stat(t("m.zram_mem"), fmtIBytes(z.mem))].join("") : "");
+    set("m-swapbar", `<div class="meter"><span class="n">Swap</span>${barOne((100 * m.swap_used) / (m.swap_total || 1), C.l2)}<span class="x">${fmtIBytes(m.swap_used)}</span></div>
+      <div class="meter"><span class="n">${t("l.swapin")} / ${t("l.swapout")}</span><span class="faint small">${t("m.pages_s")}</span><span class="x">${fmtNum(s.vm?.swapin, 0)} / ${fmtNum(s.vm?.swapout, 0)}</span></div>`);
   },
 };
 
 TABS.zfs = {
   render() {
-    return `<div id="z-pools"></div>
-    <div class="grid wide" style="margin-top:14px">
-      ${card("ARC", `<div id="z-arc"></div>`)}
-      ${card(t("c.hitrates"), `<div id="z-hit"></div>`)}
-      ${card("L2ARC", `<div id="z-l2"></div>`)}
-      ${card(t("c.l2_io"), `<div id="z-l2c"></div>`)}
-      ${card(t("c.pool_io"), `<div id="z-io"></div>`)}
-      ${card(t("c.txg"), `<div id="z-txg"></div><div id="z-txg-kv" style="margin-top:10px"></div>`)}
-      ${card(t("c.datasets"), `<div id="z-ds"></div>`, "span2")}
-    </div>`;
+    return `<div id="z-pools" class="content-stack"></div>
+    <div class="grid two" style="margin-top:16px">
+      ${card("ARC", `<div id="z-arc"></div>`, "", "", "memory")}
+      ${card(t("c.hitrates"), `<div id="z-hit"></div>`, "", "", "performance")}
+      ${card("L2ARC", `<div id="z-l2"></div>`, "", "", "nvme")}
+      ${card(t("c.l2_io"), `<div id="z-l2c"></div>`, "", "", "network")}
+      ${card(t("c.pool_io"), `<div id="z-io"></div>`, "", "", "disks")}
+      ${card(t("c.txg"), `<div id="z-txg"></div><div class="stat-row" id="z-txg-s" style="margin-top:12px"></div>`, "", "", "clock")}
+    </div>
+    ${card(t("c.datasets"), `<div id="z-ds"></div>`, "", "", "zfs")}`;
   },
   mount() {
-    chartIn("z-hit", [{ key: "arc.hit_pct", label: "ARC" }, { key: "arc.demand_hit_pct", label: t("l.demand") }, { key: "l2.hit_pct", label: "L2ARC" }, { key: "prefetch.hit_pct", label: t("l.prefetch") }], { fmt: "pct", max: 100 });
-    chartIn("z-l2c", [{ key: "l2.read", label: t("z.l2_read") }, { key: "l2.write", label: t("z.l2_write") }], { fmt: "rate" });
-    chartIn("z-io", () => Object.keys(S.flat).filter((k) => /^pool\..+\.(read|write)$/.test(k)).map((k) => ({ key: k, label: (k.endsWith("read") ? t("l.read") : t("l.write")) })), { fmt: "rate" });
-    chartIn("z-txg", () => Object.keys(S.flat).filter((k) => /^pool\..+\.txg_sync_ms$/.test(k)).map((k) => ({ key: k, label: t("z.txg_sync") }))
-      .concat([{ key: "zil.commits", label: t("z.zil") }]), { fmt: "num" });
+    chartIn("z-hit", [{ key: "arc.hit_pct", label: "ARC", color: C.arc }, { key: "arc.demand_hit_pct", label: t("l.demand"), color: C.read }, { key: "l2.hit_pct", label: "L2ARC", color: C.l2 }, { key: "prefetch.hit_pct", label: t("l.prefetch"), color: C.violet }], { fmt: "pct", max: 100 });
+    chartIn("z-l2c", [{ key: "l2.read", label: t("z.l2_read"), color: C.read }, { key: "l2.write", label: t("z.l2_write"), color: C.write }], { fmt: "rate" });
+    chartIn("z-io", () => Object.keys(S.flat).filter((k) => /^pool\..+\.(read|write)$/.test(k)).map((k) => ({ key: k, label: (k.endsWith("read") ? t("l.read") : t("l.write")), color: k.endsWith("read") ? C.read : C.write })), { fmt: "rate" });
+    chartIn("z-txg", () => Object.keys(S.flat).filter((k) => /^pool\..+\.txg_sync_ms$/.test(k)).map((k) => ({ key: k, label: t("z.txg_sync"), color: C.cpu }))
+      .concat([{ key: "zil.commits", label: t("z.zil"), color: C.write }]), { fmt: "num" });
   },
   update(s) {
     const a = s.arc;
-    set("z-arc", a ? bar([{ l: t("z.data"), v: a.data, c: COLORS[0] }, { l: t("z.metadata"), v: a.metadata, c: COLORS[1] }, { l: "dnode/hdr", v: (a.dnode || 0) + (a.hdr || 0), c: COLORS[3] }], a.max) +
-      `<div style="margin-top:10px">${kv([[t("z.arc_size"), `${fmtIBytes(a.size)} (${t("z.target")} ${fmtIBytes(a.target)}, max ${fmtIBytes(a.max)})`],
-        [t("z.hit_total"), fmtPct(a.hit_total_pct, 2)], [t("z.hit_now"), fmtPct(a.hit_pct)], ["MRU / MFU", `${fmtIBytes(a.mru)} / ${fmtIBytes(a.mfu)}`],
-        [t("z.mfu_share"), fmtPct((100 * a.mfu_hits_total) / ((a.mfu_hits_total + a.mru_hits_total) || 1))], [t("z.evict"), fmtRate(a.evict)],
-        [t("z.prefetch_total"), fmtPct(s.prefetch?.hit_total_pct)], [t("z.throttle"), fmtNum(a.memory_throttle, 0)]])}</div>` : `<div class="empty">${t("na.zfs")}</div>`);
+    set("z-arc", a ? bar([{ l: t("z.data"), v: a.data, c: C.arc }, { l: t("z.metadata"), v: a.metadata, c: C.read }, { l: "dnode/hdr", v: (a.dnode || 0) + (a.hdr || 0), c: C.violet }], a.max, "thick") +
+      `<div class="stat-row" style="margin-top:14px">${stat(t("z.arc_size"), fmtIBytes(a.size), `${t("z.target")} ${fmtIBytes(a.target)} · max ${fmtIBytes(a.max)}`)}
+        ${stat(t("z.hit_total"), fmtPct(a.hit_total_pct, 2), `${t("z.hit_now")} ${fmtPct(a.hit_pct)}`)}${stat(t("z.prefetch_total"), fmtPct(s.prefetch?.hit_total_pct))}</div>
+      <div style="margin-top:14px">${kv([["MRU / MFU", `${fmtIBytes(a.mru)} / ${fmtIBytes(a.mfu)}`],
+        [t("z.mfu_share"), fmtPct((100 * a.mfu_hits_total) / ((a.mfu_hits_total + a.mru_hits_total) || 1))], [t("z.evict"), fmtRate(a.evict)], [t("z.throttle"), fmtNum(a.memory_throttle, 0)]])}</div>` : `<div class="empty">${t("na.zfs")}</div>`);
     const l = s.l2;
-    set("z-l2", l ? kv([[t("z.l2_size"), `${fmtIBytes(l.size)} (${t("z.on_disk")} ${fmtIBytes(l.asize)})`], [t("z.hit_total"), fmtPct(l.hit_total_pct, 2)], [t("z.hit_now"), fmtPct(l.hit_pct)],
-      [t("z.l2_read_total"), fmtBytes(l.read_total)], [t("z.l2_write_total"), fmtBytes(l.write_total)],
-      [t("z.l2_ratio"), l.write_total ? fmtNum(l.read_total / l.write_total, 2) + " ×" : "–"], [t("z.errors"), fmtNum(l.errors, 0)]]) +
-      `<div class="faint" style="font-size:12px;margin-top:8px">${t("z.l2_help")}</div>` : `<div class="empty">${t("na.l2")}</div>`);
+    set("z-l2", l ? `<div class="stat-row">${stat(t("z.l2_size"), fmtIBytes(l.size), `${t("z.on_disk")} ${fmtIBytes(l.asize)}`)}${stat(t("z.hit_total"), fmtPct(l.hit_total_pct, 2), `${t("z.hit_now")} ${fmtPct(l.hit_pct)}`)}
+        ${stat(t("z.l2_ratio"), l.write_total ? fmtNum(l.read_total / l.write_total, 2) + " ×" : "–", `${fmtBytes(l.read_total)} / ${fmtBytes(l.write_total)}`)}</div>
+      <div style="margin-top:14px">${kv([[t("z.l2_read_total"), fmtBytes(l.read_total)], [t("z.l2_write_total"), fmtBytes(l.write_total)], [t("z.errors"), fmtNum(l.errors, 0)]])}</div>
+      <div class="help">${t("z.l2_help")}</div>` : `<div class="empty">${t("na.l2")}</div>`);
     const pools = S.sys?.zfs?.pools || [];
     const io = S.sys?.iostat || {};
     set("z-pools", pools.length ? pools.map((p) => {
       const sc = p.scan;
       const vrows = (p.vdevs || []).map((v) => {
         const i = io[v.name] || {};
-        return `<tr><td>${esc(t("z.class." + v.class))}</td><td>${esc(v.disk || "")} <span class="faint">${esc(v.part || "")}</span></td><td>${esc(diskLabel(v.disk).split(" · ")[1] || "")}</td>
+        const pct = v.size ? (100 * v.alloc) / v.size : null;
+        return `<tr><td>${esc(t("z.class." + v.class))}</td><td title="${esc(diskInfo(v.disk)?.model || "")}">${esc(v.disk || "")} <span class="faint">${esc(v.part || "")}</span></td>
           <td>${pill(v.state === "ONLINE" ? "ok" : "critical", v.state)}</td><td class="num">${fmtIBytes(v.alloc)} / ${fmtIBytes(v.size)}</td>
-          <td class="num">${v.size ? fmtPct((100 * v.alloc) / v.size, 0) : ""}</td><td class="num">${v.read_errors}/${v.write_errors}/${v.checksum_errors}</td>
+          <td class="num">${pct !== null ? fmtPct(pct, 0) + inlineBar(pct / 100, usageColor(pct / 100) || C.cpu) : ""}</td><td class="num">${v.read_errors}/${v.write_errors}/${v.checksum_errors}</td>
           <td class="num">${fmtNum(i.rops, 0)} / ${fmtNum(i.wops, 0)}</td><td class="num">${fmtRate(i.rbw)} / ${fmtRate(i.wbw)}</td>
           <td class="num">${fmtMs(i.tw_r)} / ${fmtMs(i.tw_w)}</td><td class="num">${fmtMs(i.dw_r)} / ${fmtMs(i.dw_w)}</td></tr>`;
       }).join("");
+      const ratio = (S.sys?.zfs?.datasets || []).find((d) => d.name === p.name)?.ratio;
       return card(`${t("z.pool")} ${p.name}`, `
-        <div class="grid k" style="margin-bottom:12px">
-          <div class="kpi"><div class="l">${t("z.health")}</div><div>${pill(p.health === "ONLINE" ? "ok" : "critical", p.health)}</div></div>
-          <div class="kpi"><div class="l">${t("z.capacity")}</div><div class="v">${fmtNum(p.cap, 0)}<small>%</small></div><div class="d">${fmtIBytes(p.alloc)} / ${fmtIBytes(p.size)}</div></div>
-          <div class="kpi"><div class="l">${t("z.frag")}</div><div class="v">${fmtNum(p.frag, 0)}<small>%</small></div></div>
-          <div class="kpi"><div class="l">${t("z.compress")}</div><div class="v">${fmtNum((S.sys?.zfs?.datasets || []).find((d) => d.name === p.name)?.ratio, 2)}<small>×</small></div><div class="d">dedup ${esc(p.dedup)}</div></div>
-          <div class="kpi"><div class="l">${t("z.scrub")}</div><div>${sc ? (sc.state === "SCANNING" ? `${t("z.scrub_running")} ${fmtPct(sc.pct)}` : `${t("z.scrub_last")} ${fmtTime(sc.end)}<div class="d">${t("z.errors")}: ${fmtNum(sc.errors, 0)}</div>`) : t("z.scrub_never")}</div></div>
-          <div class="kpi"><div class="l">${t("z.data_errors")}</div><div class="v">${fmtNum(p.errors, 0)}</div></div>
+        <div class="stat-row">
+          ${stat(t("z.capacity"), `${fmtNum(p.cap, 0)} <small>%</small>`, `${fmtIBytes(p.alloc)} / ${fmtIBytes(p.size)}`)}
+          ${stat(t("z.frag"), `${fmtNum(p.frag, 0)} <small>%</small>`)}
+          ${stat(t("z.compress"), `${fmtNum(ratio, 2)} <small>×</small>`, `dedup ${esc(p.dedup)}`)}
+          ${stat(t("z.scrub"), sc ? (sc.state === "SCANNING" ? fmtPct(sc.pct) : fmtTime(sc.end)) : `<span class="warn-t">${t("z.scrub_never")}</span>`, sc ? `${t("z.errors")}: ${fmtNum(sc.errors, 0)}` : "")}
+          ${stat(t("z.data_errors"), fmtNum(p.errors, 0))}
         </div>
-        <div class="bar"><span style="width:${p.cap}%;background:${p.cap > 90 ? "var(--crit)" : p.cap > 80 ? "var(--warn)" : "var(--accent)"}"></span></div>
-        <table class="t" style="margin-top:12px"><tr><th>${t("z.vclass")}</th><th>${t("l.disk")}</th><th>${t("l.model")}</th><th>${t("z.state")}</th><th class="num">${t("z.used")}</th><th class="num"></th><th class="num">${t("z.rwc")}</th><th class="num">IOPS r/w</th><th class="num">${t("z.bw")}</th><th class="num">${t("z.lat_total")}</th><th class="num">${t("z.lat_disk")}</th></tr>${vrows}</table>
-        <div class="faint" style="font-size:12px;margin-top:6px">${t("z.iostat_help")}</div>`);
+        <div style="margin-top:14px">${barOne(p.cap, usageColor(p.cap / 100) || C.cpu, "thick")}</div>
+        <div style="overflow-x:auto;margin:14px -18px 0"><table class="t"><thead><tr><th>${t("z.vclass")}</th><th>${t("l.disk")}</th><th>${t("z.state")}</th><th class="num">${t("z.used")}</th><th class="num"></th><th class="num">${t("z.rwc")}</th><th class="num">IOPS r/w</th><th class="num">${t("z.bw")}</th><th class="num">${t("z.lat_total")}</th><th class="num">${t("z.lat_disk")}</th></tr></thead><tbody>${vrows}</tbody></table></div>
+        <div class="help">${t("z.iostat_help")}</div>`, "", pill(p.health === "ONLINE" ? "ok" : "critical", p.health), "zfs");
     }).join("") : card(t("c.pools"), `<div class="empty">${t("na.zfs")}</div>`));
     const tx = Object.values(s.pools_io || {})[0]?.txg;
-    set("z-txg-kv", tx ? kv([[t("z.txg_sync"), fmtMs(tx.sync_ms)], [t("z.txg_sync_max"), fmtMs(tx.sync_max_ms)], [t("z.txg_interval"), fmtNum(tx.interval_s, 1) + " s"],
-      [t("z.txg_dirty"), fmtBytes(tx.dirty)], [t("z.zil"), fmtNum(s.zil?.commits, 1) + " /s"]]) : "");
+    set("z-txg-s", tx ? [stat(t("z.txg_sync"), fmtMs(tx.sync_ms), `max ${fmtMs(tx.sync_max_ms)}`), stat(t("z.txg_interval"), fmtNum(tx.interval_s, 1) + " s"),
+      stat(t("z.txg_dirty"), fmtBytes(tx.dirty)), stat(t("z.zil"), fmtNum(s.zil?.commits, 1) + " /s")].join("") : "");
     const ds = S.sys?.zfs?.datasets || [];
-    set("z-ds", `<table class="t"><tr><th>${t("l.name")}</th><th class="num">${t("z.used")}</th><th class="num">${t("z.avail")}</th><th class="num">${t("z.refer")}</th><th class="num">${t("z.compress")}</th><th>${t("z.compression")}</th><th class="num">recordsize</th><th>${t("z.mount")}</th></tr>${ds.map((d) =>
-      `<tr><td>${esc(d.name)}</td><td class="num">${fmtIBytes(d.used)}</td><td class="num">${fmtIBytes(d.avail)}</td><td class="num">${fmtIBytes(d.refer)}</td><td class="num">${fmtNum(d.ratio, 2)} ×</td><td>${esc(d.compression)}</td><td class="num">${fmtIBytes(d.recordsize)}</td><td class="mono">${esc(d.mount)}</td></tr>`).join("")}</table>
-      <div class="muted" style="margin-top:8px">${t("z.snapshots", { n: S.sys?.zfs?.snapshots?.count ?? 0, size: S.sys?.zfs?.snapshots?.used ?? 0 })}</div>`);
+    set("z-ds", `<div style="overflow-x:auto;margin:0 -18px"><table class="t"><thead><tr><th>${t("l.name")}</th><th class="num">${t("z.used")}</th><th class="num">${t("z.avail")}</th><th class="num">${t("z.refer")}</th><th class="num">${t("z.compress")}</th><th>${t("z.compression")}</th><th class="num">recordsize</th><th>${t("z.mount")}</th></tr></thead><tbody>${ds.map((d) =>
+      `<tr><td>${esc(d.name)}</td><td class="num">${fmtIBytes(d.used)}</td><td class="num">${fmtIBytes(d.avail)}</td><td class="num">${fmtIBytes(d.refer)}</td><td class="num">${fmtNum(d.ratio, 2)} ×</td><td>${esc(d.compression)}</td><td class="num">${fmtIBytes(d.recordsize)}</td><td class="mono">${esc(d.mount)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="help">${t("z.snapshots", { n: S.sys?.zfs?.snapshots?.count ?? 0, size: S.sys?.zfs?.snapshots?.used ?? 0 })}</div>`);
   },
 };
 
 TABS.disks = {
   render() {
-    const names = Object.keys(S.sample?.disks || {});
-    return `<div class="grid wide">${names.map((n) => card(diskLabel(n), `<div class="grid k" style="grid-template-columns:repeat(4,1fr);margin-bottom:8px">
-        <div class="kpi"><div class="l">${t("l.read")}</div><div id="dk-${n}-r">–</div></div><div class="kpi"><div class="l">${t("l.write")}</div><div id="dk-${n}-w">–</div></div>
-        <div class="kpi"><div class="l">${t("d.util")}</div><div id="dk-${n}-u">–</div></div><div class="kpi"><div class="l">${t("d.await")}</div><div id="dk-${n}-a">–</div></div></div>
-        <div id="dk-${n}-c"></div><div id="dk-${n}-cu" style="margin-top:8px"></div>`, "", `<span id="dk-${n}-s"></span>`)).join("")}</div>`;
+    const d = S.sample?.disks || {};
+    // Aktive diske først, derefter efter navn.
+    this.names = Object.keys(d).sort((a, b) => ((d[b].util || 0) > 1) - ((d[a].util || 0) > 1) || (d[b].rotational - d[a].rotational) || a.localeCompare(b));
+    return `<div class="dev-list">${this.names.map((n) => `<div class="card dev-row" id="dk-${n}">
+        <div class="dev-name"><div class="ico">${ic(d[n].rotational ? "hdd" : "nvme")}</div><div style="min-width:0"><div class="nm">${esc(n)}</div>
+          <div class="md">${esc(diskInfo(n)?.model || "")}</div><div class="tags" id="dk-${n}-t"></div></div></div>
+        <div><div id="dk-${n}-c"></div></div>
+        <div class="dev-stats">
+          <div><div class="l"><span style="color:${C.read}">●</span> ${t("l.read")}</div><div class="v" id="dk-${n}-r"></div><div class="s" id="dk-${n}-ri"></div></div>
+          <div><div class="l"><span style="color:${C.write}">●</span> ${t("l.write")}</div><div class="v" id="dk-${n}-w"></div><div class="s" id="dk-${n}-wi"></div></div>
+          <div><div class="l">${t("d.util")}</div><div class="v" id="dk-${n}-u"></div><div id="dk-${n}-ub" style="margin-top:6px"></div></div>
+          <div><div class="l">${t("d.await")}</div><div class="v" id="dk-${n}-a"></div><div class="s" id="dk-${n}-q"></div></div>
+        </div></div>`).join("")}</div>`;
   },
   mount() {
-    for (const n of Object.keys(S.sample?.disks || {})) {
-      chartIn(`dk-${n}-c`, [{ key: `disk.${n}.read`, label: t("l.read") }, { key: `disk.${n}.write`, label: t("l.write") }], { fmt: "rate" });
-      chartIn(`dk-${n}-cu`, [{ key: `disk.${n}.util`, label: t("d.util") }], { fmt: "pct", max: 100, size: "small" });
-    }
+    for (const n of this.names) chartIn(`dk-${n}-c`, [{ key: `disk.${n}.read`, label: t("l.read"), color: C.read }, { key: `disk.${n}.write`, label: t("l.write"), color: C.write }], { fmt: "rate", size: "small", legend: false });
   },
   update(s) {
     for (const [n, d] of Object.entries(s.disks || {})) {
-      set(`dk-${n}-r`, `${fmtRate(d.read)}<div class="faint">${fmtNum(d.rops, 0)} IOPS</div>`);
-      set(`dk-${n}-w`, `${fmtRate(d.write)}<div class="faint">${fmtNum(d.wops, 0)} IOPS</div>`);
+      set(`dk-${n}-r`, fmtRate(d.read)); set(`dk-${n}-ri`, `${fmtNum(d.rops, 0)} IOPS`);
+      set(`dk-${n}-w`, fmtRate(d.write)); set(`dk-${n}-wi`, `${fmtNum(d.wops, 0)} IOPS`);
       set(`dk-${n}-u`, fmtPct(d.util, 0));
-      set(`dk-${n}-a`, `${fmtMs(d.await)}<div class="faint">${t("d.queue")} ${fmtNum(d.queue, 2)}</div>`);
+      set(`dk-${n}-ub`, barOne(d.util, d.util > 90 ? C.crit : d.util > 60 ? C.warn : C.cpu));
+      set(`dk-${n}-a`, fmtMs(d.await)); set(`dk-${n}-q`, `${t("d.queue")} ${fmtNum(d.queue, 2)}`);
       const h = S.disks?.disks?.[n];
-      set(`dk-${n}-s`, `${d.rotational ? "HDD" : "SSD"} · ${fmtBytes(d.size)}${h ? " · " + pill(h.status, t("st." + h.status)) : ""}`);
+      const role = diskRole(n);
+      set(`dk-${n}-t`, `<span class="tag">${d.rotational ? "HDD" : "SSD"} · ${fmtBytes(d.size, 0)}</span><span class="tag">${esc(role.label)}</span>${h ? pill(h.status, t("st." + h.status)) : ""}`);
+      document.getElementById(`dk-${n}`)?.classList.toggle("idle", (d.util || 0) < 0.5 && !(d.read || d.write));
     }
   },
 };
@@ -741,11 +973,14 @@ TABS.disks = {
 TABS.health = {
   open: new Set(),
   render() {
-    return `<div class="toolbar"><span class="muted" id="h-next"></span><span style="flex:1"></span>
-      <button class="btn" id="h-all-short">${t("h.all_short")}</button><button class="btn" id="h-settings">${t("h.schedule")}</button></div>
-      <div class="grid wide" id="h-cards"></div>
-      <div class="section-title">${t("h.tests")}</div><div class="card" style="padding:0"><div class="table-wrap" id="h-tests" style="max-height:420px"></div></div>
-      <div class="section-title">${t("h.events")}</div><div class="card" id="h-events"></div>`;
+    return `<div class="card"><div class="health-sum">
+        <div class="hero-text"><div class="t1" id="h-t1"></div><div class="t2" id="h-next"></div></div>
+        <div class="counts" id="h-counts"></div>
+        <div style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="h-all-short">${ic("play")}${t("h.all_short")}</button><button class="btn" id="h-settings">${ic("calendar")}${t("h.schedule")}</button></div>
+      </div><div class="bay" id="h-bay" style="margin-top:16px"></div></div>
+      <div class="grid two" id="h-cards" style="margin-top:16px"></div>
+      <div class="section-title">${ic("log")} ${t("h.tests")}</div><div class="card flush"><div class="table-wrap" id="h-tests" style="max-height:420px"></div></div>
+      <div class="section-title">${ic("alert")} ${t("h.events")}</div><div class="card flush" id="h-events"></div>`;
   },
   mount() {
     $("#h-settings").onclick = () => { location.hash = "settings"; };
@@ -755,6 +990,12 @@ TABS.health = {
         try { await post(`/api/disks/${d.dev}/test`, { kind: "short" }); } catch (e) { toast(`${d.dev}: ${t(e.message)}`); }
       }
       await loadDisks(); this.update();
+    };
+    $("#h-bay").onclick = (e) => {
+      const a = e.target.closest(".slot");
+      if (!a) return;
+      e.preventDefault();
+      document.getElementById("hc-" + a.querySelector(".nm").textContent)?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
     $("#h-cards").onclick = async (e) => {
       const b = e.target.closest("button[data-act]");
@@ -786,7 +1027,7 @@ TABS.health = {
   async events() {
     try {
       const ev = await api("/api/events");
-      set("h-events", eventsHtml(ev.slice(0, 60)));
+      set("h-events", `<div style="padding:4px 0">${eventsHtml(ev.slice(0, 60))}</div>`);
     } catch { /* */ }
   },
   async loadTrend(dev) {
@@ -801,12 +1042,17 @@ TABS.health = {
     const D = S.disks;
     if (!D) return;
     const nx = D.next || {};
-    set("h-next", [nx.short ? `${t("h.next_short")}: ${fmtTime(nx.short)}` : "", nx.long ? `${t("h.next_long")}: ${fmtTime(nx.long)}` : "", D.schedule?.enabled ? "" : t("h.schedule_off")].filter(Boolean).join(" · "));
-    const disks = Object.values(D.disks).sort((a, b) => a.dev.localeCompare(b.dev));
+    const disks = Object.values(D.disks).sort((a, b) => (a.nvme - b.nvme) || a.dev.localeCompare(b.dev));
+    const cnt = { ok: 0, warning: 0, critical: 0 };
+    for (const d of disks) cnt[d.status] = (cnt[d.status] || 0) + 1;
+    set("h-t1", cnt.critical ? t("h.sum_crit", { n: cnt.critical }) : cnt.warning ? t("h.sum_warn", { n: cnt.warning, total: disks.length }) : t("h.sum_ok", { n: disks.length }));
+    set("h-next", [nx.short ? `${t("h.next_short")}: ${fmtTime(nx.short)}` : "", nx.long ? `${t("h.next_long")}: ${fmtTime(nx.long)}` : "", D.schedule?.enabled === false ? t("h.schedule_off") : ""].filter(Boolean).join(" · "));
+    set("h-counts", ["ok", "warning", "critical"].filter((k) => cnt[k]).map((k) => pill(k, `${cnt[k]} ${t("st." + k).toLowerCase()}`, "lg")).join(""));
+    set("h-bay", bayHtml());
     set("h-cards", disks.length ? disks.map((d) => diskHealthCard(d, this.open.has(d.dev), this.trend?.[d.dev])).join("") : `<div class="card empty">${t("h.loading")}</div>`);
-    set("h-tests", `<table class="t"><tr><th>${t("l.disk")}</th><th>${t("h.kind")}</th><th>${t("h.origin")}</th><th>${t("h.started")}</th><th>${t("h.finished")}</th><th>${t("h.result")}</th><th class="num">LBA</th></tr>${(D.tests || []).map((x) =>
-      `<tr><td>${esc(x.dev)} <span class="faint mono">${esc(x.serial || "")}</span></td><td>${t("test.kind." + x.kind)}</td><td>${t("test.origin." + x.origin)}</td><td>${fmtTime(x.started)}</td><td>${x.finished ? fmtTime(x.finished) : `<span class="pill info">${t("h.running")}</span>`}</td>
-      <td>${x.passed === 1 ? pill("ok", x.result) : x.passed === 0 ? pill("critical", x.result) : esc(x.result || "")}</td><td class="num">${x.lba ?? ""}</td></tr>`).join("") || `<tr><td colspan="7" class="empty">${t("h.no_tests")}</td></tr>`}</table>`);
+    set("h-tests", `<table class="t"><thead><tr><th>${t("l.disk")}</th><th>${t("h.kind")}</th><th>${t("h.origin")}</th><th>${t("h.started")}</th><th>${t("h.finished")}</th><th>${t("h.result")}</th><th class="num">LBA</th></tr></thead><tbody>${(D.tests || []).map((x) =>
+      `<tr><td>${esc(x.dev)} <span class="faint mono">${esc(x.serial || "")}</span></td><td>${t("test.kind." + x.kind)}</td><td>${t("test.origin." + x.origin)}</td><td>${fmtTime(x.started)}</td><td>${x.finished ? fmtTime(x.finished) : pill("info", t("h.running"))}</td>
+      <td>${x.passed === 1 ? pill("ok", x.result) : x.passed === 0 ? pill("critical", x.result) : esc(x.result || "")}</td><td class="num">${x.lba ?? ""}</td></tr>`).join("") || `<tr><td colspan="7" class="empty" style="padding:14px 18px">${t("h.no_tests")}</td></tr>`}</tbody></table>`);
   },
 };
 
@@ -814,62 +1060,79 @@ function diskHealthCard(d, open, trend) {
   const info = d.info || {};
   const tst = d.test || {};
   const st = d.standby && !d.counters ? "standby" : d.status || "unknown";
-  const reasons = (d.reasons || []).map((r) => `<li class="${r.level}">${esc(t(r.key, r.params))}</li>`).join("");
+  const role = diskRole(d.dev);
   const kinds = d.tests_supported || [];
   const nvh = d.nvme_health;
-  const rows = [
-    [t("h.serial"), `<span class="mono">${esc(d.serial || "–")}</span>`],
-    [t("h.firmware"), esc(d.firmware || "–")],
-    [t("h.capacity"), fmtBytes(d.capacity)],
-    d.rpm ? [t("h.rpm"), fmtNum(d.rpm, 0)] : null,
-    [t("h.family"), esc(info.family || d.family || "–") + (info.smr ? " · SMR" : "")],
-    d.pool ? [t("h.pool"), `${esc(d.pool.pool)} · ${t("z.class." + d.pool.class)}`] : [t("h.pool"), `<span class="warn-t">${t("h.not_in_pool")}</span>`],
-    [t("h.temp"), `${fmtTemp(d.temp)}${d.temp_lifetime_max ? ` <span class="faint">(max ${fmtTemp(d.temp_lifetime_max)})</span>` : ""}`],
-    [t("h.poh"), fmtHours(d.power_on_hours)],
-    info.warranty_years ? [t("h.warranty"), `${info.warranty_years} ${t("u.y")}${d.power_on_hours ? ` · ${fmtPct(Math.min(100, (100 * d.power_on_hours) / (info.warranty_years * 8766)), 0)} ${t("h.used")}` : ""}`] : null,
-    [t("h.cycles"), fmtNum(d.power_cycles, 0)],
-    d.load_cycles !== undefined ? [t("h.load_cycles"), `${fmtNum(d.load_cycles, 0)} / 600.000`] : null,
-    [t("h.written"), fmtBytes(d.bytes_written)],
-    [t("h.read"), fmtBytes(d.bytes_read)],
-    d.workload_tb_year !== undefined ? [t("h.workload"), `${fmtNum(d.workload_tb_year, 0)} TB/${t("u.y")}${info.workload_tb_year ? ` / ${info.workload_tb_year} TB/${t("u.y")}` : ""}`] : null,
-    d.interface_speed ? [t("h.link"), esc(d.interface_speed)] : null,
-  ];
-  if (nvh) rows.push([t("h.nvme_used"), fmtPct(nvh.percentage_used, 0)], [t("h.nvme_spare"), `${fmtPct(nvh.available_spare, 0)} (${t("h.thresh")} ${fmtPct(nvh.spare_threshold, 0)})`],
-    [t("h.nvme_media"), fmtNum(nvh.media_errors, 0)], [t("h.nvme_unsafe"), fmtNum(nvh.unsafe_shutdowns, 0)], [t("h.nvme_errlog"), fmtNum(nvh.error_log_entries, 0)]);
-  const ctr = Object.entries(d.counters || {}).filter(([k]) => k !== "percentage_used").map(([k, v]) =>
-    `<div class="temp-chip"><div class="v ${v ? "warn-t" : "ok-t"}">${fmtNum(v, 0)}</div><div class="l">${esc(t("ctr." + k))}</div></div>`).join("");
-  const progress = tst.running ? `<div><div class="muted" style="font-size:12px;margin-bottom:4px">${t("h.test_running", { pct: tst.progress ?? 0 })}</div><div class="progress"><span style="width:${tst.progress || 2}%"></span></div></div>` : "";
-  const pred = (d.prediction || []).map((p) => `<li class="warning">${esc(t("dh.predict", { id: p.id, days: p.days }))}</li>`).join("");
+  const reasons = [...(d.reasons || []).map((r) => esc(t(r.key, r.params))), ...(d.prediction || []).map((p) => esc(t("dh.predict", { id: p.id, days: p.days })))];
+  const vlevel = st === "critical" ? "critical" : reasons.length ? "warning" : "ok";
+  const verdict = `<div class="verdict ${vlevel}">${ic(vlevel === "ok" ? "check" : "alert")}<div>${reasons.length ? (reasons.length === 1 ? reasons[0] : `<ul>${reasons.map((r) => `<li>${r}</li>`).join("")}</ul>`) : t("h.all_good")}</div></div>`;
+  // Nøgletal
+  const warr = info.warranty_years && d.power_on_hours ? Math.min(100, (100 * d.power_on_hours) / (info.warranty_years * 8766)) : null;
+  const tiles = [
+    stat(t("h.temp"), fmtTemp(d.temp), d.temp_lifetime_max ? `max ${fmtTemp(d.temp_lifetime_max)}` : (d.farm?.max_temp ? `max ${fmtTemp(d.farm.max_temp)}` : "")),
+    stat(t("h.poh"), `${fmtNum(d.power_on_hours, 0)} <small>${t("u.h")}</small>`, d.power_on_hours !== undefined ? `${fmtNum(d.power_on_hours / 8766, 1)} ${t("u.y")}` : ""),
+    stat(t("h.written"), fmtBytes(d.bytes_written), d.workload_tb_year !== undefined ? `${fmtNum(d.workload_tb_year, 0)}${info.workload_tb_year ? ` / ${info.workload_tb_year}` : ""} TB/${t("u.y")}` : ""),
+    nvh ? stat(t("h.nvme_used"), fmtPct(nvh.percentage_used, 0), `${t("h.nvme_spare")} ${fmtPct(nvh.available_spare, 0)}`)
+      : warr !== null ? stat(t("h.warranty_used"), fmtPct(warr, 0), `${info.warranty_years} ${t("u.y")} ${t("h.warranty").toLowerCase()}`) : null,
+  ].filter(Boolean).join("");
+  // Fejltællere: én grøn chip, hvis alle er 0.
+  const ctrs = Object.entries(d.counters || {}).filter(([k]) => k !== "percentage_used");
+  const bad = ctrs.filter(([, v]) => v);
+  const ctrHtml = !ctrs.length ? "" : `<div class="chips">${bad.map(([k, v]) => `<span class="ctr bad"><b>${fmtNum(v, 0)}</b>${esc(t("ctr." + k))}</span>`).join("")}
+    ${bad.length ? (ctrs.length > bad.length ? `<span class="ctr">${t("h.rest_zero", { n: ctrs.length - bad.length })}</span>` : "")
+      : `<span class="ctr good">${ic("check")} ${ctrs.length === 1 ? `${esc(t("ctr." + ctrs[0][0]))}: 0` : t("h.all_zero", { n: ctrs.length })}</span>`}</div>`;
+  const progress = tst.running ? `<div><div class="muted small" style="margin-bottom:5px">${t("h.test_running", { pct: tst.progress ?? 0 })}</div><div class="progress"><span style="width:${tst.progress || 2}%"></span></div></div>` : "";
   let more = "";
   if (open) {
-    const farm = d.farm ? kv([[t("farm.poh"), fmtHours(d.farm.power_on_hours)], [t("farm.head_hours"), fmtHours(d.farm.head_flight_hours)],
-      [t("farm.written"), fmtBytes(d.farm.bytes_written)], [t("farm.read"), fmtBytes(d.farm.bytes_read)], [t("farm.max_temp"), fmtTemp(d.farm.max_temp)],
-      [t("farm.shock"), fmtNum(d.farm.shock_events, 0)], [t("farm.realloc"), fmtNum(d.farm.reallocated_sectors, 0)], [t("farm.fields"), fmtNum(d.farm.fields, 0)]]) : "";
+    const rows = [
+      [t("h.serial"), `<span class="mono">${esc(d.serial || "–")}</span>`], [t("h.firmware"), esc(d.firmware || "–")], [t("h.capacity"), fmtBytes(d.capacity)],
+      d.rpm ? [t("h.rpm"), fmtNum(d.rpm, 0)] : null, [t("h.family"), esc(info.family || d.family || "–") + (info.smr ? " · SMR" : "")],
+      [t("h.pool"), role.kind === "pool" ? `${esc(role.pool)} · ${esc(role.label)}` : `<span class="${role.kind === "free" ? "warn-t" : ""}">${esc(role.label)}</span>`],
+      [t("h.cycles"), fmtNum(d.power_cycles, 0)], d.load_cycles !== undefined ? [t("h.load_cycles"), `${fmtNum(d.load_cycles, 0)} / 600.000`] : null,
+      [t("h.read"), fmtBytes(d.bytes_read)], d.interface_speed ? [t("h.link"), esc(d.interface_speed)] : null,
+      info.warranty_years ? [t("h.warranty"), `${info.warranty_years} ${t("u.y")}`] : null,
+    ];
+    if (nvh) rows.push([t("h.nvme_media"), fmtNum(nvh.media_errors, 0)], [t("h.nvme_unsafe"), fmtNum(nvh.unsafe_shutdowns, 0)], [t("h.nvme_errlog"), fmtNum(nvh.error_log_entries, 0)]);
+    const F = d.farm || {};
+    const farm = d.farm ? kv([
+      F.power_on_hours !== null && F.power_on_hours !== undefined ? [t("farm.poh"), fmtHours(F.power_on_hours)] : null,
+      [t("farm.head_hours"), fmtHours(F.head_flight_hours)],
+      [t("farm.written"), fmtBytes(F.bytes_written)], [t("farm.read"), fmtBytes(F.bytes_read)],
+      [t("farm.temps"), `${fmtTemp(F.min_temp)} – ${fmtTemp(F.max_temp)}${F.temp_limit ? ` <span class="faint">(${t("farm.limit")} ${fmtTemp(F.temp_limit)})</span>` : ""}`],
+      F.over_temp_time !== null && F.over_temp_time !== undefined ? [t("farm.over_temp"), fmtNum(F.over_temp_time, 0)] : null,
+      [t("farm.realloc"), fmtNum(F.reallocated_sectors, 0)], [t("farm.candidates"), fmtNum(F.realloc_candidates, 0)],
+      [t("farm.unrecoverable"), fmtNum(F.unrecoverable, 0)], [t("farm.recovery"), fmtNum(F.read_recovery, 0)],
+      F.shock_events !== null && F.shock_events !== undefined ? [t("farm.shock"), fmtNum(F.shock_events, 0)] : null,
+      [t("farm.fields"), fmtNum(F.fields, 0)]], "cols") : "";
     const attrs = (d.attrs || []).map((a) => `<tr class="${a.thresh && a.value <= a.thresh ? "crit-t" : ""}"><td class="num">${a.id}</td><td>${esc(a.name)}</td><td class="num">${a.value}</td><td class="num">${a.worst}</td><td class="num">${a.thresh}</td>
-      <td class="num">${fmtNum(a.counter, 0)}${a.extra?.ops !== undefined ? ` <span class="faint">/ ${fmtCount(a.extra.ops)} ops</span>` : ""}</td><td class="mono faint">${esc(a.raw_string)}</td><td>${a.prefailure ? "pre-fail" : ""}</td></tr>`).join("");
+      <td class="num">${fmtNum(a.counter, 0)}${a.extra?.ops !== undefined ? ` <span class="faint">/ ${fmtCount(a.extra.ops)} ops</span>` : ""}</td><td class="mono faint">${esc(a.raw_string)}</td><td class="dim">${a.prefailure ? "pre-fail" : ""}</td></tr>`).join("");
     const log = (d.selftest_log || []).map((e) => `<tr><td>${esc(e.type)}</td><td>${e.passed ? pill("ok", e.result) : pill(e.passed === false ? "critical" : "info", e.result)}</td><td class="num">${fmtNum(e.hours, 0)}</td><td class="num">${e.lba ?? ""}</td></tr>`).join("");
     const tr = trend && trend.length ? trendTable(trend) : `<div class="empty">${t("h.trend_wait")}</div>`;
-    more = `<div style="margin-top:6px">${d.farm ? `<div class="section-title">${t("h.farm")}</div>${farm}` : ""}
-      <div class="section-title">${t("h.trend")}</div>${tr}
-      ${attrs ? `<div class="section-title">${t("h.attrs")}</div><div class="table-wrap" style="max-height:340px"><table class="t"><tr><th class="num">ID</th><th>${t("l.name")}</th><th class="num">${t("h.value")}</th><th class="num">${t("h.worst")}</th><th class="num">${t("h.thresh")}</th><th class="num">${t("h.counter")}</th><th>Raw</th><th></th></tr>${attrs}</table></div>` : ""}
-      <div class="section-title">${t("h.selftest_log")}</div>${log ? `<table class="t"><tr><th>${t("h.kind")}</th><th>${t("h.result")}</th><th class="num">${t("h.at_hours")}</th><th class="num">LBA</th></tr>${log}</table>` : `<div class="empty">${t("h.no_tests")}</div>`}
-      <div style="margin-top:8px"><a href="/api/disks/${esc(d.dev)}/raw" target="_blank" rel="noopener">${t("h.raw")}</a></div></div>`;
+    more = `<div>${kv(rows, "cols")}
+      ${d.farm ? `<div class="sub-title">${t("h.farm")}</div>${farm}` : ""}
+      <div class="sub-title">${t("h.trend")}</div>${tr}
+      ${attrs ? `<div class="sub-title">${t("h.attrs")}</div><div class="table-wrap" style="max-height:340px"><table class="t"><thead><tr><th class="num">ID</th><th>${t("l.name")}</th><th class="num">${t("h.value")}</th><th class="num">${t("h.worst")}</th><th class="num">${t("h.thresh")}</th><th class="num">${t("h.counter")}</th><th>Raw</th><th></th></tr></thead><tbody>${attrs}</tbody></table></div>` : ""}
+      <div class="sub-title">${t("h.selftest_log")}</div>${log ? `<table class="t"><thead><tr><th>${t("h.kind")}</th><th>${t("h.result")}</th><th class="num">${t("h.at_hours")}</th><th class="num">LBA</th></tr></thead><tbody>${log}</tbody></table>` : `<div class="empty">${t("h.no_tests")}</div>`}
+      <div style="margin-top:10px" class="small"><a href="/api/disks/${esc(d.dev)}/raw" target="_blank" rel="noopener">${t("h.raw")}</a></div></div>`;
   }
-  return `<div class="card disk-card">
-    <div class="disk-head"><div><div class="name">${esc(d.dev)} ${d.nvme ? "· NVMe" : ""}</div><div class="model">${esc(d.model || "")}</div></div>
-      <div style="text-align:right">${pill(st, t("st." + st))}${d.standby ? `<div class="faint" style="font-size:11px;margin-top:4px">${t("h.standby_note")}</div>` : ""}</div></div>
-    ${reasons || pred ? `<ul class="reasons">${reasons}${pred}</ul>` : `<div class="ok-t">${t("h.all_good")}</div>`}
-    ${ctr ? `<div class="chips">${ctr}</div>` : ""}
+  return `<div class="card disk-card ${vlevel === "ok" ? "" : vlevel}" id="hc-${esc(d.dev)}">
+    <div class="disk-head"><div class="ico">${ic(d.nvme ? "nvme" : "hdd")}</div>
+      <div style="min-width:0"><div class="name">${esc(d.dev)} <span class="tag">${d.nvme ? "NVMe" : d.rpm ? "HDD" : "SSD"} · ${fmtBytes(d.capacity, 0)}</span><span class="tag">${esc(role.label)}</span></div>
+        <div class="model">${esc(d.model || "")}${info.family || d.family ? ` · ${esc(info.family || d.family)}` : ""}</div></div>
+      <div class="right">${pill(st, t("st." + st), "lg")}${d.standby ? `<div class="faint" style="font-size:11px;margin-top:4px">${t("h.standby_note")}</div>` : ""}</div></div>
+    ${verdict}
+    ${tiles ? `<div class="stat-row">${tiles}</div>` : ""}
+    ${ctrHtml}
     ${progress}
-    ${kv(rows)}
-    <div class="chips">
-      ${kinds.map((k) => `<button class="btn sm" data-act="test" data-kind="${k}" data-dev="${esc(d.dev)}" ${tst.running ? "disabled" : ""}>${t("h.run_" + k)}</button>`).join("")}
+    ${more}
+    <div class="disk-actions">
+      ${!kinds.length && !d.error ? `<span class="faint small">${t("h.no_selftest")}</span>` : ""}
+      ${kinds.map((k) => `<button class="btn sm" data-act="test" data-kind="${k}" data-dev="${esc(d.dev)}" ${tst.running ? "disabled" : ""}>${ic("play")}${t("h.run_" + k)}</button>`).join("")}
       ${tst.running ? `<button class="btn sm danger" data-act="abort" data-dev="${esc(d.dev)}">${t("h.abort")}</button>` : ""}
-      <button class="btn sm" data-act="refresh" data-dev="${esc(d.dev)}" title="${esc(t("h.refresh_help"))}">${t("h.refresh")}</button>
+      <button class="btn sm" data-act="refresh" data-dev="${esc(d.dev)}" title="${esc(t("h.refresh_help"))}">${ic("refresh")}${t("h.refresh")}</button>
       <button class="btn sm" data-act="more" data-dev="${esc(d.dev)}">${open ? t("h.less") : t("h.more")}</button>
-    </div>
-    <div class="faint" style="font-size:11px">${t("h.read_at")} ${fmtTime(d.t)} · ${t("h.history_points", { n: d.history_points || 0 })}</div>
-    ${more}</div>`;
+      <span class="faint">${t("h.read_at")} ${fmtTime(d.t)}</span>
+    </div></div>`;
 }
 
 function trendTable(h) {
@@ -883,14 +1146,15 @@ function trendTable(h) {
     return `<td class="num ${dlt > 0 ? "warn-t" : "faint"}">${dlt === null ? "–" : (dlt > 0 ? "+" : "") + fmtNum(dlt, 0)}</td>`;
   }).join("")}</tr>`).join("");
   const temps = h.map(([, x]) => x.temp).filter((x) => x !== null && x !== undefined);
-  return `<table class="t"><tr><th>${t("h.counter")}</th><th class="num">${t("h.now")}</th>${cols.map((c) => `<th class="num">Δ ${c} ${t("u.d")}</th>`).join("")}</tr>${rows}</table>
-    ${temps.length ? `<div class="muted" style="margin-top:6px">${t("h.temp_range", { min: Math.min(...temps), max: Math.max(...temps), n: h.length })}</div>` : ""}`;
+  return `<table class="t"><thead><tr><th>${t("h.counter")}</th><th class="num">${t("h.now")}</th>${cols.map((c) => `<th class="num">Δ ${c} ${t("u.d")}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
+    ${temps.length ? `<div class="help">${t("h.temp_range", { min: Math.min(...temps), max: Math.max(...temps), n: h.length })}</div>` : ""}`;
 }
 
 function eventsHtml(ev) {
-  if (!ev.length) return `<div class="empty">${t("ev.none")}</div>`;
-  return `<table class="t">${ev.map((e) => `<tr><td style="width:140px">${fmtTime(e.ts)}</td><td style="width:90px">${pill(e.level, t("lvl." + e.level))}</td><td>${esc(e.subject || "")}</td><td style="white-space:normal">${esc(t(e.key, e.params))}${
-    e.params?.reasons?.length ? `<div class="faint">${e.params.reasons.map((r) => esc(t(r.key, r.params))).join(" · ")}</div>` : ""}</td></tr>`).join("")}</table>`;
+  if (!ev.length) return `<div class="empty" style="padding:14px 18px">${t("ev.none")}</div>`;
+  return `<table class="t"><tbody>${ev.map((e) => `<tr><td style="width:1%;vertical-align:top" class="dim">${fmtTime(e.ts)}</td><td style="width:1%;vertical-align:top">${pill(e.level, t("lvl." + e.level))}</td>
+    <td style="white-space:normal"><b style="font-weight:600">${esc(e.subject || "")}</b> · ${esc(t(e.key, e.params))}${
+    e.params?.reasons?.length ? `<div class="faint small">${e.params.reasons.map((r) => esc(t(r.key, r.params))).join(" · ")}</div>` : ""}</td></tr>`).join("")}</tbody></table>`;
 }
 
 async function confirmDlg(title, text) {
@@ -904,78 +1168,92 @@ async function loadDisks() {
   try { S.disks = await api("/api/disks"); } catch { /* */ }
 }
 
+const KIND_ORDER = ["physical", "vpn", "bridge", "virtual"];
 TABS.network = {
   render() {
-    const nets = Object.entries(S.sample?.net || {}).filter(([n, v]) => v.kind !== "veth" && !hiddenIface(n))
-      .sort((a, b) => ["physical", "vpn", "bridge", "virtual"].indexOf(a[1].kind) - ["physical", "vpn", "bridge", "virtual"].indexOf(b[1].kind));
-    this.names = nets.map(([n]) => n);
-    return `<div class="grid wide">${nets.map(([n, v]) => card(n, `<div id="n-${cssId(n)}-c"></div><div id="n-${cssId(n)}-kv" style="margin-top:10px"></div>`, v.kind === "physical" ? "" : "", `<span id="n-${cssId(n)}-s"></span>`)).join("")}
-      ${card(t("c.tcp"), `<div id="n-tcp"></div><div id="n-tcp-kv" style="margin-top:10px"></div>`)}
-      ${card(t("c.smb"), `<div id="n-smb"></div>`, "span2")}</div>`;
+    const all = Object.entries(S.sample?.net || {}).filter(([n, v]) => v.kind !== "veth" && !hiddenIface(n))
+      .sort((a, b) => KIND_ORDER.indexOf(a[1].kind) - KIND_ORDER.indexOf(b[1].kind));
+    // Aktive interfaces får en graf; resten samles i en lille tabel.
+    const active = ([, v]) => v.state === "up" || (v.rx_total || 0) + (v.tx_total || 0) > 1e6;
+    this.names = all.filter(active).map(([n]) => n);
+    this.others = all.filter((x) => !active(x)).map(([n]) => n);
+    return `<div class="grid two">${this.names.map((n) => card(n, `<div id="n-${cssId(n)}-c"></div><div class="stat-row" id="n-${cssId(n)}-s" style="margin-top:12px"></div>`, "", `<span id="n-${cssId(n)}-h"></span>`, "network")).join("")}</div>
+      ${this.others.length ? card(t("n.other_ifaces"), `<div id="n-others"></div>`, "flush") : ""}
+      <div class="grid two">
+        ${card(t("c.tcp"), `<div id="n-tcp"></div><div class="stat-row" id="n-tcp-s" style="margin-top:12px"></div>`, "", "", "link")}
+        ${card(t("c.smb"), `<div id="n-smb"></div>`, "", "", "users")}
+      </div>`;
   },
   mount() {
-    for (const n of this.names) chartIn(`n-${cssId(n)}-c`, [{ key: `net.${n}.rx`, label: t("l.rx") }, { key: `net.${n}.tx`, label: t("l.tx") }], { fmt: "rate" });
-    chartIn("n-tcp", [{ key: "tcp.estab", label: t("n.estab") }, { key: "tcp.retrans", label: t("n.retrans") }], { fmt: "num" });
+    for (const n of this.names) chartIn(`n-${cssId(n)}-c`, [{ key: `net.${n}.rx`, label: t("l.rx"), color: C.rx }, { key: `net.${n}.tx`, label: t("l.tx"), color: C.tx }], { fmt: "rate" });
+    chartIn("n-tcp", [{ key: "tcp.estab", label: t("n.estab"), color: C.cpu }, { key: "tcp.retrans", label: t("n.retrans"), color: C.crit }], { fmt: "num" });
   },
   update(s) {
+    const speed = (v) => (v.speed ? (v.speed >= 1000 ? fmtNum(v.speed / 1000, 1) + " Gbit/s" : v.speed + " Mbit/s") : "");
     for (const n of this.names || []) {
       const v = s.net[n];
       if (!v) continue;
-      set(`n-${cssId(n)}-s`, `${t("n.kind." + v.kind)} · ${v.state === "up" ? pill("ok", "up") : pill("unknown", v.state || "?")}${v.speed ? ` · ${v.speed >= 1000 ? fmtNum(v.speed / 1000, 1) + " Gbit/s" : v.speed + " Mbit/s"}` : ""}`);
+      set(`n-${cssId(n)}-h`, `<span class="tag">${t("n.kind." + v.kind)}</span>${speed(v) ? `<span class="tag">${speed(v)}</span>` : ""}${v.state === "up" ? pill("ok", "up") : pill("unknown", v.state || "?")}`);
       const util = v.speed ? Math.max(v.rx || 0, v.tx || 0) * 8 / (v.speed * 1e6) * 100 : null;
-      set(`n-${cssId(n)}-kv`, kv([[t("l.rx"), `${fmtRate(v.rx)} · ${fmtNum(v.rxp, 0)} pkt/s`], [t("l.tx"), `${fmtRate(v.tx)} · ${fmtNum(v.txp, 0)} pkt/s`],
-        util !== null ? [t("n.util"), fmtPct(util)] : null, [t("n.total"), `↓ ${fmtBytes(v.rx_total)} · ↑ ${fmtBytes(v.tx_total)}`],
-        [t("n.errors"), `${fmtNum(v.errors, 0)} / ${fmtNum(v.drops, 0)}`], ["MTU", v.mtu ?? "–"]]));
+      set(`n-${cssId(n)}-s`, [stat(t("l.rx"), fmtRate(v.rx), `${fmtNum(v.rxp, 0)} pkt/s`), stat(t("l.tx"), fmtRate(v.tx), `${fmtNum(v.txp, 0)} pkt/s`),
+        util !== null ? stat(t("n.util"), fmtPct(util), "") : null, stat(t("n.total"), `↓ ${fmtBytes(v.rx_total)}`, `↑ ${fmtBytes(v.tx_total)}`),
+        stat(t("n.errors"), `${fmtNum(v.errors, 0)} / ${fmtNum(v.drops, 0)}`, `MTU ${v.mtu ?? "–"}`)].filter(Boolean).join(""));
     }
+    if (this.others?.length) set("n-others", `<table class="t"><thead><tr><th>${t("l.name")}</th><th>${t("sy.type")}</th><th>${t("n.state")}</th><th class="num">${t("n.total")}</th><th class="num">${t("n.errors")}</th><th class="num">MTU</th></tr></thead><tbody>${this.others.map((n) => {
+      const v = s.net[n] || {};
+      return `<tr><td>${esc(n)}</td><td class="dim">${t("n.kind." + v.kind)}</td><td>${pill("unknown", v.state || "?")}</td><td class="num">↓ ${fmtBytes(v.rx_total)} · ↑ ${fmtBytes(v.tx_total)}</td><td class="num">${fmtNum(v.errors, 0)} / ${fmtNum(v.drops, 0)}</td><td class="num dim">${v.mtu ?? "–"}</td></tr>`;
+    }).join("")}</tbody></table>`);
     const tc = s.tcp || {};
-    set("n-tcp-kv", kv([[t("n.estab"), fmtNum(tc.estab, 0)], [t("n.retrans"), `${fmtNum(tc.retrans, 1)} /s (${fmtPct(tc.retrans_pct, 2)})`],
-      [t("n.opens"), `${fmtNum(tc.active, 1)} / ${fmtNum(tc.passive, 1)} /s`]]));
+    set("n-tcp-s", [stat(t("n.estab"), fmtNum(tc.estab, 0)), stat(t("n.retrans"), `${fmtNum(tc.retrans, 1)} /s`, fmtPct(tc.retrans_pct, 2)),
+      stat(t("n.opens"), `${fmtNum(tc.active, 1)} / ${fmtNum(tc.passive, 1)}`, "/s")].join(""));
     const smb = S.sys?.smb;
     set("n-smb", smb === null || smb === undefined ? `<div class="empty">${t("na.smb")}</div>` :
-      `<table class="t"><tr><th>${t("n.user")}</th><th>${t("n.machine")}</th><th>${t("n.protocol")}</th><th>${t("n.encrypted")}</th></tr>${(smb.sessions || []).map((x) =>
-        `<tr><td>${esc(x.user)}</td><td>${esc(x.machine || x.host)}</td><td>${esc(x.version)}</td><td>${esc(x.encrypted || "–")}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">${t("n.no_sessions")}</td></tr>`}</table>
-      ${(smb.shares || []).length ? `<div class="section-title">${t("n.shares")}</div><table class="t">${smb.shares.map((x) => `<tr><td>${esc(x.share)}</td><td>${esc(x.machine)}</td><td>${esc(x.connected)}</td></tr>`).join("")}</table>` : ""}
-      ${(smb.files || []).length ? `<div class="section-title">${t("n.open_files")} (${smb.files.length})</div><div class="table-wrap" style="max-height:300px"><table class="t">${smb.files.map((x) => `<tr><td class="mono">${esc(x.path)}</td><td>${esc(x.mode || "")}</td></tr>`).join("")}</table></div>` : ""}`);
+      `<table class="t"><thead><tr><th>${t("n.user")}</th><th>${t("n.machine")}</th><th>${t("n.protocol")}</th><th>${t("n.encrypted")}</th></tr></thead><tbody>${(smb.sessions || []).map((x) =>
+        `<tr><td>${esc(x.user)}</td><td>${esc(x.machine || x.host)}</td><td>${esc(x.version)}</td><td>${esc(x.encrypted || "–")}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">${t("n.no_sessions")}</td></tr>`}</tbody></table>
+      ${(smb.shares || []).length ? `<div class="sub-title">${t("n.shares")}</div><table class="t"><tbody>${smb.shares.map((x) => `<tr><td>${esc(x.share)}</td><td>${esc(x.machine)}</td><td>${esc(x.connected)}</td></tr>`).join("")}</tbody></table>` : ""}
+      ${(smb.files || []).length ? `<div class="sub-title">${t("n.open_files")} (${smb.files.length})</div><div class="table-wrap" style="max-height:300px"><table class="t"><tbody>${smb.files.map((x) => `<tr><td class="mono">${esc(x.path)}</td><td>${esc(x.mode || "")}</td></tr>`).join("")}</tbody></table></div>` : ""}`);
   },
 };
 const cssId = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, "_");
 
+const TEMP_GROUPS = [["cpu", "cpu"], ["gpu", "gpu"], ["ram", "memory"], ["nvme", "nvme"], ["hdd", "hdd"], ["net", "network"], ["other", "sensors"]];
 TABS.sensors = {
   render() {
-    return `<div class="grid wide">${card(t("c.temp_hist"), `<div id="se-chart" class="tall"></div>`, "span2")}
-      ${card(t("c.sensors"), `<div id="se-table"></div>`, "span2")}
-      ${card(t("c.fans"), `<div id="se-fans"></div>`)}</div>`;
+    return `${card(t("c.temp_hist"), `<div id="se-chart" class="tall"></div>`, "", "", "sensors")}
+      <div class="temp-groups" id="se-groups" style="margin-top:16px"></div>
+      <div class="grid two">
+        ${card(t("c.sensors_other"), `<div id="se-other"></div>`, "", "", "bolt")}
+        ${card(t("c.fans"), `<div id="se-fans"></div>`, "", "", "fan")}
+      </div>`;
   },
   mount() {
-    chartIn("se-chart", () => (S.sample?.sensors || []).filter((x) => x.kind === "temp").map((x) => ({ key: "sensor." + sensorKey(x), label: sensorLabel(x) })), { fmt: "temp", size: "tall" });
+    // Kun de vigtigste sensorer i grafen (én pr. komponent), så den kan læses.
+    const keyLabel = (x) => x.chip === "k10temp" || x.chip === "coretemp" || (x.chip === "amdgpu" && x.label === "edge") || (x.chip === "nvme" && x.label === "Composite") || x.chip === "spd5118";
+    chartIn("se-chart", () => (S.sample?.sensors || []).filter((x) => x.kind === "temp" && keyLabel(x)).map((x) => ({ key: "sensor." + sensorKey(x), label: sensorLabel(x) })), { fmt: "temp", size: "tall" });
   },
   update(s) {
-    const rows = (s.sensors || []).map((x) => {
-      const f = { temp: fmtTemp, fan: (v) => fmtNum(v, 0) + " RPM", in: (v) => fmtNum(v, 3) + " V", power: fmtW, curr: (v) => fmtNum(v, 2) + " A" }[x.kind] || fmtNum;
-      const cls = x.crit && x.value >= x.crit ? "crit-t" : x.max && x.value >= x.max ? "warn-t" : "";
-      return `<tr><td>${esc(sensorLabel(x))}</td><td class="mono faint">${esc(x.chip)} ${esc(x.dev)}</td><td>${esc(t("se.kind." + x.kind))}</td><td class="num ${cls}">${f(x.value)}</td>
-        <td class="num">${x.max !== undefined ? f(x.max) : ""}</td><td class="num">${x.crit !== undefined ? f(x.crit) : ""}</td></tr>`;
-    }).join("");
-    set("se-table", `<table class="t"><tr><th>${t("l.name")}</th><th>${t("se.chip")}</th><th>${t("se.type")}</th><th class="num">${t("h.value")}</th><th class="num">Max</th><th class="num">${t("se.crit")}</th></tr>${rows}</table>`);
+    const g = tempGroups(s);
+    set("se-groups", TEMP_GROUPS.filter(([k]) => g[k].length).map(([k, icon]) => card(t("se.g." + k), g[k].map((x) => tempMeter(x, true)).join(""), "", "", icon)).join(""));
+    const other = (s.sensors || []).filter((x) => x.kind !== "temp" && x.kind !== "fan");
+    const f = { in: (v) => fmtNum(v, 3) + " V", power: fmtW, curr: (v) => fmtNum(v, 2) + " A" };
+    set("se-other", other.length ? `<table class="t"><tbody>${other.map((x) => `<tr><td>${esc(sensorLabel(x))}</td><td class="dim">${esc(t("se.kind." + x.kind))}</td><td class="num">${(f[x.kind] || fmtNum)(x.value)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">${t("na")}</div>`);
     const fans = (s.sensors || []).filter((x) => x.kind === "fan");
-    set("se-fans", fans.length ? fans.map((x) => `<div>${esc(sensorLabel(x))}: ${fmtNum(x.value, 0)} RPM</div>`).join("") : `<div class="muted">${t("se.no_fans")}</div>`);
+    set("se-fans", fans.length ? fans.map((x) => `<div class="meter"><span class="n">${esc(sensorLabel(x))}</span><span></span><span class="x">${fmtNum(x.value, 0)} RPM</span></div>`).join("") : `<div class="muted">${t("se.no_fans")}</div>`);
   },
 };
-function sensorKey(x) {
-  const lbl = x.label || x.id.split(".").pop();
-  return `${x.chip}-${x.disk || x.dev || ""}-${x.kind}-${lbl}`.replace(/[^A-Za-z0-9_.:+-]/g, "_");
-}
 
 TABS.system = {
   render() {
-    return `<div class="grid wide">
-      ${card(t("c.system"), `<div id="sy-info"></div>`)}
-      ${card(t("c.disks_all"), `<div id="sy-disks"></div>`)}
-      ${card(t("c.units"), `<div id="sy-units"></div>`)}
-      ${card(t("c.ssh"), `<div id="sy-ssh"></div>`)}
-      ${card(t("c.kernel"), `<div id="sy-kernel" class="table-wrap" style="max-height:320px"></div>`, "span2")}
-      ${card(t("c.zfs_events"), `<div id="sy-zev" class="table-wrap" style="max-height:320px"></div>`)}
-      ${card(t("c.events"), `<div id="sy-events" class="table-wrap" style="max-height:320px"></div>`)}
+    return `<div class="grid two">
+      ${card(t("c.system"), `<div id="sy-info"></div>`, "", "", "system")}
+      ${card(t("c.disks_all"), `<div id="sy-disks"></div>`, "", "", "hdd")}
+      ${card(t("c.units"), `<div id="sy-units"></div>`, "", "", "alert")}
+      ${card(t("c.ssh"), `<div id="sy-ssh"></div>`, "", "", "users")}
+    </div>
+    ${card(t("c.kernel"), `<div id="sy-kernel" class="table-wrap" style="max-height:360px"></div>`, "", `<span id="sy-kernel-n"></span>`, "log")}
+    <div class="grid two">
+      ${card(t("c.zfs_events"), `<div id="sy-zev" class="table-wrap" style="max-height:320px"></div>`, "", "", "zfs")}
+      ${card(t("c.events"), `<div id="sy-events" class="table-wrap" style="max-height:320px"></div>`, "", "", "log")}
     </div>`;
   },
   mount() {
@@ -988,14 +1266,18 @@ TABS.system = {
     const os = si.os || {};
     set("sy-info", kv([[t("sy.host"), esc(os.hostname)], ["OS", esc(os.os)], ["umbrelOS", esc(os.umbrel || "–")], [t("sy.kernel"), esc(os.kernel)],
       ["CPU", esc(S.meta.cpu_model)], [t("l.uptime"), fmtDur(s.uptime)], [t("sy.boot"), fmtTime(s.boot)],
-      [t("sy.app"), `${esc(si.app?.version)} · DB ${fmtBytes(si.app?.db_size)} · ${si.app?.metrics} ${t("sy.metrics")}`]]));
-    const inPool = new Set((si.zfs?.pools || []).flatMap((p) => p.vdevs.map((v) => v.disk)));
-    set("sy-disks", `<table class="t"><tr><th>${t("l.disk")}</th><th>${t("l.model")}</th><th class="num">${t("h.capacity")}</th><th>${t("sy.type")}</th><th>${t("sy.use")}</th></tr>${(si.disks || []).map((d) =>
-      `<tr><td>${esc(d.name)}</td><td>${esc(d.model)}</td><td class="num">${fmtBytes(d.size)}</td><td>${d.rotational ? "HDD" : "SSD"} ${esc(d.tran || "")}</td><td>${d.name === si.system_disk ? t("sy.system_disk") : inPool.has(d.name) ? t("sy.in_pool") : `<span class="warn-t">${t("h.not_in_pool")}</span>`}</td></tr>`).join("")}</table>`);
-    set("sy-units", (si.failed_units || []).length ? `<table class="t">${si.failed_units.map((u) => `<tr><td class="crit-t">${esc(u.unit)}</td><td>${esc(u.desc)}</td></tr>`).join("")}</table>` : `<div class="ok-t">${t("sy.no_failed")}</div>`);
-    set("sy-ssh", (si.ssh || []).length ? `<table class="t">${si.ssh.map((x) => `<tr><td>${esc(x.user)}</td><td>${esc(x.tty)}</td><td>${esc(x.since)}</td><td>${esc(x.from)}</td></tr>`).join("")}</table>` : `<div class="empty">${t("sy.no_ssh")}</div>`);
-    set("sy-kernel", (si.kernel || []).length ? `<div class="mono">${si.kernel.slice().reverse().map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : `<div class="ok-t">${t("sy.no_kernel")}</div>`);
-    set("sy-zev", (si.zfs_events || []).length ? `<table class="t">${si.zfs_events.slice().reverse().map((e) => `<tr><td>${esc(e.time)}</td><td class="mono">${esc(e.class)}</td></tr>`).join("")}</table>` : `<div class="empty">${t("sy.no_zev")}</div>`);
+      [t("sy.app"), `${si.app?.version ? esc(si.app.version) + " · " : ""}DB ${fmtBytes(si.app?.db_size)} · ${fmtNum(si.app?.metrics, 0)} ${t("sy.metrics")}`]]));
+    set("sy-disks", `<div style="overflow-x:auto;margin:0 -18px"><table class="t"><thead><tr><th>${t("l.disk")}</th><th>${t("l.model")}</th><th class="num">${t("h.capacity")}</th><th>${t("sy.type")}</th><th>${t("sy.use")}</th></tr></thead><tbody>${(si.disks || []).map((d) => {
+      const r = diskRole(d.name);
+      return `<tr><td>${esc(d.name)}</td><td class="dim">${esc(d.model)}</td><td class="num">${fmtBytes(d.size)}</td><td class="dim">${d.rotational ? "HDD" : "SSD"} ${esc(d.tran || "")}</td><td>${r.kind === "free" ? `<span class="warn-t">${esc(r.label)}</span>` : esc(r.label)}</td></tr>`;
+    }).join("")}</tbody></table></div>`);
+    set("sy-units", (si.failed_units || []).length ? `<table class="t"><tbody>${si.failed_units.map((u) => `<tr><td class="crit-t">${esc(u.unit)}</td><td>${esc(u.desc)}</td></tr>`).join("")}</tbody></table>` : `<div class="verdict">${ic("check")}<div>${t("sy.no_failed")}</div></div>`);
+    set("sy-ssh", (si.ssh || []).length ? `<table class="t"><tbody>${si.ssh.map((x) => `<tr><td>${esc(x.user)}</td><td class="dim">${esc(x.tty)}</td><td class="dim">${esc(x.since)}</td><td>${esc(x.from)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">${t("sy.no_ssh")}</div>`);
+    const kl = (si.kernel || []).map((k) => (typeof k === "string" ? { time: "", msg: k, count: 1 } : k));
+    set("sy-kernel-n", kl.length ? `${kl.reduce((a, k) => a + k.count, 0)} · ${kl.length} ${t("sy.unique")}` : "");
+    set("sy-kernel", kl.length ? `<div class="log">${kl.slice().reverse().map((k) => `<div class="ln"><span class="tm">${esc(k.time)}</span><span>${esc(k.msg)}</span>${k.count > 1 ? `<span class="cnt" title="${esc(t("sy.first_seen"))} ${esc(k.first)}">×${k.count}</span>` : "<span></span>"}</div>`).join("")}</div>`
+      : `<div class="verdict">${ic("check")}<div>${t("sy.no_kernel")}</div></div>`);
+    set("sy-zev", (si.zfs_events || []).length ? `<table class="t"><tbody>${si.zfs_events.slice().reverse().map((e) => `<tr><td class="dim" style="width:180px">${esc(e.time)}</td><td class="mono">${esc(e.class.replace(/^sysevent\.fs\.zfs\./, ""))}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">${t("sy.no_zev")}</div>`);
   },
 };
 
@@ -1028,7 +1310,7 @@ TABS.settings = {
       <label>${t("st.price")}</label><div><input type="number" step="0.01" min="0" name="price_kwh" style="width:100px"> <input type="text" name="currency" style="width:70px"> / kWh</div>
       <label>${t("st.hidden_ifaces")}</label><input type="text" name="hidden_ifaces">
       <div class="hint">${t("st.hidden_hint")}</div>
-      <div></div><div style="display:flex;gap:8px"><button class="btn primary" type="submit">${t("b.save")}</button><button class="btn" type="button" id="st-test">${t("st.test_webhook")}</button></div>`;
+      <div></div><div style="display:flex;gap:8px;margin-top:6px"><button class="btn primary" type="submit">${t("b.save")}</button><button class="btn" type="button" id="st-test">${t("st.test_webhook")}</button></div>`;
     const E = f.elements;
     E.sched_enabled.checked = sc.enabled; E.short_enabled.checked = sc.short.enabled; E.short_weekday.value = sc.short.weekday; E.short_hour.value = sc.short.hour;
     E.long_enabled.checked = sc.long.enabled; E.long_weekday.value = sc.long.weekday; E.long_hour.value = sc.long.hour; E.long_end.value = sc.long.window_end;
@@ -1058,28 +1340,72 @@ TABS.settings = {
   update() {},
 };
 
-const TAB_ORDER = ["overview", "performance", "processes", "apps", "memory", "zfs", "disks", "health", "network", "sensors", "system", "settings"];
+// --- Navigation (sidebjælke med live-tal) --------------------------------------------------
 
-// --- Navigation og live-strøm ----------------------------------------------------------
-
+const NAV = [
+  ["nav.monitor", ["overview", "performance", "processes", "apps", "memory"]],
+  ["nav.storage", ["zfs", "disks", "health"]],
+  ["nav.system", ["network", "sensors", "system"]],
+];
+// Værdi og sparkline pr. menupunkt, som i Windows' Jobliste.
+const NAV_LIVE = {
+  performance: { color: C.cpu, max: 100, v: (s) => s.cpu?.busy, f: (v) => fmtPct(v, 0) },
+  memory: { color: C.mem, max: 100, v: (s) => memPct(s.mem), f: (v) => fmtPct(v, 0) },
+  zfs: { color: C.arc, max: 100, v: (s) => s.arc?.hit_pct, f: (v) => fmtPct(v, 0) },
+  disks: { color: C.read, v: (s) => sumBy(s.disks, (d) => (d.read || 0) + (d.write || 0)), f: fmtRate },
+  network: { color: C.rx, v: (s) => physNets(s).reduce((a, [, x]) => a + (x.rx || 0) + (x.tx || 0), 0), f: fmtRate },
+  sensors: { color: C.temp, max: 100, v: (s) => cpuTemp(s), f: fmtTemp },
+};
+function navItem(id) {
+  const live = NAV_LIVE[id];
+  return `<button class="nav ${S.tab === id ? "on" : ""}" data-tab="${id}">${ic(id)}<span class="lbl">${t("tab." + id)}</span><span class="val" id="nv-${id}"></span>
+    ${live ? `<canvas class="spark" id="sp-${id}"></canvas>` : ""}</button>`;
+}
 function renderTabs() {
-  const worst = Object.values(S.disks?.disks || {}).reduce((w, d) => (d.status === "critical" ? "critical" : d.status === "warning" && w !== "critical" ? "warning" : w), "ok");
-  $("#tabs").innerHTML = TAB_ORDER.map((id) => `<button data-tab="${id}" class="${S.tab === id ? "on" : ""}">${t("tab." + id)}${id === "health" && worst !== "ok" ? `<span class="dot" style="background:var(--${worst === "critical" ? "crit" : "warn"})"></span>` : ""}</button>`).join("");
+  $("#tabs").innerHTML = NAV.map(([g, items]) => `<div class="nav-group">${t(g)}</div>${items.map(navItem).join("")}`).join("") +
+    `<div class="side-foot">${navItem("settings")}</div>`;
   $("#range").innerHTML = ["10m", "1h", "24h", "7d"].map((r) => `<button data-r="${r}" class="${S.range === r ? "on" : ""}">${t("range." + r)}</button>`).join("");
+  $("#page-title").textContent = t("tab." + S.tab);
+  $("#page-sub").textContent = t("sub." + S.tab);
+  updateNav();
+}
+function updateNav() {
+  const s = S.sample;
+  if (!s) return;
+  for (const [id, L] of Object.entries(NAV_LIVE)) {
+    const v = L.v(s);
+    set("nv-" + id, v === null || v === undefined ? "" : L.f(v));
+    drawSpark(document.getElementById("sp-" + id), S.sparks[id] || [], L.color, L.max);
+  }
+  const w = worstDisk();
+  const nBad = Object.values(S.disks?.disks || {}).filter((d) => d.status === "warning" || d.status === "critical").length;
+  set("nv-health", w === "ok" ? `<span class="badge" style="background:var(--ok);display:inline-block"></span>` : `<span style="color:var(--${w === "critical" ? "crit" : "warn"})">● ${nBad}</span>`);
+  set("nv-apps", String((s.apps || []).length));
+  const ni = (S.insights || []).filter((i) => i.level !== "info").length;
+  set("nv-overview", ni ? `<span style="color:var(--warn)">● ${ni}</span>` : "");
+}
+function pushSparks(s) {
+  for (const [id, L] of Object.entries(NAV_LIVE)) {
+    const v = L.v(s);
+    const arr = (S.sparks[id] ??= []);
+    arr.push(v ?? 0);
+    if (arr.length > 60) arr.shift();
+  }
 }
 
 function show(tab) {
   if (!TABS[tab]) tab = "overview";
   S.tab = tab;
   for (const c of S.charts) c.destroy();
-  for (const x of $$(".legend")) x.remove();
   S.charts = [];
   S.timers.forEach(clearInterval);
   S.timers = [];
+  $("#view").onclick = null;
   renderTabs();
   const T = TABS[tab];
   if (!S.sample && tab !== "settings") { $("#view").innerHTML = `<div class="empty">${t("loading")}</div>`; return; }
   $("#view").innerHTML = T.render();
+  window.scrollTo(0, 0);
   Promise.resolve(T.mount && T.mount()).then(() => { if (S.sample) T.update(S.sample); loadHistory().catch(() => {}); });
   if (S.range !== "10m") S.timers.push(setInterval(() => loadHistory().catch(() => {}), 60000));
 }
@@ -1087,12 +1413,14 @@ function show(tab) {
 function onSample(d) {
   const first = !S.sample;
   S.sample = d.sample; S.insights = d.insights || []; S.flat = d.flat || {};
+  pushSparks(S.sample);
   const ts = S.sample.t * 1000;
   if (first) { show(S.tab); return; }
   if (S.range === "10m") for (const c of S.charts) c.push(ts, S.flat);
   try { TABS[S.tab].update(S.sample); } catch (e) { console.error(e); }
+  updateNav();
   const os = S.sys?.os || {};
-  set("host-line", `${esc(os.hostname || "")} · ${esc(S.meta.cpu_model || "")} · ${t("l.uptime")} ${fmtDur(S.sample.uptime)}`);
+  set("host-line", `${esc(os.hostname || "")} · ${t("l.uptime")} ${fmtDur(S.sample.uptime)}`);
   const crit = S.insights.filter((i) => i.level === "critical");
   const b = $("#banner");
   b.hidden = !crit.length;
@@ -1101,7 +1429,7 @@ function onSample(d) {
 
 function connect() {
   const es = new EventSource("api/stream");
-  es.onmessage = (e) => { $("#live").className = "live on"; try { onSample(JSON.parse(e.data)); } catch (err) { console.error(err); } };
+  es.onmessage = (e) => { $("#live").className = "live on"; $("#live").title = ""; try { onSample(JSON.parse(e.data)); } catch (err) { console.error(err); } };
   es.onerror = () => { $("#live").className = "live"; $("#live").title = t("offline"); };
 }
 
@@ -1138,7 +1466,7 @@ async function init() {
   const sysLoad = async () => { try { S.sys = await api("/api/system"); } catch { /* */ } };
   await Promise.all([sysLoad(), loadDisks(), api("/api/settings").then((s) => { S.settings = s; })]);
   setInterval(sysLoad, 30000);
-  setInterval(async () => { await loadDisks(); renderTabs(); }, 60000);
+  setInterval(async () => { await loadDisks(); updateNav(); }, 60000);
   if (snap.sample) onSample(snap); else show(S.tab);
   connect();
 }
