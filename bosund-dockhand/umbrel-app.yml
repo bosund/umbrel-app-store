@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: Dockhand
-version: "1.0.60-2"
+version: "1.0.61"
 tagline: Docker management with stacks, Git and multiple environments
 icon: https://raw.githubusercontent.com/Finsys/dockhand/main/static/logo.svg
 description: >-
@@ -86,13 +86,12 @@ description: >-
   The first time you open Dockhand: create the local environment if it has not been created
   automatically (Settings → Environments → socket `/var/run/docker.sock`).
 releaseNotes: >-
-  Pakkeændringer, samme Dockhand 1.0.60:
+  Opdateret til Dockhand 1.0.61.
 
 
-  - Docker-in-Docker-opstartsscriptet (entrypoint.sh) kommer nu også med ved fremtidige opdateringer.
+  Ændrede images:
 
-
-  - Appens data kan flyttes til et andet drev. Opstartshooken finder nu datamappen, også efter en flytning.
+  - fnsys/dockhand: v1.0.60 → v1.0.61
 
 
   Fulde release notes: https://github.com/Finsys/dockhand/releases
@@ -101,14 +100,12 @@ releaseNotes: >-
   ———
 
 
-  Package changes, same Dockhand 1.0.60:
+  Updated to Dockhand 1.0.61.
 
 
-  - The Docker-in-Docker startup script (entrypoint.sh) is now also included in future updates.
+  Changed images:
 
-
-  - The app's data can be moved to another drive. The startup hook now finds the data folder,
-  also after a move.
+  - fnsys/dockhand: v1.0.60 → v1.0.61
 
 
   Full release notes: https://github.com/Finsys/dockhand/releases
