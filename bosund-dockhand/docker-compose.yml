@@ -11,7 +11,7 @@ services:
   # officielle Portainer- og Dockge-apps. Dockhand styrer denne daemon, ikke
   # umbrelOS' egen Docker, så Umbrels apps kan ikke ødelægges herfra.
   docker:
-    image: docker:29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+    image: docker:29.10.2-dind@sha256:ea4198646b458d9ba65d6d44df09d10552b16f0daf72d19444efbaa0f1c5728e
     privileged: true
     network_mode: host
     stop_grace_period: 1m
