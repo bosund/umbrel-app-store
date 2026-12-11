@@ -212,11 +212,48 @@ class DiskHealth(unittest.TestCase):
         self.assertEqual(status, "warning")
         self.assertIn("dh.nvme_wear", [r["key"] for r in reasons])
 
-    def test_predict(self):
+    def test_counter_growth_flat(self):
+        # Som pool-disken: 62 timeouts, der har stået stille i hele historikken.
         now = time.time()
-        pts = [(now - d * 86400, 100 - (30 - d), 36) for d in range(30, 0, -5)]
-        p = diskhealth.predict({5: pts})
-        self.assertTrue(p and p[0]["id"] == 5 and p[0]["days"] > 0)
+        hist = [(now - h * 3600, {"cmd_timeout": 62, "pending": 0}) for h in range(60, 0, -1)]
+        g = diskhealth.counter_growth({"cmd_timeout": 62, "pending": 0}, hist, now)
+        self.assertEqual(set(g), {"cmd_timeout"})  # 0 og uændret vises ikke
+        c = g["cmd_timeout"]
+        self.assertEqual((c["d1"], c["d7"], c["d30"], c["changed"]), (0, 0, 0, None))
+        self.assertAlmostEqual(c["since"], now - 60 * 3600)
+        self.assertLessEqual(len(c["series"]), 31)
+
+    def test_counter_growth_rising(self):
+        now = time.time()
+        hist = [(now - 10 * 86400, {"reallocated": 0}), (now - 5 * 86400, {"reallocated": 2}),
+                (now - 3600 * 5, {"reallocated": 2}), (now - 3600 * 2, {"reallocated": 6})]
+        c = diskhealth.counter_growth({"reallocated": 6}, hist, now)["reallocated"]
+        self.assertEqual((c["d1"], c["d7"], c["d30"]), (4, 4, 6))
+        self.assertAlmostEqual(c["changed"], now - 3600 * 2)
+        # En tæller, der er gået ned (fx efter en firmwareopdatering), vises, fordi den er ændret.
+        c = diskhealth.counter_growth({"crc": 0}, [(now - 86400, {"crc": 3})], now)["crc"]
+        self.assertEqual(c["d7"], -3)
+
+    def test_counter_growth_no_history(self):
+        c = diskhealth.counter_growth({"cmd_timeout": 62}, [])["cmd_timeout"]
+        self.assertIsNone(c["since"])
+        self.assertIsNone(c["d7"])
+        self.assertEqual(diskhealth.counter_growth({"pending": 0}, []), {})
+
+    def test_stable_cmd_timeout_is_info(self):
+        now = time.time()
+        s = diskhealth.summarize("sdb", ata(HEALTHY))
+        hist = [(now - 3 * 86400, {"cmd_timeout": 62}), (now - 3600, {"cmd_timeout": 62})]
+        status, reasons = diskhealth.evaluate(s, hist)
+        self.assertEqual(status, "ok", reasons)
+        self.assertIn("dh.counter_stable.cmd_timeout", [r["key"] for r in reasons])
+        # Under 48 timers historik: stadig en advarsel.
+        status, _ = diskhealth.evaluate(s, [(now - 3600, {"cmd_timeout": 62})])
+        self.assertEqual(status, "warning")
+        # Stiger den, advares der igen.
+        status, reasons = diskhealth.evaluate(s, [(now - 3 * 86400, {"cmd_timeout": 60}), (now - 3600, {"cmd_timeout": 62})])
+        self.assertEqual(status, "warning")
+        self.assertIn("dh.rising", [r["key"] for r in reasons])
 
     def test_farm_summary(self):
         # Nøglerne som smartctl 7.4 skriver dem for en IronWolf.

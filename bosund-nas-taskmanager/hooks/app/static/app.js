@@ -1183,9 +1183,13 @@ function diskHealthCard(d) {
   const role = diskRole(d.dev);
   const kinds = d.tests_supported || [];
   const nvh = d.nvme_health;
-  const reasons = [...(d.reasons || []).map((r) => esc(t(r.key, r.params))), ...(d.prediction || []).map((p) => esc(t("dh.predict", { id: p.id, days: p.days })))];
+  // Oplysninger (niveau info) farver ikke dommen gul; de vises som noter under den.
+  const isInfo = (r) => r.level === "info";
+  const reasons = (d.reasons || []).filter((r) => !isInfo(r)).map((r) => esc(t(r.key, r.params)));
+  const notes = (d.reasons || []).filter(isInfo).map((r) => esc(t(r.key, r.params)));
   const vlevel = st === "critical" ? "critical" : reasons.length ? "warning" : "ok";
-  const verdict = `<div class="verdict ${vlevel}">${ic(vlevel === "ok" ? "check" : "alert")}<div>${reasons.length ? (reasons.length === 1 ? reasons[0] : `<ul>${reasons.map((r) => `<li>${r}</li>`).join("")}</ul>`) : t("h.all_good")}</div></div>`;
+  const verdict = `<div class="verdict ${vlevel}">${ic(vlevel === "ok" ? "check" : "alert")}<div>${reasons.length ? (reasons.length === 1 ? reasons[0] : `<ul>${reasons.map((r) => `<li>${r}</li>`).join("")}</ul>`) : t("h.all_good")}</div></div>`
+    + (notes.length ? `<div class="verdict-notes">${notes.map((n) => `<div>${ic("info")}<span>${n}</span></div>`).join("")}</div>` : "");
   // Nøgletal
   const warr = info.warranty_years && d.power_on_hours ? Math.min(100, (100 * d.power_on_hours) / (info.warranty_years * 8766)) : null;
   const tiles = [
@@ -1195,11 +1199,13 @@ function diskHealthCard(d) {
     nvh ? stat(t("h.nvme_used"), fmtPct(nvh.percentage_used, 0), nvmeLife(nvh, d.power_on_hours) || `${t("h.nvme_spare")} ${fmtPct(nvh.available_spare, 0)}`)
       : warr !== null ? stat(t("h.warranty_used"), fmtPct(warr, 0), `${info.warranty_years} ${t("u.y")} ${t("h.warranty").toLowerCase()}`) : null,
   ].filter(Boolean).join("");
-  // Fejltællere: én grøn chip, hvis alle er 0.
+  // Fejltællere: en linje pr. tæller, der ikke er 0, med udvikling; resten samlet i én chip.
   const ctrs = Object.entries(d.counters || {}).filter(([k]) => k !== "percentage_used");
-  const bad = ctrs.filter(([, v]) => v);
-  const ctrHtml = !ctrs.length ? "" : `<div class="chips">${bad.map(([k, v]) => `<span class="ctr bad"><b>${fmtNum(v, 0)}</b>${esc(t("ctr." + k))}</span>`).join("")}
-    ${bad.length ? (ctrs.length > bad.length ? `<span class="ctr">${t("h.rest_zero", { n: ctrs.length - bad.length })}</span>` : "")
+  const growth = d.counter_growth || {};
+  const shown = ctrs.filter(([k, v]) => v || growth[k]).sort(([a], [b]) => (isRising(growth[b]) - isRising(growth[a])));
+  const rest = ctrs.length - shown.length;
+  const ctrHtml = !ctrs.length ? "" : `${shown.length ? `<div class="ctr-rows">${shown.map(([k, v]) => ctrRow(k, v, growth[k])).join("")}</div>` : ""}
+    <div class="chips">${shown.length ? (rest ? `<span class="ctr">${t("h.rest_zero", { n: rest })}</span>` : "")
       : `<span class="ctr good">${ic("check")} ${ctrs.length === 1 ? `${esc(t("ctr." + ctrs[0][0]))}: 0` : t("h.all_zero", { n: ctrs.length })}</span>`}</div>`;
   const progress = tst.running ? `<div><div class="muted small" style="margin-bottom:5px">${t("h.test_running", { pct: tst.progress ?? 0 })}</div><div class="progress"><span style="width:${tst.progress || 2}%"></span></div></div>` : "";
   return `<div class="card disk-card ${vlevel === "ok" ? "" : vlevel}" id="hc-${esc(d.dev)}">
@@ -1219,6 +1225,42 @@ function diskHealthCard(d) {
       <button class="btn sm" data-act="more" data-dev="${esc(d.dev)}">${t("h.more")}</button>
       <span class="faint">${t("h.read_at")} ${fmtTime(d.t)}</span>
     </div></div>`;
+}
+
+/** Steg tælleren inden for de seneste 30 dage? */
+const isRising = (g) => !!(g && ((g.d1 || 0) > 0 || (g.d7 || 0) > 0 || (g.d30 || 0) > 0));
+
+/** Lille trappegraf over en tællers værdi (punkter [ts, værdi]). */
+function stepSpark(pts, cls = "") {
+  const W = 72, H = 18;
+  if (!pts || pts.length < 2) return `<svg class="cspark ${cls}" viewBox="0 0 ${W} ${H}"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}"/></svg>`;
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
+  const lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));
+  const x = (ts) => ((ts - t0) / (t1 - t0 || 1)) * (W - 2) + 1;
+  const y = (v) => (hi === lo ? H / 2 : H - 2 - ((v - lo) / (hi - lo)) * (H - 4));
+  let path = `M${x(pts[0][0]).toFixed(1)},${y(pts[0][1]).toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++) path += `H${x(pts[i][0]).toFixed(1)}V${y(pts[i][1]).toFixed(1)}`;
+  return `<svg class="cspark ${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${path}"/></svg>`;
+}
+
+/** Tekst om, hvor hurtigt en tæller stiger. */
+function growthText(g) {
+  if (!g || !g.since) return t("cg.new");
+  const span = Date.now() / 1000 - g.since;
+  if (!isRising(g)) {
+    if (g.changed) return t("cg.changed", { when: fmtSince(g.changed) });
+    return span >= 29.5 * 86400 ? t("cg.flat_30") : t("cg.flat", { dur: fmtDur(span) });
+  }
+  const [days, n] = g.d1 > 0 ? [1, g.d1] : g.d7 > 0 ? [7, g.d7] : [30, g.d30];
+  const win = span < days * 86400 ? fmtDur(span) : t("cg.w" + days);
+  const perDay = n / Math.max(1, Math.min(days, span / 86400));
+  return [t("cg.up", { n: fmtNum(n, 0), win }), days > 1 && n > 1 ? t("cg.rate", { n: fmtNum(perDay, perDay < 10 ? 1 : 0) }) : "",
+    g.changed ? t("cg.last", { when: fmtSince(g.changed) }) : ""].filter(Boolean).join(" · ");
+}
+
+function ctrRow(k, v, g) {
+  const up = isRising(g);
+  return `<div class="ctr-row ${up ? "up" : ""}">${stepSpark(g?.series, up ? "up" : "")}<b>${fmtNum(v, 0)}</b><span class="nm">${esc(t("ctr." + k))}</span><span class="gr">${esc(growthText(g))}</span></div>`;
 }
 
 /** Indholdet af diskens detaljevindue. */
@@ -1251,7 +1293,7 @@ function diskDetails(d, trend) {
     const attrs = (d.attrs || []).map((a) => `<tr class="${a.thresh && a.value <= a.thresh ? "crit-t" : ""}"><td class="num">${a.id}</td><td>${esc(a.name)}</td><td class="num">${a.value}</td><td class="num">${a.worst}</td><td class="num">${a.thresh}</td>
       <td class="num">${fmtNum(a.counter, 0)}${a.extra?.ops !== undefined ? ` <span class="faint">/ ${fmtCount(a.extra.ops)} ops</span>` : ""}</td><td class="mono faint">${esc(a.raw_string)}</td><td class="dim">${a.prefailure ? "pre-fail" : ""}</td></tr>`).join("");
     const log = (d.selftest_log || []).map((e) => `<tr><td>${esc(e.type)}</td><td>${e.passed ? pill("ok", e.result) : pill(e.passed === false ? "critical" : "info", e.result)}</td><td class="num">${fmtNum(e.hours, 0)}</td><td class="num">${e.lba ?? ""}</td></tr>`).join("");
-    const tr = trend && trend.length ? trendTable(trend) : `<div class="empty">${t("h.trend_wait")}</div>`;
+    const tr = trend && trend.length ? trendTable(trend, d.counter_growth || {}) : `<div class="empty">${t("h.trend_wait")}</div>`;
     return `<div class="sub-title">${t("h.identity")}</div>${kv(rows, "cols")}
       ${d.farm ? `<div class="sub-title">${t("h.farm")}</div>${farm}` : ""}
       <div class="sub-title">${t("h.trend")}</div>${tr}
@@ -1261,18 +1303,29 @@ function diskDetails(d, trend) {
   }
 }
 
-function trendTable(h) {
+function trendTable(h, growth = {}) {
   const last = h[h.length - 1][1];
   const at = (days) => { const ts = Date.now() / 1000 - days * 86400; return h.find(([x]) => x >= ts)?.[1]; };
-  const keys = Object.keys(last.counters || {});
+  const keys = Object.keys(last.counters || {}).filter((k) => k !== "percentage_used");
   const cols = [1, 7, 30, 365];
-  const rows = keys.map((k) => `<tr><td>${esc(t("ctr." + k))}</td><td class="num">${fmtNum(last.counters[k], 0)}</td>${cols.map((c) => {
-    const o = at(c)?.counters?.[k];
-    const dlt = o === undefined ? null : last.counters[k] - o;
-    return `<td class="num ${dlt > 0 ? "warn-t" : "faint"}">${dlt === null ? "–" : (dlt > 0 ? "+" : "") + fmtNum(dlt, 0)}</td>`;
-  }).join("")}</tr>`).join("");
+  // Sidst ændret: første måling med den nuværende værdi (hele den hentede historik).
+  const changed = (k) => {
+    for (let i = h.length - 1; i > 0; i--) if (h[i][1].counters?.[k] !== h[i - 1][1].counters?.[k]) return h[i][0];
+    return null;
+  };
+  const rows = keys.map((k) => {
+    const pts = h.filter(([, x]) => x.counters?.[k] !== undefined).map(([ts, x]) => [ts, x.counters[k]]);
+    const up = isRising(growth[k]);
+    const ch = changed(k);
+    return `<tr><td>${esc(t("ctr." + k))}</td><td>${stepSpark(pts, up ? "up" : "")}</td><td class="num">${fmtNum(last.counters[k], 0)}</td>${cols.map((c) => {
+      const o = at(c)?.counters?.[k];
+      const dlt = o === undefined ? null : last.counters[k] - o;
+      return `<td class="num ${dlt > 0 ? "warn-t" : "faint"}">${dlt === null ? "–" : (dlt > 0 ? "+" : "") + fmtNum(dlt, 0)}</td>`;
+    }).join("")}<td class="${ch ? "" : "faint"}">${ch ? fmtSince(ch) : t("cg.never", { dur: fmtDur(Date.now() / 1000 - h[0][0]) })}</td></tr>`;
+  }).join("");
   const temps = h.map(([, x]) => x.temp).filter((x) => x !== null && x !== undefined);
-  return `<table class="t"><thead><tr><th>${t("h.counter")}</th><th class="num">${t("h.now")}</th>${cols.map((c) => `<th class="num">Δ ${c} ${t("u.d")}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>
+  return `<table class="t"><thead><tr><th>${t("h.counter")}</th><th>${t("h.course")}</th><th class="num">${t("h.now")}</th>${cols.map((c) => `<th class="num">Δ ${c} ${t("u.d")}</th>`).join("")}<th>${t("h.last_change")}</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="help">${t("h.trend_help")}</div>
     ${temps.length ? `<div class="help">${t("h.temp_range", { min: Math.min(...temps), max: Math.max(...temps), n: h.length })}</div>` : ""}`;
 }
 

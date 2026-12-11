@@ -4,8 +4,8 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.5.2"
-tagline: Task manager with ZFS cache, SMART tests and failure prediction
+version: "1.5.3"
+tagline: Task manager with ZFS cache, SMART tests and disk health
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
   🇩🇰 Dansk
@@ -33,7 +33,7 @@ description: >-
   - Disk-I/O: hastighed, IOPS, udnyttelse og ventetid pr. disk
 
   - Diskhelbred: SMART-status (Sund, Advarsel eller Kritisk), Seagate FARM-log,
-  vurdering af WD- og Seagate-NAS-diske, trend og forudsigelse. Start korte og udvidede
+  vurdering af WD- og Seagate-NAS-diske og udviklingen i fejltællerne. Start korte og udvidede
   SMART-tests, eller planlæg dem som i Synology
 
   - Netværk, sensorer, systemd, kernefejl, ZFS-hændelser og SMB-sessioner
@@ -77,7 +77,7 @@ description: >-
   - Disk I/O: throughput, IOPS, utilisation and latency per disk
 
   - Disk health: SMART status (Healthy, Warning or Critical), Seagate FARM log, assessment of
-  WD and Seagate NAS drives, trend and prediction. Start short and extended SMART tests, or
+  WD and Seagate NAS drives and how the error counters develop. Start short and extended SMART tests, or
   schedule them like on a Synology
 
   - Network, sensors, systemd, kernel errors, ZFS events and SMB sessions
@@ -91,23 +91,35 @@ description: >-
   everything on the device and start SMART self-tests. It changes nothing else. Only share it
   with people who may see the whole system.
 releaseNotes: >-
-  Endnu mindre forbrug i hvile:
+  Diskhelbred bygget på det, der faktisk virker:
 
 
-  - Containerens sundhedstjek bruger nu wget i stedet for Python. Det sparer ca. 1 % af en CPU-kerne, som tjekket alene brugte hvert 30. sekund
+  - Prognosen "falder mod fabrikkens grænse" er fjernet. Hverken Seagate, WD, Backblaze eller Google har en afprøvet metode til at forudsige fejl ud fra de normaliserede SMART-værdier, og på Seagate-diske svinger fx attribut #1 op og ned af sig selv
 
-  - Fra 1.5.x: Når ingen ser med, måler appen hvert 30. sekund (kan slås helt fra under Indstillinger), og en skjult fane holder den ikke vågen
+  - I stedet viser hvert diskkort udviklingen i de fejltællere, der ikke er 0: en lille graf, hvor meget tælleren er steget inden for 24 timer, 7 eller 30 dage, og hvornår den sidst steg. En tæller, der stiger, vises med gult
+
+  - Detaljevinduet har en graf og "Sidst ændret" for hver tæller
+
+  - Kommando-timeouts (#188), der har stået stille i mindst 48 timer, vises som en oplysning og ikke som en advarsel. Stiger tallet, advarer appen igen
+
+  - Oplysninger farver ikke længere diskens kort gult
 
 
   ———
 
 
-  Even lower usage when idle:
+  Disk health based on what actually works:
 
 
-  - The container's health check now uses wget instead of Python. This saves about 1 % of a CPU core that the check alone used every 30 seconds
+  - The "falling towards its threshold" forecast has been removed. Neither Seagate, WD, Backblaze nor Google has a proven method for predicting failures from the normalized SMART values, and on Seagate drives attribute #1, for example, goes up and down by itself
 
-  - Since 1.5.x: When nobody is looking, the app measures every 30 seconds (can be turned off entirely under Settings), and a hidden tab no longer keeps it awake
+  - Instead, each disk card shows how the non-zero error counters develop: a small chart, how much the counter grew in 24 hours, 7 or 30 days, and when it last grew. A growing counter is shown in yellow
+
+  - The details window has a chart and "Last change" for each counter
+
+  - Command timeouts (#188) that have not changed for at least 48 hours are shown as information, not as a warning. If the number grows, the app warns again
+
+  - Information no longer turns the disk's card yellow
 developer: Bo Sundgaard
 website: https://www.uniteapps.dk
 dependencies: []

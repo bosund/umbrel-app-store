@@ -32,6 +32,10 @@ MODEL_DB = [
 CRITICAL_COUNTERS = {5: "reallocated", 187: "uncorrectable", 188: "cmd_timeout",
                      197: "pending", 198: "offline_uncorrectable"}
 LOAD_CYCLE_RATING = 600000
+# Tællere, der typisk stammer fra én hændelse (kabel, strøm, brat nedlukning). Står de stille
+# i mindst STABLE_AFTER sekunder, er de kun en oplysning. Stiger de, advarer trends().
+STABLE_OK = {"cmd_timeout"}
+STABLE_AFTER = 48 * 3600
 
 
 def model_info(model):
@@ -363,9 +367,14 @@ def evaluate(s, history=None):
         if h.get("media_errors"):
             add("warning", "dh.nvme_media_errors", n=h["media_errors"])
     else:
+        now = time.time()
         for name in CRITICAL_COUNTERS.values():
             v = c.get(name)
-            if v:
+            if not v:
+                continue
+            if name in STABLE_OK and _unchanged_since(history or [], name, v, now - STABLE_AFTER):
+                add("info", "dh.counter_stable." + name, n=v)
+            else:
                 add("warning", "dh.counter." + name, n=v)
     temp, limit = s.get("temp"), s.get("temp_limit") or 60
     if temp is not None:
@@ -397,6 +406,12 @@ def evaluate(s, history=None):
     return status, reasons
 
 
+def _unchanged_since(history, name, value, before):
+    """Sandt, hvis tælleren har haft samme værdi i alle punkter, og det ældste er fra før `before`."""
+    pts = [(ts, cnt[name]) for ts, cnt in history if cnt and cnt.get(name) is not None]
+    return bool(pts) and pts[0][0] <= before and all(v == value for _, v in pts)
+
+
 def trends(current, history):
     """Vækst i fejl-tællere over 7 og 30 dage."""
     out = []
@@ -423,29 +438,49 @@ def trends(current, history):
     return out
 
 
-def predict(attr_history):
-    """Lineær fremskrivning af normaliserede værdier mod threshold.
+def counter_growth(current, history, now=None):
+    """Hvor hurtigt fejltællerne stiger, til visning.
 
-    attr_history: {id: [(ts, value, thresh), ...]}. Returnerer [{id, days}].
+    Der findes ingen afprøvet metode til at forudsige en diskfejl ud fra de normaliserede
+    SMART-værdier (Backblaze, Google 2007, Seagate). Det, der virker, er at holde øje med
+    fejltællerne, og en tæller, der stiger, betyder mere end en, der står stille.
+
+    history: [(ts, counters)], ældste først. Returnerer {navn: {...}} for tællere, der ikke er 0
+    eller er ændret i perioden: value, d1/d7/d30 (vækst i vinduet, None uden historik),
+    changed (første måling med den nuværende værdi, None hvis uændret), since (ældste måling)
+    og series (sidste værdi pr. døgn).
     """
-    out = []
-    for aid, pts in attr_history.items():
-        pts = [p for p in pts if p[1] is not None]
-        if len(pts) < 5 or not pts[-1][2]:
+    now = now or time.time()
+    out = {}
+    for name, cur in (current or {}).items():
+        if name == "percentage_used" or cur is None:
             continue
-        n = len(pts)
-        xs = [p[0] / 86400 for p in pts]
-        ys = [p[1] for p in pts]
-        mx, my = sum(xs) / n, sum(ys) / n
-        den = sum((x - mx) ** 2 for x in xs)
-        if den == 0:
+        pts = [(ts, c[name]) for ts, c in history if c and c.get(name) is not None]
+        if not pts or pts[-1][1] != cur or now - pts[-1][0] > 60:
+            pts.append((now, cur))
+        changed = None
+        for i in range(len(pts) - 1, 0, -1):
+            if pts[i][1] != pts[i - 1][1]:
+                changed = pts[i][0]
+                break
+        if not cur and changed is None:
             continue
-        slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / den
-        if slope >= -0.01:
-            continue
-        days = (ys[-1] - pts[-1][2]) / -slope
-        if 0 < days < 3650:
-            out.append({"id": aid, "days": round(days), "slope_per_month": round(slope * 30, 2)})
+
+        def grew(days):
+            if len(pts) < 2:
+                return None
+            old = next(v for ts, v in pts if ts >= now - days * 86400)
+            return cur - old
+
+        days = {}
+        for ts, v in pts:
+            days[int(ts // 86400)] = (ts, v)
+        series = list(days.values())[-31:]
+        if series[0] != pts[0] and len(days) <= 31:
+            series.insert(0, pts[0])  # grafen starter ved første måling
+        out[name] = {"value": cur, "d1": grew(1), "d7": grew(7), "d30": grew(30), "changed": changed,
+                     "since": pts[0][0] if len(pts) > 1 else None,
+                     "series": [[round(ts), v] for ts, v in series]}
     return out
 
 

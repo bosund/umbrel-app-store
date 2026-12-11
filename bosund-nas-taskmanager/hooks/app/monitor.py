@@ -107,12 +107,9 @@ class DiskMonitor:
                 s["farm"] = diskhealth.farm_summary(farm)
         serial = s.get("serial") or dev
         hist = self.store.smart_history(serial, days=31)
-        status, reasons = diskhealth.evaluate(s, [(ts, d.get("counters")) for ts, d in hist])
-        attr_hist = {}
-        for ts, d in hist:
-            for aid, (val, thr) in (d.get("norm") or {}).items():
-                attr_hist.setdefault(aid, []).append((ts, val, thr))
-        s["prediction"] = diskhealth.predict(attr_hist)
+        chist = [(ts, d.get("counters")) for ts, d in hist]
+        status, reasons = diskhealth.evaluate(s, chist)
+        s["counter_growth"] = diskhealth.counter_growth(s.get("counters"), chist, now)
         s["history_points"] = len(hist)
         s["status"], s["reasons"] = status, reasons
         if pool_member := self._pool_member(dev):
