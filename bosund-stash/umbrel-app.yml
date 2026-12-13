@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: media
 name: Stash (stashapp)
-version: "0.32.0-1"
+version: "0.32.1"
 tagline: Organize and browse your video collection with tags and metadata
 icon: https://raw.githubusercontent.com/stashapp/stash/develop/ui/v2.5/public/stash_icon.png
 description: >-
@@ -66,10 +66,12 @@ description: >-
   The time zone is UTC. It can be changed with the environment variable TZ, e.g.
   Europe/Copenhagen, in the app's settings.
 releaseNotes: >-
-  Pakkeændringer, samme Stash v0.32.0:
+  Opdateret til Stash 0.32.1.
 
 
-  - Appens data (database, indstillinger, covers og genererede filer) kan flyttes til et andet drev.
+  Ændrede images:
+
+  - stashapp/stash: v0.32.0 → v0.32.1
 
 
   Fulde release notes: https://github.com/stashapp/stash/releases
@@ -78,11 +80,12 @@ releaseNotes: >-
   ———
 
 
-  Package changes, same Stash v0.32.0:
+  Updated to Stash 0.32.1.
 
 
-  - The app's data (database, settings, covers and generated files) can be moved to another
-  drive.
+  Changed images:
+
+  - stashapp/stash: v0.32.0 → v0.32.1
 
 
   Full release notes: https://github.com/stashapp/stash/releases
