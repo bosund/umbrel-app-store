@@ -1,0 +1,109 @@
+manifestVersion: 1.1
+id: bosund-frigate
+storage:
+  dataRoot: data
+category: automation
+name: Frigate (ROCm)
+version: "0.18.4"
+tagline: Local NVR with AI object detection on AMD GPUs
+icon: https://getumbrel.github.io/umbrel-apps-gallery/frigate/icon.svg
+description: >-
+  🇩🇰 Dansk
+
+
+  Frigate er en lokal NVR med objektgenkendelse til IP-kameraer. Det er Frigates ROCm-udgave,
+  som kan køre objektgenkendelsen på AMD-grafik (fx Radeon 780M) med en ONNX-model som YOLOv9
+  i stedet for på processoren. Den virker kun på amd64.
+
+
+  Forskelle fra Umbrels officielle Frigate-app:
+
+  - ROCm-imaget, og adgang til grafikchippen via umbrelOS i stedet for privileged.
+
+  - 512 MB delt hukommelse (Umbrel: 128 MB), som Frigate anbefaler.
+
+  - Frigates optagelsescache (/tmp/cache) ligger i RAM, så record-strømmene ikke hele tiden
+  skrives til disken og slettes igen.
+
+  - 30 sekunder til at lukke pænt ned.
+
+  - Port 5014 og ingen udstillet RTSP (8554) eller WebRTC (8555), så den kan køre ved siden af
+  den officielle app. Live-visning virker over HTTP.
+
+
+  Kom i gang:
+
+  1. Log ind med brugeren admin og appens adgangskode fra umbrelOS.
+
+  2. Tilføj kameraerne under Settings, eller ret config.yml i appens data-mappe.
+
+  3. GPU-genkendelse: eksportér en YOLOv9-model til ONNX efter Frigates vejledning
+  (https://docs.frigate.video/configuration/object_detectors/), læg filen i
+  config/model_cache, og sæt en ONNX-detektor op i config.yml. Uden model bruger Frigate
+  processoren.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Frigate is a local NVR with object detection for IP cameras. This is Frigate's ROCm build,
+  which can run object detection on AMD graphics (e.g. Radeon 780M) with an ONNX model such as
+  YOLOv9 instead of on the CPU. It only works on amd64.
+
+
+  Differences from Umbrel's official Frigate app:
+
+  - The ROCm image, and GPU access through umbrelOS instead of privileged mode.
+
+  - 512 MB of shared memory (Umbrel: 128 MB), as recommended by Frigate.
+
+  - Frigate's recording cache (/tmp/cache) is kept in RAM, so the record streams are not
+  constantly written to disk and deleted again.
+
+  - 30 seconds to shut down cleanly.
+
+  - Port 5014 and no exposed RTSP (8554) or WebRTC (8555), so it can run next to the official
+  app. Live view works over HTTP.
+
+
+  Getting started:
+
+  1. Log in with the user admin and the app password from umbrelOS.
+
+  2. Add your cameras under Settings, or edit config.yml in the app's data folder.
+
+  3. GPU detection: export a YOLOv9 model to ONNX following Frigate's guide
+  (https://docs.frigate.video/configuration/object_detectors/), put the file in
+  config/model_cache, and set up an ONNX detector in config.yml. Without a model, Frigate uses
+  the CPU.
+releaseNotes: >-
+  Første udgave: Frigate 0.18.4 (ROCm).
+
+
+  Fulde release notes: https://github.com/blakeblackshear/frigate/releases/tag/v0.18.4
+
+
+  ———
+
+
+  First release: Frigate 0.18.4 (ROCm).
+
+
+  Full release notes: https://github.com/blakeblackshear/frigate/releases/tag/v0.18.4
+developer: Blake Blackshear
+website: https://frigate.video/
+repo: https://github.com/blakeblackshear/frigate
+support: https://github.com/blakeblackshear/frigate/issues
+port: 5014
+gallery: []
+path: ""
+defaultUsername: "admin"
+deterministicPassword: true
+dependencies: []
+permissions:
+  - GPU
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

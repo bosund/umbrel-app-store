@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Bygget på pre-start fra Umbrels officielle Frigate-app (getumbrel/umbrel-apps).
+# Sikrer at Frigates eget login er slået til og TLS slået fra (umbrelOS står for
+# HTTPS), og markerer at admin-adgangskoden skal sættes, hvis databasen er ny.
+set -euo pipefail
+
+APP_ROOT="$(readlink -f "$(dirname "${BASH_SOURCE[0]}")/..")"
+DATA_ROOT="${APP_DATA_ROOT:-${APP_ROOT}/data}"
+CONFIG_DIR="${DATA_ROOT}/config"
+MEDIA_DIR="${DATA_ROOT}/media"
+CONFIG_FILE="${CONFIG_DIR}/config.yml"
+DB_FILE="${CONFIG_DIR}/frigate.db"
+BOOTSTRAP_NEEDED_FLAG="${CONFIG_DIR}/.bosund-frigate-bootstrap-admin-password-needed"
+BOOTSTRAP_DONE_FLAG="${CONFIG_DIR}/.bosund-frigate-bootstrap-admin-password-done"
+
+for dir in "${CONFIG_DIR}" "${MEDIA_DIR}"; do
+  if [ ! -d "${dir}" ]; then
+    mkdir -p "${dir}"
+    chown 1000:1000 "${dir}"
+  fi
+done
+
+if [ ! -f "${CONFIG_FILE}" ]; then
+  touch "${CONFIG_FILE}"
+fi
+chown 1000:1000 "${CONFIG_FILE}"
+
+config_has_top_level_value() {
+  local section="$1" key="$2" expected_value="$3"
+
+  awk -v section="${section}" -v key="${key}" -v expected_value="${expected_value}" '
+    BEGIN { in_section = 0; result = 1 }
+    $0 ~ "^[^[:space:]#][^:]*:[[:space:]]*" { in_section = 0 }
+    $0 ~ "^" section ":[[:space:]]*($|#)" { in_section = 1; next }
+    in_section && $0 ~ "^[[:space:]]+" key ":[[:space:]]*" {
+      value = $0
+      sub("^[[:space:]]+" key ":[[:space:]]*", "", value)
+      sub("[[:space:]]+#.*$", "", value)
+      gsub("^[[:space:]\"\047]+|[[:space:]\"\047]+$", "", value)
+      result = (tolower(value) == tolower(expected_value)) ? 0 : 1
+      exit
+    }
+    END { exit result }
+  ' "${CONFIG_FILE}"
+}
+
+ensure_top_level_value() {
+  local section="$1" key="$2" value="$3" tmp_file
+  tmp_file="$(mktemp)"
+
+  awk -v section="${section}" -v key="${key}" -v value="${value}" '
+    BEGIN { in_section = 0; section_seen = 0; key_seen = 0 }
+    function is_top_level(line) { return line ~ /^[^[:space:]#][^:]*:[[:space:]]*/ }
+    function insert_key_if_needed() {
+      if (in_section && !key_seen) { print "  " key ": " value; key_seen = 1 }
+    }
+    $0 ~ "^" section ":[[:space:]]*($|#)" {
+      if (in_section) { insert_key_if_needed() }
+      in_section = 1; section_seen = 1; key_seen = 0
+      print
+      next
+    }
+    is_top_level($0) {
+      if (in_section) { insert_key_if_needed(); in_section = 0 }
+    }
+    in_section && $0 ~ "^[[:space:]]+" key ":[[:space:]]*" {
+      print "  " key ": " value
+      key_seen = 1
+      next
+    }
+    { print }
+    END {
+      if (in_section) { insert_key_if_needed() }
+      if (!section_seen) { print ""; print section ":"; print "  " key ": " value }
+    }
+  ' "${CONFIG_FILE}" > "${tmp_file}"
+
+  if ! cmp -s "${tmp_file}" "${CONFIG_FILE}"; then
+    cat "${tmp_file}" > "${CONFIG_FILE}"
+  fi
+  rm -f "${tmp_file}"
+}
+
+# Ny database eller login slået fra: post-start sætter admin-adgangskoden én gang.
+if [ ! -f "${BOOTSTRAP_DONE_FLAG}" ]; then
+  if [ -f "${BOOTSTRAP_NEEDED_FLAG}" ] || [ ! -f "${DB_FILE}" ] || ! config_has_top_level_value "auth" "enabled" "True"; then
+    touch "${BOOTSTRAP_NEEDED_FLAG}"
+    chown 1000:1000 "${BOOTSTRAP_NEEDED_FLAG}"
+  fi
+fi
+
+ensure_top_level_value "auth" "enabled" "True"
+ensure_top_level_value "tls" "enabled" "False"
+chown 1000:1000 "${CONFIG_FILE}"

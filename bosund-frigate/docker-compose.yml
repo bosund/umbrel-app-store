@@ -1,0 +1,35 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Port 8971 er beskyttet af Frigates eget login (UI og API), så Umbrels
+      # login er slået fra. Så kan fx Home Assistant logge ind via API'et.
+      APP_HOST: bosund-frigate_web_1
+      APP_PORT: 8971
+      PROXY_AUTH_ADD: "false"
+
+  web:
+    # ROCm-udgaven: objektgenkendelse på AMD-grafik med ONNX-detektoren.
+    # Findes kun til amd64. /dev/dri, /dev/kfd og grupperne sætter umbrelOS
+    # selv ind via permissions: GPU i umbrel-app.yml, så privileged er unødvendig.
+    image: ghcr.io/blakeblackshear/frigate:0.18.4-rocm@sha256:4d27164e60fbef78a76911f72bfdaf16ab1ecddf124a9651aa8c5bf99842a9fc
+    restart: on-failure
+    # Frigate anbefaler 30 s, så databasen og optagelserne lukkes pænt.
+    stop_grace_period: 30s
+    # Billeder under analyse. Frigate regner selv mindstekravet ud og advarer
+    # ved opstart. 512mb rækker til ca. 12 kameraer med detect i 720p.
+    shm_size: "512mb"
+    # Frigate skriver hele tiden record-strømmene her i 10-sekunders segmenter
+    # (højst 6 pr. kamera). I RAM i stedet for på disken, som i Frigates eget
+    # compose-eksempel.
+    tmpfs:
+      - /tmp/cache:size=1g
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ${APP_DATA_DIR}/data/config:/config
+      - ${APP_DATA_DIR}/data/media:/media/frigate
+    # RTSP-restream (8554) og WebRTC (8555) udstilles ikke, fordi Umbrels
+    # Frigate bruger dem. Live-visning virker over HTTP (MSE) via umbrelOS.
+    environment:
+      FRIGATE_RTSP_PASSWORD: ${APP_PASSWORD}

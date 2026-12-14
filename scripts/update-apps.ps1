@@ -9,7 +9,8 @@
     1. Henter tags fra registret (Docker Hub eller GHCR) og vælger den nyeste
        version, der matcher TagPattern. Images med samme Group skal have samme
        tag (fx Noodle Gallerys server og ML).
-    2. Slår digest op for multi-arch-indekset og kræver linux/amd64 + linux/arm64.
+    2. Slår digest op for multi-arch-indekset og kræver linux/amd64 + linux/arm64
+       (eller de platforme, der står i Platforms).
     3. Retter image:tag@sha256 i docker-compose.yml.
     4. Retter version og releaseNotes i umbrel-app.yml og versionen i README.md.
        Ændres kun et hjælpe-image (fx Dockhands docker:dind), får appen en
@@ -54,6 +55,8 @@ Set-StrictMode -Version Latest
 # TagPattern:  regex for tags der må bruges; gruppe 1 = versionsnummer
 # Main:        appens hovedimage; dets version bliver appens version
 # Group:       images i samme gruppe opdateres kun til et tag de alle har
+# Platforms:   platforme imaget skal have (standard: $RequiredPlatforms). Kun for
+#              images, der ikke findes til arm64, fx Frigates ROCm-udgave.
 # Manual:      appen opdateres ikke automatisk (GitHub Actions), kun lokalt med
 #              scripts/update-manual-apps.ps1 eller -App <id>
 # Databaser (Postgres, Valkey) er bevidst ikke med: de opdateres manuelt.
@@ -102,6 +105,15 @@ $Apps = @(
         Images       = @(
             # Kun stabile udgivelser: rene numre uden -beta/-canary.
             @{ Image = 'duplicati/duplicati'; TagPattern = '^(\d+\.\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
+        Id           = 'bosund-frigate'
+        Name         = 'Frigate (ROCm)'
+        ReleaseNotes = 'https://github.com/blakeblackshear/frigate/releases'
+        Images       = @(
+            # Kun stabile ROCm-udgaver (ingen -beta/-rc). Findes kun til amd64.
+            @{ Image = 'ghcr.io/blakeblackshear/frigate'; TagPattern = '^(\d+\.\d+\.\d+)-rocm$'; Main = $true; Platforms = @('linux/amd64') }
         )
     }
     @{
@@ -211,7 +223,7 @@ function Get-Tags([string]$Image) {
     return $tags
 }
 
-function Get-IndexDigest([string]$Image, [string]$Tag) {
+function Get-IndexDigest([string]$Image, [string]$Tag, [string[]]$Platforms = $RequiredPlatforms) {
     $reg = Get-RegistryInfo $Image
     $headers = Get-RegistryHeaders $reg
     $headers.Accept = 'application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json'
@@ -224,7 +236,7 @@ function Get-IndexDigest([string]$Image, [string]$Tag) {
     }
     $platforms = $body.manifests | Where-Object { $_.PSObject.Properties['platform'] } |
         ForEach-Object { "$($_.platform.os)/$($_.platform.architecture)" }
-    foreach ($p in $RequiredPlatforms) {
+    foreach ($p in $Platforms) {
         if ($platforms -notcontains $p) { throw "${Image}:$Tag mangler $p" }
     }
     if ($digest -notmatch '^sha256:[0-9a-f]{64}$') { throw "Ugyldigt digest for ${Image}:${Tag}: '$digest'" }
@@ -317,7 +329,8 @@ foreach ($appCfg in $Apps) {
     if (-not $updates) { Write-Host '  Alt er opdateret.'; continue }
 
     foreach ($u in $updates) {
-        $digest = Get-IndexDigest $u.Cfg.Image $u.NewTag
+        $required = if ($u.Cfg.ContainsKey('Platforms')) { $u.Cfg.Platforms } else { $RequiredPlatforms }
+        $digest = Get-IndexDigest $u.Cfg.Image $u.NewTag $required
         Write-Host "  $($u.Cfg.Image): $($u.CurrentTag) -> $($u.NewTag)" -ForegroundColor Yellow
         $rx = '(?m)^(\s*image:\s*)' + [regex]::Escape($u.Cfg.Image) + ':' + [regex]::Escape($u.CurrentTag) + '@sha256:[0-9a-f]{64}'
         $compose = [regex]::Replace($compose, $rx, { param($m) "$($m.Groups[1].Value)$($u.Cfg.Image):$($u.NewTag)@$digest" })

@@ -16,6 +16,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 | Cloud Commander (alle brugere) | `bosund-cloudcmd` | 20.0.0 | 8030 | Filhåndtering med to ruder. Ser ejerens og alle brugeres filer. Umbrels login |
 | NAS Task Manager | `bosund-nas-taskmanager` | 1.5.3 | 7460 | Task manager: processer og apps, ZFS ARC/L2ARC, disk-I/O, sensorer, SMART-tests med planlægning, diskhelbred og varsler. Kører privilegeret |
 | Cloudflare Tunnel | `bosund-cloudflared` | 2026.12.0-3 | 4499 | Cloudflares officielle cloudflared + lille side til token og status. Samme port som den officielle app, kan ikke installeres samtidig |
+| Frigate (ROCm) | `bosund-frigate` | 0.18.4 | 5014 | Frigate med objektgenkendelse på AMD-grafik (ROCm, ONNX/YOLOv9). 512 MB shm og `/tmp/cache` i RAM. Kun amd64. Ingen udstillet RTSP/WebRTC, så den kan køre ved siden af den officielle app |
 
 ## Tilføj storen i umbrelOS
 
