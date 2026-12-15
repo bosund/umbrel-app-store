@@ -56,7 +56,7 @@ Set-StrictMode -Version Latest
 # Main:        appens hovedimage; dets version bliver appens version
 # Group:       images i samme gruppe opdateres kun til et tag de alle har
 # Platforms:   platforme imaget skal have (standard: $RequiredPlatforms). Kun for
-#              images, der ikke findes til arm64, fx Frigates ROCm-udgave.
+#              images, der ikke findes til arm64.
 # Manual:      appen opdateres ikke automatisk (GitHub Actions), kun lokalt med
 #              scripts/update-manual-apps.ps1 eller -App <id>
 # Databaser (Postgres, Valkey) er bevidst ikke med: de opdateres manuelt.
@@ -109,11 +109,11 @@ $Apps = @(
     }
     @{
         Id           = 'bosund-frigate'
-        Name         = 'Frigate (ROCm)'
+        Name         = 'Frigate (bosund)'
         ReleaseNotes = 'https://github.com/blakeblackshear/frigate/releases'
         Images       = @(
-            # Kun stabile ROCm-udgaver (ingen -beta/-rc). Findes kun til amd64.
-            @{ Image = 'ghcr.io/blakeblackshear/frigate'; TagPattern = '^(\d+\.\d+\.\d+)-rocm$'; Main = $true; Platforms = @('linux/amd64') }
+            # Kun stabile udgaver (ingen -beta/-rc eller varianter som -rocm/-tensorrt).
+            @{ Image = 'ghcr.io/blakeblackshear/frigate'; TagPattern = '^(\d+\.\d+\.\d+)$'; Main = $true }
         )
     }
     @{

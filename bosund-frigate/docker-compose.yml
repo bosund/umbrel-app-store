@@ -10,10 +10,11 @@ services:
       PROXY_AUTH_ADD: "false"
 
   web:
-    # ROCm-udgaven: objektgenkendelse på AMD-grafik med ONNX-detektoren.
-    # Findes kun til amd64. /dev/dri, /dev/kfd og grupperne sætter umbrelOS
-    # selv ind via permissions: GPU i umbrel-app.yml, så privileged er unødvendig.
-    image: ghcr.io/blakeblackshear/frigate:0.18.4-rocm@sha256:4d27164e60fbef78a76911f72bfdaf16ab1ecddf124a9651aa8c5bf99842a9fc
+    # Standard-imaget (samme som Umbrels app). Objektgenkendelse med OpenVINO på
+    # processoren, videoafkodning på grafikchippen (VAAPI). /dev/dri og grupperne
+    # sætter umbrelOS selv ind via permissions: GPU, så privileged er unødvendig.
+    # ROCm-imaget blev fravalgt: på Radeon 780M hang grafikchippen under genkendelsen.
+    image: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
     restart: on-failure
     # Frigate anbefaler 30 s, så databasen og optagelserne lukkes pænt.
     stop_grace_period: 30s

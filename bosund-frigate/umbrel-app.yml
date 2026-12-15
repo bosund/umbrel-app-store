@@ -3,27 +3,27 @@ id: bosund-frigate
 storage:
   dataRoot: data
 category: automation
-name: Frigate (ROCm)
-version: "0.18.4"
-tagline: Local NVR with AI object detection on AMD GPUs
+name: Frigate (bosund)
+version: "0.18.4-1"
+tagline: Local NVR with AI object detection, tuned for umbrelOS
 icon: https://getumbrel.github.io/umbrel-apps-gallery/frigate/icon.svg
 description: >-
   🇩🇰 Dansk
 
 
-  Frigate er en lokal NVR med objektgenkendelse til IP-kameraer. Det er Frigates ROCm-udgave,
-  som kan køre objektgenkendelsen på AMD-grafik (fx Radeon 780M) med en ONNX-model som YOLOv9
-  i stedet for på processoren. Den virker kun på amd64.
+  Frigate er en lokal NVR med objektgenkendelse til IP-kameraer. Appen bruger Frigates
+  almindelige image, men med indstillinger, der passer bedre til flere kameraer og til
+  den mere præcise YOLOv9-model.
 
 
   Forskelle fra Umbrels officielle Frigate-app:
-
-  - ROCm-imaget, og adgang til grafikchippen via umbrelOS i stedet for privileged.
 
   - 512 MB delt hukommelse (Umbrel: 128 MB), som Frigate anbefaler.
 
   - Frigates optagelsescache (/tmp/cache) ligger i RAM, så record-strømmene ikke hele tiden
   skrives til disken og slettes igen.
+
+  - Adgang til grafikchippen (VAAPI-afkodning) via umbrelOS i stedet for privileged.
 
   - 30 sekunder til at lukke pænt ned.
 
@@ -37,10 +37,10 @@ description: >-
 
   2. Tilføj kameraerne under Settings, eller ret config.yml i appens data-mappe.
 
-  3. GPU-genkendelse: eksportér en YOLOv9-model til ONNX efter Frigates vejledning
+  3. Bedre genkendelse: eksportér en YOLOv9-model til ONNX efter Frigates vejledning
   (https://docs.frigate.video/configuration/object_detectors/), læg filen i
-  config/model_cache, og sæt en ONNX-detektor op i config.yml. Uden model bruger Frigate
-  processoren.
+  config/model_cache, og brug den med OpenVINO-detektoren (device: CPU). YOLOv9-s i 320x320
+  tager ca. 12 ms pr. billede på en Ryzen 7 255.
 
 
   ———
@@ -49,19 +49,19 @@ description: >-
   🇬🇧 English
 
 
-  Frigate is a local NVR with object detection for IP cameras. This is Frigate's ROCm build,
-  which can run object detection on AMD graphics (e.g. Radeon 780M) with an ONNX model such as
-  YOLOv9 instead of on the CPU. It only works on amd64.
+  Frigate is a local NVR with object detection for IP cameras. This app uses Frigate's
+  standard image, with settings that suit more cameras and the more accurate YOLOv9 model
+  better.
 
 
   Differences from Umbrel's official Frigate app:
-
-  - The ROCm image, and GPU access through umbrelOS instead of privileged mode.
 
   - 512 MB of shared memory (Umbrel: 128 MB), as recommended by Frigate.
 
   - Frigate's recording cache (/tmp/cache) is kept in RAM, so the record streams are not
   constantly written to disk and deleted again.
+
+  - GPU access (VAAPI decoding) through umbrelOS instead of privileged mode.
 
   - 30 seconds to shut down cleanly.
 
@@ -75,24 +75,24 @@ description: >-
 
   2. Add your cameras under Settings, or edit config.yml in the app's data folder.
 
-  3. GPU detection: export a YOLOv9 model to ONNX following Frigate's guide
+  3. Better detection: export a YOLOv9 model to ONNX following Frigate's guide
   (https://docs.frigate.video/configuration/object_detectors/), put the file in
-  config/model_cache, and set up an ONNX detector in config.yml. Without a model, Frigate uses
-  the CPU.
+  config/model_cache, and use it with the OpenVINO detector (device: CPU). YOLOv9-s at
+  320x320 takes about 12 ms per frame on a Ryzen 7 255.
 releaseNotes: >-
-  Første udgave: Frigate 0.18.4 (ROCm).
-
-
-  Fulde release notes: https://github.com/blakeblackshear/frigate/releases/tag/v0.18.4
+  Skifter fra Frigates ROCm-image til det almindelige image (amd64 og arm64). På Radeon 780M
+  hang grafikchippen under genkendelsen med ROCm. YOLOv9 kører i stedet med OpenVINO på
+  processoren, og videoafkodningen sker stadig på grafikchippen. Har du sat en ONNX-detektor
+  op, så skift den til type: openvino med device: CPU.
 
 
   ———
 
 
-  First release: Frigate 0.18.4 (ROCm).
-
-
-  Full release notes: https://github.com/blakeblackshear/frigate/releases/tag/v0.18.4
+  Switches from Frigate's ROCm image to the standard image (amd64 and arm64). On a Radeon 780M
+  the GPU hung during detection with ROCm. YOLOv9 now runs with OpenVINO on the CPU, and video
+  decoding still uses the GPU. If you set up an ONNX detector, change it to type: openvino with
+  device: CPU.
 developer: Blake Blackshear
 website: https://frigate.video/
 repo: https://github.com/blakeblackshear/frigate

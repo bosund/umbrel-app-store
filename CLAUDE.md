@@ -8,7 +8,7 @@ Skriv dansk i kommentarer, commit-beskeder og README. Alt i manifesterne, som br
 
 - **Ingen hemmeligheder, IP'er eller personlige oplysninger i repoet.** Det er offentligt. Brug `$APP_PASSWORD` (kræver `deterministicPassword: true`) og `${APP_SEED}`.
 - **App-ID'er** har præfikset `bosund-` (fra `umbrel-app-store.yml`), og mappenavnet er lig med ID'et.
-- **Images** fastlåses som `image:tag@sha256:…` med digestet for multi-arch-indekset (amd64 + arm64), ikke en enkelt platform. Undtagelse: `bosund-frigate` bruger Frigates ROCm-image, der kun findes til amd64 (`Platforms = @('linux/amd64')` i `update-apps.ps1`).
+- **Images** fastlåses som `image:tag@sha256:…` med digestet for multi-arch-indekset (amd64 + arm64), ikke en enkelt platform.
 - **`APP_HOST`** i `app_proxy` er `<app-id>_<service>_1`.
 - **Data** ligger under `${APP_DATA_DIR}/data/…`. Hver datamappe har en `.gitkeep` i repoet.
 - **Opdateringer kopierer kun** `docker-compose.yml`, `*.template`, `exports.sh`, `torrc`, `hooks/` og `umbrel-app.yml` til installerede apps. En ny datamappe (`data/…/.gitkeep`) når kun nye installationer. Eksisterende installationer skal have den oprettet (og evt. `chown`'et) i en idempotent `hooks/pre-start`, ellers opretter Docker den som root.
