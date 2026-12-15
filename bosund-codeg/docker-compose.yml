@@ -9,7 +9,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: ghcr.io/spacering-net/codeg:0.52.0@sha256:21991649b000f179d47900848cc314fac681214f286dae5268d31f7f26c30adb
+    image: ghcr.io/spacering-net/codeg:0.55.0@sha256:b68938e67c86de85d3c8612bb2dd14c294b7f1800fe095ffcc2c6166bbf56008
     # Samme ejer som filerne i Filer, så projekter kan ændres og slettes dér.
     # uid 1000 er brugeren "node" i imaget. hooks/pre-start giver ældre root-filer
     # i appens data til 1000:1000.

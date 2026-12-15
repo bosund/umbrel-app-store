@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: Codeg
-version: "0.52.0-1"
+version: "0.55.0"
 tagline: One workspace for all your AI coding agents
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
@@ -70,15 +70,22 @@ description: >-
   ⚠️ The agents can read and change everything in the folders the app has access to,
   including the folder you choose for projects.
 releaseNotes: >-
-  Pakkeændringer, samme Codeg 0.52.0:
+  Opdateret fra Codeg 0.52.0 til 0.55.0. Nyheder:
 
 
-  - Codeg kører nu som samme bruger som Filer (1000:1000) i stedet for root. Projekter i en
-  mappe, du har valgt i Filer, kan derfor ændres og slettes dér. Eksisterende filer i appens
-  data får den nye ejer ved første start.
+  - Codeg-udvidelser (0.54): temaer, sidepaneler, slash-kommandoer, agentværktøjer og
+  MCP-servere. Findes under Harness → Discover og Harness → Extensions.
 
+  - Ny side "Subscription limits", der viser, hvor meget der er tilbage af hver agents
+  abonnement, og hvornår det nulstilles.
 
-  - Appens data (database, hjemmemappe med agent-logins og projekter) kan flyttes til et andet drev.
+  - Live feedback (steering) er slået til som standard, og agenter kan styre opgaver, de har
+  uddelegeret, mens de kører.
+
+  - Chats har fået et "Files"-faneblad, og mappevælgeren forstår ~ som hjemmemappen.
+
+  - Opdaterede agenter, bl.a. Claude Code-adapter 0.117.1 og Codex-adapter 2.15.0, samt
+  mange fejlrettelser og lavere CPU-forbrug i baggrunden.
 
 
   Fulde release notes: https://github.com/spacering-net/codeg/releases
@@ -87,16 +94,22 @@ releaseNotes: >-
   ———
 
 
-  Package changes, same Codeg 0.52.0:
+  Updated from Codeg 0.52.0 to 0.55.0. What's new:
 
 
-  - Codeg now runs as the same user as Files (1000:1000) instead of root. Projects in a folder
-  you chose in Files can therefore be changed and deleted there. Existing files in the app's
-  data get the new owner on first start.
+  - Codeg extensions (0.54): themes, side panels, slash commands, agent tools and MCP
+  servers. Find them under Harness → Discover and Harness → Extensions.
 
+  - A new "Subscription limits" page shows how much of each agent's plan is left and when it
+  resets.
 
-  - The app's data (database, home folder with agent logins and projects) can be moved to
-  another drive.
+  - Live feedback (steering) is on by default, and agents can steer tasks they handed out
+  while they run.
+
+  - Chats have a Files tab, and the folder picker accepts ~ for the home folder.
+
+  - Updated agents, including the Claude Code adapter 0.117.1 and the Codex adapter 2.15.0,
+  plus many fixes and lower CPU use in the background.
 
 
   Full release notes: https://github.com/spacering-net/codeg/releases
