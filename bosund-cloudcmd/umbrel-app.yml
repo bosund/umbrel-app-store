@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: files
 name: Cloud Commander (all users)
-version: "20.0.0"
+version: "20.0.2"
 tagline: Dual-pane file manager for all users' files on Umbrel
 icon: https://raw.githubusercontent.com/coderaiser/cloudcmd/master/img/logo/cloudcmd.png
 description: >-
@@ -80,12 +80,12 @@ description: >-
   ⚠️ Cloud Commander can read, change and delete every user's files. Only share the app with
   people who may see and change everyone's data. Deleted files do not go to Umbrel's trash.
 releaseNotes: >-
-  Opdateret til Cloud Commander 20.0.0.
+  Opdateret til Cloud Commander 20.0.2.
 
 
   Ændrede images:
 
-  - coderaiser/cloudcmd: 19.25.4 → 20.0.0
+  - coderaiser/cloudcmd: 20.0.0 → 20.0.2
 
 
   Fulde release notes: https://github.com/coderaiser/cloudcmd/releases
@@ -94,12 +94,12 @@ releaseNotes: >-
   ———
 
 
-  Updated to Cloud Commander 20.0.0.
+  Updated to Cloud Commander 20.0.2.
 
 
   Changed images:
 
-  - coderaiser/cloudcmd: 19.25.4 → 20.0.0
+  - coderaiser/cloudcmd: 20.0.0 → 20.0.2
 
 
   Full release notes: https://github.com/coderaiser/cloudcmd/releases

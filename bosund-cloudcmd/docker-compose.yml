@@ -8,7 +8,7 @@ services:
       APP_PORT: 8000
 
   server:
-    image: coderaiser/cloudcmd:20.0.0@sha256:61fbc02ddae8df2967587491ca3180d253b9d7af1bd5793e4cd68742dfd29e23
+    image: coderaiser/cloudcmd:20.0.2@sha256:6e427317dcad6b608dbfa4e14fe6bfcb04082882cefa1ee1d236d689005dcf5b
     # Umbrels filer (også andre brugeres) ejes af 1000:1000.
     user: "1000:1000"
     restart: on-failure
