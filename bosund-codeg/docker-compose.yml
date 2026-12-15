@@ -16,6 +16,9 @@ services:
     user: "1000:1000"
     restart: on-failure
     stop_grace_period: 1m
+    # Agenter, builds og en headless Chrome kan tilsammen bruge mange GB. Loftet
+    # holder dem fra at presse de andre apps på NAS'en.
+    mem_limit: 8g
     volumes:
       # Codegs database, logs og CLI-endpoint.
       - ${APP_DATA_DIR}/data/codeg:/data
@@ -32,11 +35,18 @@ services:
       CODEG_TOKEN: $APP_PASSWORD
       # Hjemmemappen bliver /root som før, så agent-logins og stier ikke ændres.
       HOME: /root
+      # Sættes eksplicit, så de ikke afhænger af imagets standarder.
+      CODEG_DATA_DIR: /data
+      CODEG_HOME: /root/.codeg
       CODEG_PORT: "3080"
       CODEG_HOST: "0.0.0.0"
+      # Ellers kører containeren i UTC, og tider i logs og scripts bliver forkerte.
+      TZ: Europe/Copenhagen
       # Porte til agenternes dev-servere publiceres ikke på Umbrel.
       CODEG_BRIDGE_PORTS: "off"
       # Globale npm-pakker (agent-CLI'er) i hjemmemappen, så de ikke forsvinder,
       # når containeren genskabes ved en opdatering.
       NPM_CONFIG_PREFIX: /root/.npm-global
-      PATH: /root/.npm-global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      # Egne scripts (~/ops/bin) og værktøjer i ~/.local/bin skal også findes uden
+      # login-shell, fx når automationer og cron kører kommandoer.
+      PATH: /root/ops/bin:/root/.local/bin:/root/.npm-global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
