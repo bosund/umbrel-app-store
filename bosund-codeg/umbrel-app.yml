@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: Codeg
-version: "0.55.0-3"
+version: "0.55.0-4"
 tagline: One workspace for all your AI coding agents
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
@@ -70,17 +70,17 @@ description: >-
   ⚠️ The agents can read and change everything in the folders the app has access to,
   including the folder you choose for projects.
 releaseNotes: >-
-  Samme Codeg 0.55.0. Ny hjælpecontainer ops-cron kører planlagte jobs fra
-  ~/ops/cron/crontab i hjemmemappen med supercronic. Den venter, indtil både
-  crontab og supercronic findes.
+  Samme Codeg 0.55.0. Hjælpecontaineren ops-cron får også codegs datamappe
+  (/data), så et planlagt job kan tage en konsistent kopi af databasen før
+  den natlige backup.
 
 
   ———
 
 
-  Same Codeg 0.55.0. A new helper container, ops-cron, runs scheduled jobs from
-  ~/ops/cron/crontab in the home folder with supercronic. It waits until both the
-  crontab and supercronic exist.
+  Same Codeg 0.55.0. The ops-cron helper container now also mounts Codeg's data
+  folder (/data), so a scheduled job can take a consistent copy of the database
+  before the nightly backup.
 developer: Spacering
 website: https://docs.codeg.app
 dependencies: []

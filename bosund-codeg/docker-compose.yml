@@ -82,6 +82,8 @@ services:
       - ${APP_DATA_DIR}/data/home:/root
       - ${APP_DATA_DIR}/data/home:/home/node
       - ${APP_DATA_DIR}/data/projects:/projects
+      # Til ~/ops/bin/codeg-db-backup (konsistent kopi af codeg.db kl. 02:30 UTC før Duplicati).
+      - ${APP_DATA_DIR}/data/codeg:/data
     environment:
       HOME: /root
       TZ: Europe/Copenhagen
