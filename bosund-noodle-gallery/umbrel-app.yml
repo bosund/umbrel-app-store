@@ -21,7 +21,7 @@ folderAccess:
         readOnly: false
 category: files
 name: Noodle Gallery
-version: "5.11.1-3"
+version: "5.11.2"
 tagline: Immich fork for self-hosted photo and video backup
 icon: https://raw.githubusercontent.com/open-noodle/gallery/main/branding/assets/app-icon.png
 description: >-
@@ -89,12 +89,14 @@ description: >-
 
   ⚠️ If you do not have another copy of your photos, this must not be the only copy.
 releaseNotes: >-
-  Pakkeændring, samme Noodle Gallery 5.11.1:
+  Opdateret til Noodle Gallery 5.11.2.
 
 
-  - Noodle Gallery kan nu vælges i stedet for den officielle Immich af apps, der kræver Immich,
-  fx Immich Power Tools og Immich Kiosk fra denne app-store. Opdatér Noodle Gallery, før du
-  installerer dem.
+  Ændrede images:
+
+  - ghcr.io/open-noodle/gallery-server: v5.11.1 → v5.11.2
+
+  - ghcr.io/open-noodle/gallery-ml: v5.11.1 → v5.11.2
 
 
   Fulde release notes: https://github.com/open-noodle/gallery/releases
@@ -103,12 +105,14 @@ releaseNotes: >-
   ———
 
 
-  Package change, same Noodle Gallery 5.11.1:
+  Updated to Noodle Gallery 5.11.2.
 
 
-  - Noodle Gallery can now be chosen instead of the official Immich by apps that require
-  Immich, such as Immich Power Tools and Immich Kiosk from this app store. Update Noodle
-  Gallery before you install them.
+  Changed images:
+
+  - ghcr.io/open-noodle/gallery-server: v5.11.1 → v5.11.2
+
+  - ghcr.io/open-noodle/gallery-ml: v5.11.1 → v5.11.2
 
 
   Full release notes: https://github.com/open-noodle/gallery/releases

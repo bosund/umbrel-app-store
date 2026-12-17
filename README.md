@@ -6,7 +6,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 |---|---|---|---|---|
 | Dockhand | `bosund-dockhand` | 1.0.61-1 | 3866 | Isoleret Docker-in-Docker, som Umbrels Portainer/Dockge |
 | RustFS | `bosund-rustfs` | 1.0.7-1 | 9540 (konsol), 9541 (S3) | Root-bruger `umbrel`. Adgangskoden vises i umbrelOS |
-| Noodle Gallery | `bosund-noodle-gallery` | 5.11.1-3 (Immich 3.4.2) | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich og kan vælges i stedet for den af apps, der kræver Immich |
+| Noodle Gallery | `bosund-noodle-gallery` | 5.11.2 | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich og kan vælges i stedet for den af apps, der kræver Immich |
 | Immich Power Tools | `bosund-immich-power-tools` | 0.26.0-1 | 2286 | Værktøjer til Immich eller Noodle Gallery: personer, mulige albummer, manglende steder, statistik, dubletter. Login med Immich-kontoen. Læser Immichs database direkte |
 | Immich Kiosk | `bosund-immich-kiosk` | 0.48.1 | 2287 | Lysbilledshow fra Immich eller Noodle Gallery til tv, tablet eller billedramme. API-nøgle og valg sættes under appens indstillinger |
 | Codeg | `bosund-codeg` | 0.55.0-1 | 3086 | Web-workspace til AI-kodningsagenter. Token = adgangskoden i umbrelOS |
@@ -15,7 +15,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 | Duplicati (alle brugere) | `bosund-duplicati` | 2.4.1.2-3 | 38477 | Som den officielle Duplicati, men kan også tage backup af andre brugeres filer og apps' data, samlet under `/kilder` (`Ejer`, `Brugere`, `Apps` og `Umbrel`, de to sidste kun læsning) |
 | Cloud Commander (alle brugere) | `bosund-cloudcmd` | 20.0.2 | 8030 | Filhåndtering med to ruder. Ser ejerens og alle brugeres filer. Umbrels login |
 | NAS Task Manager | `bosund-nas-taskmanager` | 1.5.3 | 7460 | Task manager: processer og apps, ZFS ARC/L2ARC, disk-I/O, sensorer, SMART-tests med planlægning, diskhelbred og varsler. Kører privilegeret |
-| Cloudflare Tunnel | `bosund-cloudflared` | 2026.12.0-3 | 4499 | Cloudflares officielle cloudflared + lille side til token og status. Samme port som den officielle app, kan ikke installeres samtidig |
+| Cloudflare Tunnel | `bosund-cloudflared` | 2026.12.1 | 4499 | Cloudflares officielle cloudflared + lille side til token og status. Samme port som den officielle app, kan ikke installeres samtidig |
 | Frigate (bosund) | `bosund-frigate` | 0.18.4 | 5014 | Frigate med 512 MB shm og `/tmp/cache` i RAM, klar til YOLOv9 med OpenVINO på processoren og VAAPI-afkodning. Ingen udstillet RTSP/WebRTC, så den kan køre ved siden af den officielle app |
 
 ## Tilføj storen i umbrelOS
