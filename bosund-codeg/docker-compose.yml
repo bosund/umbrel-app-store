@@ -58,3 +58,32 @@ services:
       # Egne scripts (~/ops/bin) og værktøjer i ~/.local/bin skal også findes uden
       # login-shell, fx når automationer og cron kører kommandoer.
       PATH: /root/ops/bin:/root/.local/bin:/root/.npm-global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+  # Planlagte jobs (shell-cron, ikke agentkørsler) fra ~/ops/cron/crontab i hjemmemappen,
+  # kørt af supercronic, som ~/ops/bootstrap/tools.sh lægger i ~/.local/bin. Samme image,
+  # bruger og mapper som server, men uden /data, så kun codeg selv skriver i databasen.
+  # Venter, til crontab og supercronic findes, så en tom hjemmemappe ikke giver en
+  # genstartsløkke.
+  ops-cron:
+    image: ghcr.io/spacering-net/codeg:0.55.0@sha256:b68938e67c86de85d3c8612bb2dd14c294b7f1800fe095ffcc2c6166bbf56008
+    user: "1000:1000"
+    restart: on-failure
+    command:
+      - sh
+      - -c
+      - >-
+        while [ ! -x /root/.local/bin/supercronic ] || [ ! -f /root/ops/cron/crontab ]; do sleep 60; done;
+        exec /root/.local/bin/supercronic -passthrough-logs /root/ops/cron/crontab
+    mem_limit: 2g
+    dns:
+      - 100.102.180.62
+      - 1.1.1.1
+    volumes:
+      - ${APP_DATA_DIR}/data/home:/root
+      - ${APP_DATA_DIR}/data/home:/home/node
+      - ${APP_DATA_DIR}/data/projects:/projects
+    environment:
+      HOME: /root
+      TZ: Europe/Copenhagen
+      NPM_CONFIG_PREFIX: /root/.npm-global
+      PATH: /root/ops/bin:/root/.local/bin:/root/.npm-global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
