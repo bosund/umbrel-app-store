@@ -19,6 +19,14 @@ services:
     # Agenter, builds og en headless Chrome kan tilsammen bruge mange GB. Loftet
     # holder dem fra at presse de andre apps på NAS'en.
     mem_limit: 8g
+    # DNS via CoreDNS på Coolify-serveren (over tailnettet), så containernavne derfra
+    # (databaser, docling, coolify-proxy …) kan slås op som i den gamle codeg.
+    # Adressen er en tailnet-adresse og virker kun i ejerens eget tailnet. 1.1.1.1
+    # tager over, hvis serveren ikke svarer. Umbrels egne containernavne slås stadig
+    # op af Dockers indbyggede DNS først.
+    dns:
+      - 100.102.180.62
+      - 1.1.1.1
     volumes:
       # Codegs database, logs og CLI-endpoint.
       - ${APP_DATA_DIR}/data/codeg:/data

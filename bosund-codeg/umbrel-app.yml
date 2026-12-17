@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: Codeg
-version: "0.55.0-1"
+version: "0.55.0-2"
 tagline: One workspace for all your AI coding agents
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
@@ -70,33 +70,17 @@ description: >-
   ⚠️ The agents can read and change everything in the folders the app has access to,
   including the folder you choose for projects.
 releaseNotes: >-
-  Samme Codeg 0.55.0, men med ændret opsætning af containeren:
-
-
-  - Hukommelsen er begrænset til 8 GB, så agenterne ikke presser de andre apps.
-
-  - Containeren kører i dansk tid (Europe/Copenhagen) i stedet for UTC.
-
-  - ~/ops/bin og ~/.local/bin er med i PATH, så egne scripts og værktøjer også findes
-  uden login-shell.
-
-  - CODEG_DATA_DIR og CODEG_HOME er sat eksplicit.
+  Samme Codeg 0.55.0. Containeren slår nu navne op via ejerens egen DNS-server på
+  tailnettet, så tjenester på en anden server kan nås under deres containernavne.
+  Svarer den ikke, bruges 1.1.1.1.
 
 
   ———
 
 
-  Same Codeg 0.55.0, with a changed container setup:
-
-
-  - Memory is limited to 8 GB, so the agents don't crowd out the other apps.
-
-  - The container runs on Danish time (Europe/Copenhagen) instead of UTC.
-
-  - ~/ops/bin and ~/.local/bin are on PATH, so your own scripts and tools are found
-  without a login shell.
-
-  - CODEG_DATA_DIR and CODEG_HOME are set explicitly.
+  Same Codeg 0.55.0. The container now resolves names through the owner's own DNS
+  server on the tailnet, so services on another server can be reached by their
+  container names. If it does not answer, 1.1.1.1 is used.
 developer: Spacering
 website: https://docs.codeg.app
 dependencies: []
