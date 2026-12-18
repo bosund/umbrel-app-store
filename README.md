@@ -15,7 +15,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 | Duplicati (alle brugere) | `bosund-duplicati` | 2.4.1.2-3 | 38477 | Som den officielle Duplicati, men kan også tage backup af andre brugeres filer og apps' data, samlet under `/kilder` (`Ejer`, `Brugere`, `Apps` og `Umbrel`, de to sidste kun læsning) |
 | Cloud Commander (alle brugere) | `bosund-cloudcmd` | 20.0.2 | 8030 | Filhåndtering med to ruder. Ser ejerens og alle brugeres filer. Umbrels login |
 | NAS Task Manager | `bosund-nas-taskmanager` | 1.5.3 | 7460 | Task manager: processer og apps, ZFS ARC/L2ARC, disk-I/O, sensorer, SMART-tests med planlægning, diskhelbred og varsler. Kører privilegeret |
-| Cloudflare Tunnel | `bosund-cloudflared` | 2026.12.1 | 4499 | Cloudflares officielle cloudflared + lille side til token og status. Samme port som den officielle app, kan ikke installeres samtidig |
+| Cloudflare Tunnel | `bosund-cloudflared` | 2026.12.2 | 4499 | Cloudflares officielle cloudflared + lille side til token og status. Samme port som den officielle app, kan ikke installeres samtidig |
 | Frigate (bosund) | `bosund-frigate` | 0.18.4 | 5014 | Frigate med 512 MB shm og `/tmp/cache` i RAM, klar til YOLOv9 med OpenVINO på processoren og VAAPI-afkodning. Ingen udstillet RTSP/WebRTC, så den kan køre ved siden af den officielle app |
 
 ## Tilføj storen i umbrelOS

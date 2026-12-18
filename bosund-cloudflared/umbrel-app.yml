@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: networking
 name: Cloudflare Tunnel
-version: "2026.12.1"
+version: "2026.12.2"
 tagline: Access your Umbrel apps from the internet through Cloudflare's network
 icon: https://getumbrel.github.io/umbrel-apps-gallery/cloudflared/icon.svg
 description: >-
@@ -74,12 +74,12 @@ description: >-
   ⚠️ Apps reachable from the internet attract attackers and bots. Only expose apps that are
   harmless or have strong access control.
 releaseNotes: >-
-  Opdateret til Cloudflare Tunnel 2026.12.1.
+  Opdateret til Cloudflare Tunnel 2026.12.2.
 
 
   Ændrede images:
 
-  - cloudflare/cloudflared: 2026.12.0 → 2026.12.1
+  - cloudflare/cloudflared: 2026.12.1 → 2026.12.2
 
 
   Fulde release notes: https://github.com/cloudflare/cloudflared/releases
@@ -88,12 +88,12 @@ releaseNotes: >-
   ———
 
 
-  Updated to Cloudflare Tunnel 2026.12.1.
+  Updated to Cloudflare Tunnel 2026.12.2.
 
 
   Changed images:
 
-  - cloudflare/cloudflared: 2026.12.0 → 2026.12.1
+  - cloudflare/cloudflared: 2026.12.1 → 2026.12.2
 
 
   Full release notes: https://github.com/cloudflare/cloudflared/releases
