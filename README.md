@@ -49,7 +49,7 @@ gallery/<app-id>/N.jpg        screenshots til app-storens galleri (2160×1350)
 
 ## Opdatér en app
 
-GitHub Actions (`.github/workflows/update-apps.yml`) kører `scripts/update-apps.ps1` hver nat og pusher nye versioner til main. Workflowen kan også startes manuelt under **Actions → Opdatér apps → Run workflow**. Codeg opdateres ikke automatisk, kun lokalt med `scripts/update-manual-apps.ps1` (eller dobbeltklik på `update-manual-apps.cmd`). Images, som scriptet ikke følger (databaser), opdateres i hånden:
+GitHub Actions (`.github/workflows/update-apps.yml`) kører `scripts/update-apps.ps1` hver nat og pusher nye versioner til main. Workflowen kan også startes manuelt under **Actions → Opdatér apps → Run workflow**. Codeg er med i den natlige kørsel; en ny version kræver stadig, at du trykker Opdatér i umbrelOS. Apps markeret `Manual` (i dag ingen) opdateres kun lokalt med `scripts/update-manual-apps.ps1` (eller dobbeltklik på `update-manual-apps.cmd`). Images, som scriptet ikke følger (databaser), opdateres i hånden:
 
 1. Find den nye version upstream, og slå multi-arch-digestet op.
 2. Ret `image:` i `docker-compose.yml` og `version:` + `releaseNotes:` i `umbrel-app.yml`.

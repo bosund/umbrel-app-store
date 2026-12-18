@@ -31,7 +31,7 @@
   opdateres, når den nævnes her.
 
 .PARAMETER Manual
-  Opdatér kun de apps, der er markeret Manual (fx Codeg). Uden -Manual og -App
+  Opdatér kun de apps, der er markeret Manual (i dag ingen). Uden -Manual og -App
   springes de over; det er sådan GitHub Actions kører scriptet hver nat.
   Brug scripts/update-manual-apps.ps1.
 
@@ -83,7 +83,6 @@ $Apps = @(
     @{
         Id           = 'bosund-codeg'
         Name         = 'Codeg'
-        Manual       = $true
         ReleaseNotes = 'https://github.com/spacering-net/codeg/releases'
         Images       = @(
             @{ Image = 'ghcr.io/spacering-net/codeg'; TagPattern = '^(\d+\.\d+\.\d+)$'; Main = $true }

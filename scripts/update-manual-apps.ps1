@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
   Opdaterer de apps, der ikke opdateres automatisk af GitHub Actions
-  (markeret Manual i scripts/update-apps.ps1, i dag kun Codeg).
+  (markeret Manual i scripts/update-apps.ps1, i dag ingen).
 
 .DESCRIPTION
   Køres lokalt. Bruger samme logik som update-apps.ps1: finder nyeste version,
