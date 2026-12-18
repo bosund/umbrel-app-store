@@ -9,7 +9,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: ghcr.io/spacering-net/codeg:0.55.0@sha256:b68938e67c86de85d3c8612bb2dd14c294b7f1800fe095ffcc2c6166bbf56008
+    image: ghcr.io/spacering-net/codeg:0.56.0@sha256:7da13472005f3305453a69438cdcd9cc9deceda715b6b06397bbdf90213141e4
     # Samme ejer som filerne i Filer, så projekter kan ændres og slettes dér.
     # uid 1000 er brugeren "node" i imaget. hooks/pre-start giver ældre root-filer
     # i appens data til 1000:1000.
@@ -65,7 +65,7 @@ services:
   # Venter, til crontab og supercronic findes, så en tom hjemmemappe ikke giver en
   # genstartsløkke.
   ops-cron:
-    image: ghcr.io/spacering-net/codeg:0.55.0@sha256:b68938e67c86de85d3c8612bb2dd14c294b7f1800fe095ffcc2c6166bbf56008
+    image: ghcr.io/spacering-net/codeg:0.56.0@sha256:7da13472005f3305453a69438cdcd9cc9deceda715b6b06397bbdf90213141e4
     user: "1000:1000"
     restart: on-failure
     command:
