@@ -21,7 +21,7 @@ folderAccess:
         readOnly: false
 category: files
 name: Noodle Gallery
-version: "5.11.2"
+version: "5.12.0"
 tagline: Immich fork for self-hosted photo and video backup
 icon: https://raw.githubusercontent.com/open-noodle/gallery/main/branding/assets/app-icon.png
 description: >-
@@ -89,14 +89,14 @@ description: >-
 
   ⚠️ If you do not have another copy of your photos, this must not be the only copy.
 releaseNotes: >-
-  Opdateret til Noodle Gallery 5.11.2.
+  Opdateret til Noodle Gallery 5.12.0.
 
 
   Ændrede images:
 
-  - ghcr.io/open-noodle/gallery-server: v5.11.1 → v5.11.2
+  - ghcr.io/open-noodle/gallery-server: v5.11.2 → v5.12.0
 
-  - ghcr.io/open-noodle/gallery-ml: v5.11.1 → v5.11.2
+  - ghcr.io/open-noodle/gallery-ml: v5.11.2 → v5.12.0
 
 
   Fulde release notes: https://github.com/open-noodle/gallery/releases
@@ -105,14 +105,14 @@ releaseNotes: >-
   ———
 
 
-  Updated to Noodle Gallery 5.11.2.
+  Updated to Noodle Gallery 5.12.0.
 
 
   Changed images:
 
-  - ghcr.io/open-noodle/gallery-server: v5.11.1 → v5.11.2
+  - ghcr.io/open-noodle/gallery-server: v5.11.2 → v5.12.0
 
-  - ghcr.io/open-noodle/gallery-ml: v5.11.1 → v5.11.2
+  - ghcr.io/open-noodle/gallery-ml: v5.11.2 → v5.12.0
 
 
   Full release notes: https://github.com/open-noodle/gallery/releases

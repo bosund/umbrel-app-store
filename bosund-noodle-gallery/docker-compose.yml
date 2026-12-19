@@ -26,7 +26,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: ghcr.io/open-noodle/gallery-server:v5.11.2@sha256:52d878c4262d071b77ad7c973cd6c473e837c3a8c8f6ede34b2302dbd89836e7
+    image: ghcr.io/open-noodle/gallery-server:v5.12.0@sha256:dc2f2a693ad8f7b4907afb79c7e4803d33bcd34a024efe4634740dea80c149b6
     volumes:
       - ${APP_DATA_DIR}/data/upload:/data
     environment:
@@ -37,7 +37,7 @@ services:
     restart: on-failure
 
   machine-learning:
-    image: ghcr.io/open-noodle/gallery-ml:v5.11.2@sha256:d2a7b47135050aaf13f0e8c2e1d22efb16a2c5d85e83ddf04077a5cc807155b3
+    image: ghcr.io/open-noodle/gallery-ml:v5.12.0@sha256:be8d8b5a6c9f0d216d771cdf7d6034d2d71f4af7ba38ae94184b367de3160b11
     volumes:
       - ${APP_DATA_DIR}/data/model-cache:/cache
     environment:

@@ -5,8 +5,8 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 | App | ID | Version | Port i umbrelOS | Bemærkning |
 |---|---|---|---|---|
 | Dockhand | `bosund-dockhand` | 1.0.61-1 | 3866 | Isoleret Docker-in-Docker, som Umbrels Portainer/Dockge |
-| RustFS | `bosund-rustfs` | 1.0.7-1 | 9540 (konsol), 9541 (S3) | Root-bruger `umbrel`. Adgangskoden vises i umbrelOS |
-| Noodle Gallery | `bosund-noodle-gallery` | 5.11.2 | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich og kan vælges i stedet for den af apps, der kræver Immich |
+| RustFS | `bosund-rustfs` | 1.1.0 | 9540 (konsol), 9541 (S3) | Root-bruger `umbrel`. Adgangskoden vises i umbrelOS |
+| Noodle Gallery | `bosund-noodle-gallery` | 5.12.0 | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich og kan vælges i stedet for den af apps, der kræver Immich |
 | Immich Power Tools | `bosund-immich-power-tools` | 0.26.0-1 | 2286 | Værktøjer til Immich eller Noodle Gallery: personer, mulige albummer, manglende steder, statistik, dubletter. Login med Immich-kontoen. Læser Immichs database direkte |
 | Immich Kiosk | `bosund-immich-kiosk` | 0.48.1 | 2287 | Lysbilledshow fra Immich eller Noodle Gallery til tv, tablet eller billedramme. API-nøgle og valg sættes under appens indstillinger |
 | Codeg | `bosund-codeg` | 0.56.0 | 3086 | Web-workspace til AI-kodningsagenter. Token = adgangskoden i umbrelOS |
