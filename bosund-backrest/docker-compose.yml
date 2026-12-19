@@ -1,0 +1,41 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Umbrels login beholdes. Backrest har også sit eget login (oprettes ved første start).
+      APP_HOST: bosund-backrest_backrest_1
+      APP_PORT: 9898
+
+  backrest:
+    image: ghcr.io/garethgeorge/backrest:v1.15.1@sha256:6336dc6ec7d0daf4a2256235b1191e548d2d4d93bbd038e92fbb912822a37e5d
+    # Umbrels filer (også andre brugeres) ejes af 1000:1000, så gendannede filer får samme ejer.
+    user: "1000:1000"
+    restart: on-failure
+    # restic skal kunne nå at afslutte en igangværende upload og fjerne sin lås.
+    stop_grace_period: 1m
+    volumes:
+      # Backrests egen database (oplog) og logs.
+      - ${APP_DATA_DIR}/data/backrest:/data
+      # config.json og rclone/rclone.conf (XDG_CONFIG_HOME). rclone gemmer fornyede
+      # tokens i samme fil, så mappen skal være skrivbar.
+      - ${APP_DATA_DIR}/data/config:/config
+      # restic- og rclone-cache. Kan laves igen.
+      - ${APP_DATA_DIR}/data/cache:/cache
+      # Alt, der kan tages backup af, ligger under /kilder (samme opdeling som
+      # bosund-duplicati). Ejerkontoens filer; umbrelOS oversætter data/storage til home.
+      - ${UMBREL_ROOT}/data/storage:/kilder/Ejer
+      # Øvrige brugeres filer (umbrelOS 2.1+): /kilder/Brugere/<bruger>/home.
+      - ${UMBREL_ROOT}/members:/kilder/Brugere
+      # Alle apps' data, kun til læsning. Gendan til en anden mappe, og kopiér på plads med appen stoppet.
+      - ${UMBREL_ROOT}/app-data:/kilder/Apps:ro
+      # Umbrels egne indstillinger, kun til læsning (umbrel.yaml, umbrel.db, db/ …).
+      # Hele mappen mountes, fordi umbrelOS gemmer filerne ved at erstatte dem.
+      - ${UMBREL_ROOT}:/kilder/Umbrel:ro
+    environment:
+      BACKREST_DATA: /data
+      BACKREST_CONFIG: /config/config.json
+      XDG_CONFIG_HOME: /config
+      XDG_CACHE_HOME: /cache
+      # Tidszone for planlagte backups.
+      TZ: Europe/Copenhagen

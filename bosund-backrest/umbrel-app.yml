@@ -1,0 +1,110 @@
+manifestVersion: 1.1
+id: bosund-backrest
+storage:
+  dataRoot: data
+environment:
+  - name: TZ
+    services:
+      - backrest
+    default: Europe/Copenhagen
+    note: Tidszone for planlagte backups, fx Europe/Copenhagen eller UTC. / Time zone for scheduled backups, e.g. Europe/Copenhagen or UTC.
+backupIgnore:
+  - data/cache/*
+category: files
+name: Backrest (all users)
+version: "1.15.1"
+tagline: Web UI for restic backups of all users' files on Umbrel
+icon: https://raw.githubusercontent.com/garethgeorge/backrest/main/cmd/backrest/icon.png
+description: >-
+  🇩🇰 Dansk
+
+
+  Backrest er en web-brugerflade til restic: krypterede, deduplikerede backups med
+  planlægning, opbevaringsregler (dagligt, ugentligt, månedligt …), automatisk prune og
+  check samt gendannelse i browseren. restic og rclone er indbygget, så backuppen kan gå til
+  fx S3, Backblaze B2, SFTP, en mappe og alle tjenester, rclone understøtter.
+
+
+  Ved første start beder Backrest dig oprette en bruger. Slå ikke Backrests login fra: appen
+  kan læse alle brugeres filer.
+
+
+  Alle mapper, der kan tages backup af, ligger under /kilder:
+
+  - /kilder/Ejer: ejerkontoens filer (Home)
+
+  - /kilder/Brugere/<bruger>/home: hver af de øvrige brugeres filer
+
+  - /kilder/Apps/<app-id>/data: apps' egne data, kun til læsning. Stop appen eller brug
+  appens egen backup-funktion, så databaser ikke kopieres midt i en skrivning.
+
+  - /kilder/Umbrel: Umbrels egne indstillinger, kun til læsning (umbrel.yaml, umbrel.db, db/)
+
+
+  Cloud-tjenester via rclone (fx Elgiganten Cloud og andre Jottacloud-white-labels): Opret
+  en rclone-remote på en computer med browser (rclone config), og læg rclone.conf i appens
+  datamappe under data/config/rclone (på Umbrel:
+  ~/umbrel/app-data/bosund-backrest/data/config/rclone/rclone.conf). Brug ikke samme login
+  på computeren bagefter. Opret derefter et repository i Backrest med URI'en
+  rclone:<remote>:<mappe>.
+
+
+  ⚠️ Backrest kan læse og skrive i alle brugeres filer, også ved gendannelse. Giv kun
+  adgang til appen til personer, der må se alles data.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Backrest is a web UI for restic: encrypted, deduplicated backups with scheduling,
+  retention rules (daily, weekly, monthly …), automatic prune and check, and restores in
+  the browser. restic and rclone are built in, so backups can go to e.g. S3, Backblaze B2,
+  SFTP, a folder and every service rclone supports.
+
+
+  On first start Backrest asks you to create a user. Do not turn off Backrest's login: the
+  app can read every user's files.
+
+
+  Everything that can be backed up is under /kilder:
+
+  - /kilder/Ejer (owner): the owner account's files (Home)
+
+  - /kilder/Brugere/<user>/home (users): each of the other users' files
+
+  - /kilder/Apps/<app-id>/data: the apps' own data, read-only. Stop the app or use its own
+  backup feature, so databases are not copied in the middle of a write.
+
+  - /kilder/Umbrel: Umbrel's own settings, read-only (umbrel.yaml, umbrel.db, db/)
+
+
+  Cloud services through rclone (e.g. Elgiganten Cloud and other Jottacloud white labels):
+  create an rclone remote on a computer with a browser (rclone config), and put rclone.conf
+  in the app's data folder under data/config/rclone (on Umbrel:
+  ~/umbrel/app-data/bosund-backrest/data/config/rclone/rclone.conf). Do not keep using the
+  same login on the computer afterwards. Then create a repository in Backrest with the URI
+  rclone:<remote>:<folder>.
+
+
+  ⚠️ Backrest can read and write every user's files, also when restoring. Only give access
+  to the app to people who may see everyone's data.
+releaseNotes: ""
+
+developer: Gareth George
+website: https://garethgeorge.github.io/backrest/
+dependencies: []
+repo: https://github.com/garethgeorge/backrest
+support: https://github.com/garethgeorge/backrest/issues
+
+port: 9898
+gallery: []
+path: ""
+
+defaultUsername: ""
+defaultPassword: ""
+
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

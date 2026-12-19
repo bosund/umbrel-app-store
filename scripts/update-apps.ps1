@@ -98,6 +98,15 @@ $Apps = @(
         )
     }
     @{
+        Id           = 'bosund-backrest'
+        Name         = 'Backrest'
+        ReleaseNotes = 'https://github.com/garethgeorge/backrest/releases'
+        Images       = @(
+            # Kun stabile udgivelser (ingen -beta) og ikke :scratch-varianten uden rclone.
+            @{ Image = 'ghcr.io/garethgeorge/backrest'; TagPattern = '^v(\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
         Id           = 'bosund-duplicati'
         Name         = 'Duplicati'
         ReleaseNotes = 'https://github.com/duplicati/duplicati/releases'
