@@ -4,7 +4,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 
 | App | ID | Version | Port i umbrelOS | Bemærkning |
 |---|---|---|---|---|
-| Dockhand | `bosund-dockhand` | 1.0.61-1 | 3866 | Isoleret Docker-in-Docker, som Umbrels Portainer/Dockge |
+| Dockhand | `bosund-dockhand` | 1.0.62 | 3866 | Isoleret Docker-in-Docker, som Umbrels Portainer/Dockge |
 | RustFS | `bosund-rustfs` | 1.1.0 | 9540 (konsol), 9541 (S3) | Root-bruger `umbrel`. Adgangskoden vises i umbrelOS |
 | Noodle Gallery | `bosund-noodle-gallery` | 5.12.0 | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich og kan vælges i stedet for den af apps, der kræver Immich |
 | Immich Power Tools | `bosund-immich-power-tools` | 0.26.0-1 | 2286 | Værktøjer til Immich eller Noodle Gallery: personer, mulige albummer, manglende steder, statistik, dubletter. Login med Immich-kontoen. Læser Immichs database direkte |

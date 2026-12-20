@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: Dockhand
-version: "1.0.61-1"
+version: "1.0.62"
 tagline: Docker management with stacks, Git and multiple environments
 icon: https://raw.githubusercontent.com/Finsys/dockhand/main/static/logo.svg
 description: >-
@@ -86,12 +86,12 @@ description: >-
   The first time you open Dockhand: create the local environment if it has not been created
   automatically (Settings → Environments → socket `/var/run/docker.sock`).
 releaseNotes: >-
-  Opdateret til Dockhand 1.0.61 (opdaterede afhængigheder).
+  Opdateret til Dockhand 1.0.62.
 
 
   Ændrede images:
 
-  - docker: 29.10.1-dind → 29.10.2-dind
+  - fnsys/dockhand: v1.0.61 → v1.0.62
 
 
   Fulde release notes: https://github.com/Finsys/dockhand/releases
@@ -100,12 +100,12 @@ releaseNotes: >-
   ———
 
 
-  Updated to Dockhand 1.0.61 (updated dependencies).
+  Updated to Dockhand 1.0.62.
 
 
   Changed images:
 
-  - docker: 29.10.1-dind → 29.10.2-dind
+  - fnsys/dockhand: v1.0.61 → v1.0.62
 
 
   Full release notes: https://github.com/Finsys/dockhand/releases
