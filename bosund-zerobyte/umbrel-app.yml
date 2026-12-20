@@ -1,0 +1,131 @@
+manifestVersion: 1.1
+id: bosund-zerobyte
+storage:
+  dataRoot: data
+environment:
+  - name: TZ
+    services:
+      - web
+    default: Europe/Copenhagen
+    note: Tidszone for planlagte backups, fx Europe/Copenhagen eller UTC. / Time zone for scheduled backups, e.g. Europe/Copenhagen or UTC.
+  - name: TRUSTED_ORIGINS
+    services:
+      - web
+    default: ""
+    note: Andre adresser, appen åbnes på, kommasepareret, fx http://192.168.1.10:4098,https://192.168.1.10:4098. Ellers afviser Zerobyte login. / Other addresses the app is opened at, comma-separated, e.g. http://192.168.1.10:4098,https://192.168.1.10:4098. Otherwise Zerobyte rejects the login.
+backupIgnore:
+  - data/zerobyte/restic/cache/*
+category: files
+name: Zerobyte (all users)
+version: "0.47.0"
+tagline: Restic backups of all users' files with a folder picker and restore in the browser
+icon: https://raw.githubusercontent.com/nicotsx/zerobyte/main/public/images/favicon/web-app-manifest-512x512.png
+description: >-
+  🇩🇰 Dansk
+
+
+  Zerobyte er en web-brugerflade til restic: krypterede, deduplikerede backups med
+  planlægning, opbevaringsregler, overblik over alle backupjobs og gendannelse i browseren.
+  Du vælger mapper i et mappetræ, gennemser snapshots som et mappetræ og gendanner enkelte
+  filer eller mapper til det oprindelige sted eller en anden mappe, eller henter dem ned.
+  restic og rclone er indbygget, så backuppen kan gå til fx S3, SFTP, en REST-server, en
+  mappe og alle tjenester, rclone understøtter. Eksisterende restic-repositories (fx fra
+  Backrest) kan tilføjes med deres egen adgangskode.
+
+
+  Ved første start opretter du en administrator, og Zerobyte beder dig hente en
+  gendannelsesnøgle. Gem den uden for Umbrel. Slå ikke Zerobytes login fra: appen kan læse
+  alle brugeres filer.
+
+
+  Opret en volume af typen Directory med stien /kilder. Alt, der kan tages backup af,
+  ligger dér:
+
+  - /kilder/Ejer: ejerkontoens filer (Home)
+
+  - /kilder/Brugere/<bruger>/home: hver af de øvrige brugeres filer
+
+  - /kilder/Apps/<app-id>/data: apps' egne data, kun til læsning. Stop appen eller brug
+  appens egen backup-funktion, så databaser ikke kopieres midt i en skrivning.
+
+  - /kilder/Umbrel: Umbrels egne indstillinger, kun til læsning (umbrel.yaml, umbrel.db, db/)
+
+
+  Åbner du appen på en anden adresse end umbrel.local (fx IP-adressen eller https), skal
+  adressen stå i TRUSTED_ORIGINS under appens indstillinger.
+
+
+  Cloud-tjenester via rclone (fx Elgiganten Cloud og andre Jottacloud-white-labels): Opret
+  en rclone-remote på en computer med browser (rclone config), og læg rclone.conf i appens
+  datamappe under data/zerobyte/rclone (på Umbrel:
+  ~/umbrel/app-data/bosund-zerobyte/data/zerobyte/rclone/rclone.conf). Mappen er
+  skrivbar, så rclone kan gemme fornyede tokens. Brug ikke samme login andre steder.
+
+
+  ⚠️ Zerobyte kan læse og skrive i alle brugeres filer, også ved gendannelse. Giv kun
+  adgang til appen til personer, der må se alles data.
+
+
+  ———
+
+
+  🇬🇧 English
+
+
+  Zerobyte is a web UI for restic: encrypted, deduplicated backups with scheduling,
+  retention rules, an overview of all backup jobs and restores in the browser. You pick
+  folders in a folder tree, browse snapshots as a folder tree and restore single files or
+  folders to their original place or another folder, or download them. restic and rclone
+  are built in, so backups can go to e.g. S3, SFTP, a REST server, a folder and every
+  service rclone supports. Existing restic repositories (e.g. from Backrest) can be added
+  with their own password.
+
+
+  On first start you create an administrator, and Zerobyte asks you to download a recovery
+  key. Keep it outside your Umbrel. Do not turn off Zerobyte's login: the app can read
+  every user's files.
+
+
+  Create a volume of type Directory with the path /kilder. Everything that can be backed
+  up is there:
+
+  - /kilder/Ejer (owner): the owner account's files (Home)
+
+  - /kilder/Brugere/<user>/home (users): each of the other users' files
+
+  - /kilder/Apps/<app-id>/data: the apps' own data, read-only. Stop the app or use its own
+  backup feature, so databases are not copied in the middle of a write.
+
+  - /kilder/Umbrel: Umbrel's own settings, read-only (umbrel.yaml, umbrel.db, db/)
+
+
+  If you open the app at an address other than umbrel.local (e.g. the IP address or
+  https), add the address to TRUSTED_ORIGINS in the app's settings.
+
+
+  Cloud services through rclone (e.g. Elgiganten Cloud and other Jottacloud white labels):
+  create an rclone remote on a computer with a browser (rclone config), and put rclone.conf
+  in the app's data folder under data/zerobyte/rclone (on Umbrel:
+  ~/umbrel/app-data/bosund-zerobyte/data/zerobyte/rclone/rclone.conf). The folder is
+  writable, so rclone can save renewed tokens. Do not use the same login elsewhere.
+
+
+  ⚠️ Zerobyte can read and write every user's files, also when restoring. Only give access
+  to the app to people who may see everyone's data.
+releaseNotes: ""
+
+developer: Nicolas Meienberger
+website: https://zerobyte.app
+dependencies: []
+repo: https://github.com/nicotsx/zerobyte
+support: https://github.com/nicotsx/zerobyte/issues
+
+port: 4098
+gallery: []
+path: ""
+
+defaultUsername: ""
+defaultPassword: ""
+
+submitter: bosund
+submission: https://github.com/bosund/umbrel-app-store

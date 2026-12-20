@@ -1,0 +1,45 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Umbrels login beholdes. Zerobyte har også sit eget login (oprettes ved første start).
+      APP_HOST: bosund-zerobyte_web_1
+      APP_PORT: 4096
+
+  web:
+    image: ghcr.io/nicotsx/zerobyte:v0.47.0@sha256:523268a1d81bba36313288cded7ad8c15df7554c0f3f218c800da49745515146
+    # Umbrels filer (også andre brugeres) ejes af 1000:1000, så gendannede filer får samme ejer.
+    user: "1000:1000"
+    restart: on-failure
+    # restic skal kunne nå at afslutte en igangværende upload og fjerne sin lås.
+    stop_grace_period: 1m
+    volumes:
+      # Zerobytes database, restic-cache og rclone.conf. rclone gemmer fornyede
+      # tokens i rclone.conf, så mappen skal være skrivbar.
+      - ${APP_DATA_DIR}/data/zerobyte:/var/lib/zerobyte
+      # Hemmeligheder til provisioning.json (file://<navn>). Kun til læsning.
+      - ${APP_DATA_DIR}/data/secrets:/run/secrets:ro
+      # Alt, der kan tages backup af, ligger under /kilder (samme opdeling som
+      # bosund-duplicati og bosund-backrest). Ejerkontoens filer; umbrelOS oversætter
+      # data/storage til home.
+      - ${UMBREL_ROOT}/data/storage:/kilder/Ejer
+      # Øvrige brugeres filer (umbrelOS 2.1+): /kilder/Brugere/<bruger>/home.
+      - ${UMBREL_ROOT}/members:/kilder/Brugere
+      # Alle apps' data, kun til læsning. Gendan til en anden mappe, og kopiér på plads med appen stoppet.
+      - ${UMBREL_ROOT}/app-data:/kilder/Apps:ro
+      # Umbrels egne indstillinger, kun til læsning (umbrel.yaml, umbrel.db, db/ …).
+      # Hele mappen mountes, fordi umbrelOS gemmer filerne ved at erstatte dem.
+      - ${UMBREL_ROOT}:/kilder/Umbrel:ro
+    environment:
+      # Adressen, appen åbnes på. Andre adresser (IP, Tailscale, https) tilføjes i
+      # TRUSTED_ORIGINS under appens indstillinger i umbrelOS.
+      BASE_URL: "http://${DEVICE_DOMAIN_NAME}:${APP_PROXY_PORT}"
+      TRUST_PROXY: "true"
+      # Krypterer hemmelighederne i Zerobytes database. Stabil pr. installation.
+      APP_SECRET: "${APP_SEED}"
+      RESTIC_HOSTNAME: "${DEVICE_HOSTNAME}"
+      HOME: /var/lib/zerobyte
+      RCLONE_CONFIG_DIR: /var/lib/zerobyte/rclone
+      # Tidszone for planlagte backups.
+      TZ: Europe/Copenhagen

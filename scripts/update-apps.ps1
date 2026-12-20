@@ -107,6 +107,15 @@ $Apps = @(
         )
     }
     @{
+        Id           = 'bosund-zerobyte'
+        Name         = 'Zerobyte'
+        ReleaseNotes = 'https://github.com/nicotsx/zerobyte/releases'
+        Images       = @(
+            # Kun stabile udgivelser (ingen -alpha/-beta).
+            @{ Image = 'ghcr.io/nicotsx/zerobyte'; TagPattern = '^v(\d+\.\d+\.\d+)$'; Main = $true }
+        )
+    }
+    @{
         Id           = 'bosund-duplicati'
         Name         = 'Duplicati'
         ReleaseNotes = 'https://github.com/duplicati/duplicati/releases'
