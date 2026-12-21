@@ -136,7 +136,7 @@ function fmtSince(ts) {
   const today = d.toDateString() === new Date().toDateString();
   return d.toLocaleString(S.lang || undefined, today ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
-const FMT = { bytes: fmtBytes, rate: fmtRate, pct: fmtPct, temp: fmtTemp, w: fmtW, ms: fmtMs, count: fmtCount, num: (v) => fmtNum(v, 1), mhz: (v) => fmtNum(v, 0) + " MHz" };
+const FMT = { bytes: fmtBytes, rate: fmtRate, pct: fmtPct, temp: fmtTemp, w: fmtW, ms: fmtMs, count: fmtCount, num: (v) => fmtNum(v, 1), mhz: (v) => fmtNum(v, 0) + " MHz", rpm: (v) => fmtNum(v, 0) + " RPM" };
 
 // --- API ------------------------------------------------------------------------
 
@@ -529,13 +529,14 @@ function insightHtml(list, limit) {
 
 /** Temperaturer samlet pr. komponent, med fornuftige grænser. */
 function tempGroups(s) {
-  const groups = { cpu: [], gpu: [], ram: [], nvme: [], hdd: [], net: [], other: [] };
+  const groups = { cpu: [], gpu: [], board: [], ram: [], nvme: [], hdd: [], net: [], other: [] };
   for (const x of s.sensors || []) {
     if (x.kind !== "temp") continue;
     const ok = (v) => v !== undefined && v !== null && v > 20 && v < 150 ? v : null;
     const item = { name: sensorLabel(x), short: x.chip === "nvme" ? `${x.disk || x.dev} · ${x.label || ""}` : x.chip === "spd5118" ? `DIMM ${x.dev}` : x.chip.startsWith("r8169") ? x.chip.replace(/^r8169_/, "NIC ") : x.label || sensorLabel(x),
       value: x.value, max: ok(x.max), crit: ok(x.crit) };
-    if (x.chip === "k10temp" || x.chip === "coretemp" || x.chip === "cpu_thermal") { item.crit ??= 100; groups.cpu.push(item); }
+    if (x.chip === "n5_ec") { item.short = t("ec." + x.key); item.crit ??= 100; groups.board.push(item); }
+    else if (x.chip === "k10temp" || x.chip === "coretemp" || x.chip === "cpu_thermal") { item.crit ??= 100; groups.cpu.push(item); }
     else if (x.chip === "acpitz") groups.cpu.push(item);
     else if (x.chip === "amdgpu" || x.chip === "i915") { item.crit ??= 100; groups.gpu.push(item); }
     else if (x.chip === "spd5118" || x.chip === "jc42") { item.crit ??= 85; groups.ram.push(item); }
@@ -561,6 +562,7 @@ function tempMeter(x, useShort) {
     <span class="x" style="color:${col === C.ok ? "var(--text)" : col}">${fmtTemp(x.value)}</span></div>`;
 }
 function sensorLabel(x) {
+  if (x.chip === "n5_ec") return `EC · ${t("ec." + x.key)}`;
   const chipNames = { k10temp: "CPU", coretemp: "CPU", amdgpu: "iGPU", nvme: "NVMe", spd5118: "RAM", acpitz: "ACPI" };
   let base = chipNames[x.chip] || (x.chip.startsWith("r8169") ? t("l.nic") : x.chip);
   if (x.disk) base += " " + x.disk;
@@ -716,7 +718,8 @@ TABS.overview = {
     const g = tempGroups(s);
     const key = [...g.cpu.filter((x) => !x.name.startsWith("ACPI")), ...g.gpu.slice(-1), ...(g.ram.length ? [g.ram.reduce((a, b) => (b.value > a.value ? b : a))] : []),
       ...g.nvme.filter((x) => /Composite/.test(x.name)), ...g.hdd];
-    set("o-temps", key.map((x) => tempMeter(x)).join("") || `<div class="empty">${t("na")}</div>`);
+    const fans = (s.sensors || []).filter((x) => x.kind === "fan");
+    set("o-temps", (key.map((x) => tempMeter(x)).join("") || `<div class="empty">${t("na")}</div>`) + (fans.length ? `<div class="sub-title">${t("c.fans")}</div>${fanMeters(s)}` : ""));
   },
 };
 
@@ -1498,29 +1501,47 @@ TABS.network = {
 };
 const cssId = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, "_");
 
-const TEMP_GROUPS = [["cpu", "cpu"], ["gpu", "gpu"], ["ram", "memory"], ["nvme", "nvme"], ["hdd", "hdd"], ["net", "network"], ["other", "sensors"]];
+/** Blæsere: omdrejninger. Ingen bjælke, for blæsernes maksimale hastighed kendes ikke. */
+function fanName(x) { return x.chip === "n5_ec" ? t("ec." + x.key) : sensorLabel(x); }
+function fanMeters(s, details) {
+  const fans = (s.sensors || []).filter((x) => x.kind === "fan");
+  const rows = fans.map((x) => `<div class="meter"><span class="n" title="${esc(sensorLabel(x))}">${esc(fanName(x))}</span><span></span>
+      <span class="x"${x.value > 0 ? "" : ` style="color:${C.warn}"`}>${fmtNum(x.value, 0)} RPM</span></div>`);
+  const req = (s.sensors || []).find((x) => x.kind === "pwm" && x.key === "fan_request");
+  if (details && req) rows.push(`<div class="meter"><span class="n" title="${esc(t("ec.fan_request.tip"))}">${esc(t("ec.fan_request"))}</span>
+      <div class="bar thin"><span style="width:${Math.min(100, req.value)}%;background:${C.slate}"></span></div><span class="x">${fmtNum(req.value, 0)} %</span></div>`);
+  if (details && fans.some((x) => x.chip === "n5_ec")) rows.push(`<div class="faint small" style="margin-top:6px">${esc(t("ec.note"))}</div>`);
+  return rows.join("");
+}
+
+const TEMP_GROUPS = [["cpu", "cpu"], ["gpu", "gpu"], ["board", "system"], ["ram", "memory"], ["nvme", "nvme"], ["hdd", "hdd"], ["net", "network"], ["other", "sensors"]];
 TABS.sensors = {
   render() {
     return `${card(t("c.temp_hist"), `<div id="se-chart" class="tall"></div>`, "", "", "sensors")}
       <div class="temp-groups" id="se-groups" style="margin-top:16px"></div>
       <div class="grid two">
         ${card(t("c.sensors_other"), `<div id="se-other"></div>`, "", "", "bolt")}
-        ${card(t("c.fans"), `<div id="se-fans"></div>`, "", "", "fan")}
+        ${card(t("c.fans"), `<div id="se-fans"></div><div id="se-fan-chart" class="se-fan-chart"></div>`, "", "", "fan")}
       </div>`;
   },
   mount() {
     // Kun de vigtigste sensorer i grafen (én pr. komponent), så den kan læses.
     const keyLabel = (x) => x.chip === "k10temp" || x.chip === "coretemp" || (x.chip === "amdgpu" && x.label === "edge") || (x.chip === "nvme" && x.label === "Composite") || x.chip === "spd5118";
     chartIn("se-chart", () => (S.sample?.sensors || []).filter((x) => x.kind === "temp" && keyLabel(x)).map((x) => ({ key: "sensor." + sensorKey(x), label: sensorLabel(x) })), { fmt: "temp", size: "tall" });
+    this.fanChart = null;
+    this.fanHist = false;
   },
   update(s) {
     const g = tempGroups(s);
     set("se-groups", TEMP_GROUPS.filter(([k]) => g[k].length).map(([k, icon]) => card(t("se.g." + k), g[k].map((x) => tempMeter(x, true)).join(""), "", "", icon)).join(""));
-    const other = (s.sensors || []).filter((x) => x.kind !== "temp" && x.kind !== "fan");
+    const other = (s.sensors || []).filter((x) => x.kind !== "temp" && x.kind !== "fan" && x.kind !== "pwm");
     const f = { in: (v) => fmtNum(v, 3) + " V", power: fmtW, curr: (v) => fmtNum(v, 2) + " A" };
     set("se-other", other.length ? `<table class="t"><tbody>${other.map((x) => `<tr><td>${esc(sensorLabel(x))}</td><td class="dim">${esc(t("se.kind." + x.kind))}</td><td class="num">${(f[x.kind] || fmtNum)(x.value)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">${t("na")}</div>`);
-    const fans = (s.sensors || []).filter((x) => x.kind === "fan");
-    set("se-fans", fans.length ? fans.map((x) => `<div class="meter"><span class="n">${esc(sensorLabel(x))}</span><span></span><span class="x">${fmtNum(x.value, 0)} RPM</span></div>`).join("") : `<div class="muted">${t("se.no_fans")}</div>`);
+    const hasFans = (s.sensors || []).some((x) => x.kind === "fan");
+    set("se-fans", hasFans ? fanMeters(s, true) : `<div class="muted">${t("se.no_fans")}</div>`);
+    if (hasFans && !this.fanChart && document.getElementById("se-fan-chart"))
+      this.fanChart = chartIn("se-fan-chart", () => (S.sample?.sensors || []).filter((x) => x.kind === "fan").map((x, i) => ({ key: "sensor." + sensorKey(x), label: fanName(x), color: [C.cpu, C.read, C.write, C.violet][i % 4] })), { fmt: "rpm", min: 0 });
+    if (this.fanChart && !this.fanHist) { this.fanHist = true; loadHistory().catch(() => {}); }
   },
 };
 

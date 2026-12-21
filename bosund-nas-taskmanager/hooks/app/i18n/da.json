@@ -585,5 +585,17 @@
  "z.txg_sync_max": "Længste synk (seneste 20)",
  "z.used": "Brugt",
  "z.vclass": "Rolle",
- "z.zil": "ZIL-commits/s (sync-skrivninger)"
+ "z.zil": "ZIL-commits/s (sync-skrivninger)",
+ "se.g.board": "Bundkort (EC)",
+ "se.kind.pwm": "PWM",
+ "ec.cpu_fan": "CPU-blæser",
+ "ec.ssd_fan": "SSD-blæser",
+ "ec.hdd_fan": "HDD-blæsere",
+ "ec.cpu_temp": "CPU (EC)",
+ "ec.system_temp": "System",
+ "ec.board_temp": "Bundkort",
+ "ec.ambient_temp": "Omgivelser",
+ "ec.fan_request": "Ønsket hastighed",
+ "ec.fan_request.tip": "Den blæserhastighed i procent, som BIOS'ens automatik beder om lige nu (EC-byte 0x34).",
+ "ec.note": "Aflæst direkte fra blæserchippen (ITE IT5571), kun læsning. Blæserne styres stadig af BIOS'en. PCIe-blæseren har ingen omdrejningsmåler."
 }

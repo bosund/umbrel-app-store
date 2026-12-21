@@ -11,6 +11,7 @@ import os
 import re
 import time
 
+import ec as ec_mod
 import host
 from host import PROC, hpath, read, read_host, read_int, listdir
 
@@ -410,6 +411,8 @@ class Sampler:
         self.slow_t = 0
         self.hw_cache = {}
         self.hw_t = 0
+        self.ec = ec_mod.N5Ec()
+        self.ec_cache = []
         self.slow_sensor_s = 5  # sættes af serveren: 5 s, når siden er åben, ellers 60 s
         self.cpu_model = cpu_model()
         self.ncpu = os.cpu_count() or 1
@@ -593,6 +596,8 @@ class Sampler:
         sensors = hwmon(self.hw_cache, refresh)
         if refresh:
             self.hw_t = now
+            self.ec_cache = self.ec.sample()  # Minisforum N5: blæsere og EC-temperaturer
+        sensors.extend(dict(x) for x in self.ec_cache)
         nvmap = self.slow.get("nvme_hwmon") or {}
         for x in sensors:
             h = x["id"].split(".")[0]

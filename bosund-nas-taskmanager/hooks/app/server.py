@@ -395,6 +395,13 @@ class Handler(BaseHTTPRequestHandler):
             st = APP.disks.states().get(dev) or {}
             days = int(q.get("days", ["90"])[0])
             return self._send(200, APP.store.smart_history(st.get("serial") or dev, days))
+        if p == "/api/ec":
+            ec = APP.sampler.ec
+            out = ec.info()
+            if q.get("dump") == ["1"] and ec.supported:
+                with ec.lock:
+                    out["ram"] = ec.ec_dump().hex()
+            return self._send(200, out)
         if p == "/api/settings":
             return self._send(200, APP.store.settings())
         if p == "/api/events":

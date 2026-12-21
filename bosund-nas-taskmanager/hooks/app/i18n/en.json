@@ -585,5 +585,17 @@
  "z.txg_sync_max": "Longest sync (last 20)",
  "z.used": "Used",
  "z.vclass": "Role",
- "z.zil": "ZIL commits/s (sync writes)"
+ "z.zil": "ZIL commits/s (sync writes)",
+ "se.g.board": "Mainboard (EC)",
+ "se.kind.pwm": "PWM",
+ "ec.cpu_fan": "CPU fan",
+ "ec.ssd_fan": "SSD fan",
+ "ec.hdd_fan": "HDD fans",
+ "ec.cpu_temp": "CPU (EC)",
+ "ec.system_temp": "System",
+ "ec.board_temp": "Mainboard",
+ "ec.ambient_temp": "Ambient",
+ "ec.fan_request": "Requested speed",
+ "ec.fan_request.tip": "The fan speed in percent that the BIOS automatic control is asking for right now (EC byte 0x34).",
+ "ec.note": "Read directly from the fan controller (ITE IT5571), read-only. The fans are still controlled by the BIOS. The PCIe fan has no tachometer."
 }
