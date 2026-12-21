@@ -625,5 +625,7 @@
  "fc.reason.error": "Kunne ikke skrive til blæserchippen",
  "ev.fan_stalled": "{fan} stod stille ved {pct} %. Kanalen er sat tilbage til BIOS-automatik.",
  "fc.off_hint": "Styringen er slået fra (flueben øverst)",
- "fc.saved_off": "Gemt. Styringen er slået fra: sæt flueben i »Styr blæserne fra NAS Task Manager«, for at indstillingerne virker."
+ "fc.saved_off": "Gemt. Styringen er slået fra: sæt flueben i »Styr blæserne fra NAS Task Manager«, for at indstillingerne virker.",
+ "lg.all": "Vælg alle",
+ "lg.none": "Fravælg alle"
 }

@@ -126,22 +126,30 @@ def rotational_disks():
     return out
 
 
-def hdd_temp():
-    """(højeste temperatur eller None, alle i standby?)."""
-    temps, standby, n = [], 0, 0
+def hdd_temps():
+    """{disk: temperatur eller "standby" eller None} for alle harddiske."""
+    out = {}
     for dev in rotational_disks():
-        n += 1
-        rc, out, _ = host.run(["smartctl", "-n", "standby", "-j", "-A", f"/dev/{dev}"], timeout=20)
+        rc, txt, _ = host.run(["smartctl", "-n", "standby", "-j", "-A", f"/dev/{dev}"], timeout=20)
         try:
-            j = json.loads(out or "{}")
+            j = json.loads(txt or "{}")
         except ValueError:
             j = {}
         t = (j.get("temperature") or {}).get("current")
         if isinstance(t, (int, float)) and 0 < t < 100:
-            temps.append(t)
-        elif "STANDBY" in (out or "").upper() or (rc & 2 and "standby" in json.dumps(j).lower()):
-            standby += 1
-    return (max(temps) if temps else None), (n > 0 and standby == n)
+            out[dev] = t
+        elif "STANDBY" in (txt or "").upper() or (rc & 2 and "standby" in json.dumps(j).lower()):
+            out[dev] = "standby"
+        else:
+            out[dev] = None
+    return out
+
+
+def hdd_temp(per_disk=None):
+    """(højeste temperatur eller None, alle i standby?)."""
+    d = hdd_temps() if per_disk is None else per_disk
+    temps = [v for v in d.values() if isinstance(v, (int, float))]
+    return (max(temps) if temps else None), (bool(d) and all(v == "standby" for v in d.values()))
 
 
 class FanController:
@@ -153,6 +161,7 @@ class FanController:
         self.st = {ch: self._blank() for ch in ec_mod.CHANNELS}
         self.temps = {}
         self.hdd = (None, False)
+        self.hdd_disks = {}  # {disk: temperatur | "standby" | None} fra seneste aflæsning
         self.hdd_t = 0
         self.rpm = {}
         self.error = None
@@ -286,7 +295,8 @@ class FanController:
         temps = hwmon_temps()
         need_hdd = any(c["mode"] != "auto" and c["source"] == "hdd" for c in cfg["channels"].values())
         if need_hdd and now - self.hdd_t >= HDD_EVERY:
-            self.hdd = hdd_temp()
+            self.hdd_disks = hdd_temps()
+            self.hdd = hdd_temp(self.hdd_disks)
             self.hdd_t = now
         if self.hdd[0] is not None:
             temps["hdd"] = self.hdd[0]

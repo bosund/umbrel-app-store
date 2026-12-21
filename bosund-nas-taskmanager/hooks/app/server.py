@@ -193,6 +193,7 @@ class App:
             self.sampler.slow_sensor_s = 5 if act else 60
             try:
                 s = self.sampler.sample()
+                s["sensors"].extend(self.hdd_sensors())
                 flat = store_mod.flatten_sample(s)
                 self.store.add_sample(s["t"], flat)
                 self._cur_sample = s
@@ -216,6 +217,26 @@ class App:
                 with self.act:
                     self.act.wait_for(self.active, timeout=max(0.05, target - time.time()))
                 nxt = time.time()
+
+    def hdd_sensors(self):
+        """Harddiskenes SMART-temperatur som sensorer (graf og historik). Den nyeste af
+        blæserstyringens aflæsning (hvert 2. minut) og diskovervågningens (hvert 10. minut).
+        Diske i standby og gamle værdier udelades; intet her vækker en disk."""
+        now = time.time()
+        out = {}
+        for dev, st in self.disks.states().items():
+            if st.get("nvme") or st.get("standby") or st.get("error"):
+                continue
+            if isinstance(st.get("temp"), (int, float)) and now - (st.get("t") or 0) < 900:
+                out[dev] = (st.get("t") or 0, st["temp"])
+        if now - self.fans.hdd_t < 300:
+            for dev, v in self.fans.hdd_disks.items():
+                if v == "standby":
+                    out.pop(dev, None)
+                elif isinstance(v, (int, float)):
+                    out[dev] = (self.fans.hdd_t, v)
+        return [{"id": f"smart.{dev}", "chip": "smart", "dev": dev, "disk": dev, "kind": "temp",
+                 "label": "HDD", "value": v} for dev, (_, v) in sorted(out.items())]
 
     def loop_system(self):
         while True:

@@ -625,5 +625,7 @@
  "fc.reason.error": "Could not write to the fan controller",
  "ev.fan_stalled": "{fan} stopped at {pct} %. The channel has been set back to BIOS automatic.",
  "fc.off_hint": "Control is turned off (checkbox at the top)",
- "fc.saved_off": "Saved. Control is turned off: tick »Control the fans from NAS Task Manager« for the settings to take effect."
+ "fc.saved_off": "Saved. Control is turned off: tick »Control the fans from NAS Task Manager« for the settings to take effect.",
+ "lg.all": "Select all",
+ "lg.none": "Deselect all"
 }

@@ -172,9 +172,12 @@ function toast(msg) {
 // --- Graf -------------------------------------------------------------------------
 
 class Chart {
-  /** series: [{key, label, color}] eller fn(flat)->series; opts: fmt, min, max, stacked, size, legend */
+  /** series: [{key, label, color, off}] eller fn(flat)->series; opts: fmt, min, max, stacked, size, legend.
+   *  off: serien er skjult, indtil brugeren sætter flueben i forklaringen. Valget gemmes pr. graf (el.id). */
   constructor(el, series, opts = {}) {
     this.el = el; this.opts = opts; this.seriesDef = series; this.data = {};
+    this.hideKey = el.id ? "ntm.legend." + el.id : null;
+    try { this.hidden = (this.hideKey && JSON.parse(localStorage.getItem(this.hideKey) || "{}")) || {}; } catch { this.hidden = {}; }
     this.el.classList.add("chart");
     if (opts.size) this.el.classList.add(opts.size);
     this.compact = opts.size === "small" || opts.size === "mini";
@@ -184,6 +187,18 @@ class Chart {
       this.legendEl = document.createElement("div");
       this.legendEl.className = "legend";
       this.el.after(this.legendEl);
+      this.legendEl.addEventListener("change", (e) => {
+        const key = e.target.closest("[data-key]")?.dataset.key;
+        if (!key) return;
+        this.hidden[key] = !e.target.checked;
+        this.saveHidden();
+      });
+      this.legendEl.addEventListener("click", (e) => {
+        const act = e.target.closest("[data-act]")?.dataset.act;
+        if (!act) return;
+        for (const x of this.series) this.hidden[x.key] = act === "none";
+        this.saveHidden();
+      });
     }
     this.canvas.addEventListener("mousemove", (e) => this.hover(e));
     this.canvas.addEventListener("mouseleave", () => { this.hoverX = null; hideTip(); this.draw(); });
@@ -194,8 +209,11 @@ class Chart {
   /** Periode: grafens egen (fx i et detaljevindue) eller sidens. */
   get rng() { return this.opts.range || S.range; }
   get series() {
-    if (typeof this.seriesDef !== "function") return this.seriesDef.map((x, i) => ({ color: COLORS[i % COLORS.length], ...x }));
-    return this.stable(this.seriesDef(S.flat)).map((x, i) => ({ color: COLORS[i % COLORS.length], ...x }));
+    const list = (typeof this.seriesDef !== "function" ? this.seriesDef : this.stable(this.seriesDef(S.flat))).map((x) => ({ ...x }));
+    // Farver uden fast farve gives først til de viste serier, så de er forskellige; skjulte får resten.
+    let i = 0;
+    for (const pass of [false, true]) for (const x of list) if (!x.color && this.isOff(x) === pass) x.color = COLORS[i++ % COLORS.length];
+    return list;
   }
   /** Serier fra en funktion (fx top-6 apps) skifter højst hvert 30. sekund, og en serie
    *  beholder sin plads og farve, så længe den er med. En ny overtager en ledig plads. */
@@ -215,6 +233,12 @@ class Chart {
     return this._slots.map((k) => this._defs.get(k)).filter(Boolean);
   }
   keys() { return this.series.flatMap((s) => s.deps || [s.key]); }
+  isOff(s) { const v = this.hidden[s.key]; return v === undefined ? !!s.off : v; }
+  saveHidden() {
+    if (this.hideKey) localStorage.setItem(this.hideKey, JSON.stringify(this.hidden));
+    this.draw();
+  }
+  get shown() { return this.series.filter((s) => !this.isOff(s)); }
   setHistory(h) {
     this.data = {};
     for (const s of this.series) {
@@ -248,7 +272,8 @@ class Chart {
     const g = c.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    const series = this.series;
+    const all = this.series;
+    const series = all.filter((s) => !this.isOff(s));
     const now = Date.now();
     const span = { "10m": 600, "1h": 3600, "24h": 86400, "7d": 604800 }[this.rng] * 1000;
     const x0 = now - span, x1 = now;
@@ -337,15 +362,16 @@ class Chart {
       g.moveTo(Math.round(this.hoverX) + 0.5, padT); g.lineTo(Math.round(this.hoverX) + 0.5, padT + H); g.stroke();
     }
     this.geom = { X, x0, x1, padL, W };
-    this.drawLegend(series);
+    this.drawLegend(all);
   }
   drawLegend(series) {
     if (!this.legendEl) return;
     const html = series.map((s) => {
       const arr = this.data[s.key] || [];
       const last = arr.length ? arr[arr.length - 1][1] : null;
-      return `<span title="${esc(s.label)}"><i style="background:${s.color}"></i><em>${esc(s.label)}</em><b>${this.fmt(last)}</b></span>`;
-    }).join("");
+      const on = !this.isOff(s);
+      return `<label class="${on ? "" : "off"}" title="${esc(s.label)}" data-key="${esc(s.key)}"><input type="checkbox"${on ? " checked" : ""}><i style="background:${s.color}"></i><em>${esc(s.label)}</em><b>${this.fmt(last)}</b></label>`;
+    }).join("") + (series.length >= 3 ? `<div class="lg-act"><button type="button" class="btn sm" data-act="all">${esc(t("lg.all"))}</button><button type="button" class="btn sm" data-act="none">${esc(t("lg.none"))}</button></div>` : "");
     if (this.legendEl._h !== html) { this.legendEl.innerHTML = html; this.legendEl._h = html; }
   }
   hover(e) {
@@ -356,7 +382,7 @@ class Chart {
     const ts = x0 + ((x - padL) / W) * (x1 - x0);
     this.hoverX = x;
     this.draw();
-    const rows = this.series.map((s) => {
+    const rows = this.shown.map((s) => {
       const arr = this.data[s.key] || [];
       let best = null, bd = Infinity;
       for (const p of arr) { const d = Math.abs(p[0] - ts); if (d < bd) { bd = d; best = p; } }
@@ -531,7 +557,7 @@ function insightHtml(list, limit) {
 function tempGroups(s) {
   const groups = { cpu: [], gpu: [], board: [], ram: [], nvme: [], hdd: [], net: [], other: [] };
   for (const x of s.sensors || []) {
-    if (x.kind !== "temp") continue;
+    if (x.kind !== "temp" || x.chip === "smart") continue; // harddiske: se nedenfor
     const ok = (v) => v !== undefined && v !== null && v > 20 && v < 150 ? v : null;
     const item = { name: sensorLabel(x), short: x.chip === "nvme" ? `${x.disk || x.dev} · ${x.label || ""}` : x.chip === "spd5118" ? `DIMM ${x.dev}` : x.chip.startsWith("r8169") ? x.chip.replace(/^r8169_/, "NIC ") : x.label || sensorLabel(x),
       value: x.value, max: ok(x.max), crit: ok(x.crit) };
@@ -544,10 +570,11 @@ function tempGroups(s) {
     else if (x.chip.startsWith("r8169") || x.chip.includes("eth")) { item.crit ??= 110; groups.net.push(item); }
     else groups.other.push(item);
   }
+  const live = Object.fromEntries((s.sensors || []).filter((x) => x.chip === "smart").map((x) => [x.disk, x.value]));
   for (const d of Object.values(S.disks?.disks || {})) {
     if (d.nvme || d.temp === undefined || d.temp === null) continue;
     const fam = (d.info?.family || d.family || d.model || "").replace(/^Seagate |^Western Digital |^WDC /, "");
-    groups.hdd.push({ name: `${d.dev} · ${fam}`, short: `${d.dev} · ${fam}`, value: d.temp, max: 50, crit: 60, standby: d.standby });
+    groups.hdd.push({ name: `${d.dev} · ${fam}`, short: `${d.dev} · ${fam}`, value: live[d.dev] ?? d.temp, max: 50, crit: 60, standby: d.standby });
   }
   return groups;
 }
@@ -563,6 +590,7 @@ function tempMeter(x, useShort) {
 }
 function sensorLabel(x) {
   if (x.chip === "n5_ec") return `EC · ${t("ec." + x.key)}`;
+  if (x.chip === "smart") return `HDD ${x.disk}`;
   const chipNames = { k10temp: "CPU", coretemp: "CPU", amdgpu: "iGPU", nvme: "NVMe", spd5118: "RAM", acpitz: "ACPI" };
   let base = chipNames[x.chip] || (x.chip.startsWith("r8169") ? t("l.nic") : x.chip);
   if (x.disk) base += " " + x.disk;
@@ -1583,9 +1611,9 @@ TABS.sensors = {
       <div id="se-fanctl" style="margin-top:16px"></div>`;
   },
   mount() {
-    // Kun de vigtigste sensorer i grafen (én pr. komponent), så den kan læses.
-    const keyLabel = (x) => x.chip === "k10temp" || x.chip === "coretemp" || (x.chip === "amdgpu" && x.label === "edge") || (x.chip === "nvme" && x.label === "Composite") || x.chip === "spd5118";
-    chartIn("se-chart", () => (S.sample?.sensors || []).filter((x) => x.kind === "temp" && keyLabel(x)).map((x) => ({ key: "sensor." + sensorKey(x), label: sensorLabel(x) })), { fmt: "temp", size: "tall" });
+    // Vigtigste sensor pr. komponent er slået til; resten kan slås til i forklaringen.
+    const keyLabel = (x) => x.chip === "k10temp" || x.chip === "coretemp" || (x.chip === "amdgpu" && x.label === "edge") || (x.chip === "nvme" && x.label === "Composite") || x.chip === "spd5118" || x.chip === "smart";
+    chartIn("se-chart", () => (S.sample?.sensors || []).filter((x) => x.kind === "temp").map((x) => ({ key: "sensor." + sensorKey(x), label: sensorLabel(x), off: !keyLabel(x) })), { fmt: "temp", size: "tall" });
     this.fanChart = null;
     this.fanHist = false;
     this.fanT = 0;

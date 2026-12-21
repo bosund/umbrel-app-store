@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.7.1"
+version: "1.8.0"
 tagline: Task manager with ZFS cache, SMART tests and disk health
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
@@ -93,13 +93,31 @@ description: >-
   control the fans if fan control is turned on. It changes nothing else. Only share it with
   people who may see and control the whole system.
 releaseNotes: >-
-  Blæserstyring: Står en blæser på Kurve eller Fast hastighed, mens styringen er slået fra, skriver kortet nu "Styringen er slået fra (flueben øverst)" i stedet for "BIOS styrer". Når du gemmer i den situation, minder appen dig om at sætte fluebenet.
+  Grafer og temperaturer:
+
+
+  - Alle grafer har nu et flueben ud for hver serie i forklaringen. Det, du slår fra, forsvinder fra grafen og skalaen, og valget huskes i browseren. Knapperne Vælg alle og Fravælg alle slår alle serier til eller fra
+
+  - Grafen "Temperaturer over tid" viser alle temperatursensorer i forklaringen. Den vigtigste pr. komponent er slået til fra start
+
+  - Harddiskenes temperatur vises nu i grafen og gemmes i historikken. Den kommer fra SMART (hvert 10. minut, eller hvert 2. minut når blæserstyringen følger harddiskene), og diske i standby vækkes ikke
+
+  - Blæserstyring: Står en blæser på Kurve eller Fast hastighed, mens styringen er slået fra, siger kortet det nu tydeligt
 
 
   ———
 
 
-  Fan control: If a fan is set to Curve or Fixed speed while control is turned off, the card now says "Control is turned off (checkbox at the top)" instead of "BIOS in control". When you save in that situation, the app reminds you to tick the checkbox.
+  Charts and temperatures:
+
+
+  - Every chart now has a checkbox next to each series in the legend. What you turn off disappears from the chart and its scale, and the choice is remembered in the browser. The Select all and Deselect all buttons turn every series on or off
+
+  - The "Temperatures over time" chart lists all temperature sensors in the legend. The most important one per component is turned on from the start
+
+  - Hard drive temperatures are now shown in the chart and stored in the history. They come from SMART (every 10 minutes, or every 2 minutes when fan control follows the hard drives), and drives in standby are not woken
+
+  - Fan control: If a fan is set to Curve or Fixed speed while control is turned off, the card now says so clearly
 developer: Bo Sundgaard
 website: https://www.uniteapps.dk
 dependencies: []
