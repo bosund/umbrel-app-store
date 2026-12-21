@@ -1514,6 +1514,61 @@ function fanMeters(s, details) {
   return rows.join("");
 }
 
+/** Blæserstyring (Minisforum N5): BIOS-automatik, fast hastighed eller kurve pr. kanal. */
+const FAN_CH = ["cpu_fan", "ssd_fan", "hdd_fan", "pcie_fan"];
+function fanCtlRender(v) {
+  const cfg = v.config, min = v.min_pct;
+  const opt = (vals, cur, pre) => vals.map((x) => `<option value="${x}"${x === cur ? " selected" : ""}>${esc(t(pre + x))}</option>`).join("");
+  const rows = FAN_CH.map((ch) => {
+    const c = cfg.channels[ch];
+    const curve = c.curve.map((p, i) => `<span class="fc-pt"><input type="number" name="${ch}_t${i}" value="${p[0]}" min="20" max="100" step="1"> °C → <input type="number" name="${ch}_p${i}" value="${p[1]}" min="${min}" max="100" step="1"> %</span>`).join("");
+    return `<tr data-ch="${ch}" data-mode="${c.mode}">
+      <td><b>${esc(t("ec." + ch))}</b></td>
+      <td><select name="${ch}_mode">${opt(["auto", "fixed", "curve"], c.mode, "fc.mode.")}</select></td>
+      <td class="fc-set"><span class="fc-auto faint">${esc(t("fc.bios"))}</span>
+        <span class="fc-fixed"><input type="number" name="${ch}_fixed" value="${c.fixed}" min="${min}" max="100" step="5"> %</span>
+        <span class="fc-curve">${curve}</span></td>
+      <td><select name="${ch}_source">${opt(["cpu", "gpu", "nvme", "hdd"], c.source, "fc.src.")}</select></td>
+      <td class="fc-st" id="fc-st-${ch}"></td></tr>`;
+  }).join("");
+  set("se-fanctl", card(t("fc.title"), `<form id="fc-form">
+      <div class="fc-warn">${esc(t("fc.warning", { min }))}</div>
+      <label class="fc-enable"><input type="checkbox" name="enabled"${cfg.enabled ? " checked" : ""}> ${esc(t("fc.enable"))}</label>
+      <div class="table-wrap"><table class="t fc-table"><thead><tr><th>${t("fc.h.fan")}</th><th>${t("fc.h.mode")}</th><th>${t("fc.h.setting")}</th><th>${t("fc.h.source")}</th><th>${t("fc.h.now")}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="hint faint small">${esc(t("fc.hint", { min }))}</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn primary" type="submit">${t("b.save")}</button><button class="btn" type="button" id="fc-reset">${t("fc.reset")}</button></div>
+    </form>`, "", "", "fan"));
+  const f = $("#fc-form");
+  $$("select[name$=_mode]", f).forEach((sel) => { sel.onchange = () => { sel.closest("tr").dataset.mode = sel.value; }; });
+  $("#fc-reset").onclick = () => api("/api/fans").then((nv) => { document.getElementById("se-fanctl")._h = null; fanCtlRender(nv); });
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const E = f.elements;
+    const body = { enabled: E.enabled.checked, channels: {} };
+    for (const ch of FAN_CH) body.channels[ch] = {
+      mode: E[ch + "_mode"].value, source: E[ch + "_source"].value, fixed: +E[ch + "_fixed"].value,
+      curve: [0, 1, 2, 3].map((i) => [+E[`${ch}_t${i}`].value, +E[`${ch}_p${i}`].value]) };
+    try { fanCtlRender(await post("/api/fans", body)); toast(t("st.saved")); } catch (err) { toast(t("st.error") + ": " + (err.data?.error || err.message)); }
+  };
+  fanCtlStatus(v);
+}
+function fanCtlStatus(v) {
+  for (const ch of FAN_CH) {
+    const el = document.getElementById("fc-st-" + ch);
+    if (!el) continue;
+    const st = v.state[ch] || {}, c = v.config.channels[ch];
+    const tmp = v.temps[c.source];
+    const parts = [];
+    if (!v.config.enabled || !st.manual) parts.push(esc(t("fc.bios")));
+    else parts.push(`<b>${st.pct} %</b>${st.target != null && st.target !== st.pct ? ` → ${st.target} %` : ""}`);
+    const rpm = (S.sample?.sensors || []).find((x) => x.chip === "n5_ec" && x.key === ch)?.value ?? v.rpm[ch];
+    if (rpm != null) parts.push(`${fmtNum(rpm, 0)} RPM`);
+    if (c.mode !== "auto" && v.config.enabled) parts.push(tmp != null ? `${esc(t("fc.src." + c.source))} ${fmtTemp(tmp)}` : c.source === "hdd" && v.hdd_standby ? esc(t("fc.standby")) : "–");
+    const why = st.fault ? `<span class="crit-t">${esc(t("fc.fault." + st.fault))}</span>` : st.reason ? `<span class="warn-t">${esc(t("fc.reason." + st.reason))}</span>` : "";
+    el.innerHTML = parts.join(" · ") + (why ? `<br>${why}` : "");
+  }
+}
+
 const TEMP_GROUPS = [["cpu", "cpu"], ["gpu", "gpu"], ["board", "system"], ["ram", "memory"], ["nvme", "nvme"], ["hdd", "hdd"], ["net", "network"], ["other", "sensors"]];
 TABS.sensors = {
   render() {
@@ -1522,7 +1577,8 @@ TABS.sensors = {
       <div class="grid two">
         ${card(t("c.sensors_other"), `<div id="se-other"></div>`, "", "", "bolt")}
         ${card(t("c.fans"), `<div id="se-fans"></div><div id="se-fan-chart" class="se-fan-chart"></div>`, "", "", "fan")}
-      </div>`;
+      </div>
+      <div id="se-fanctl" style="margin-top:16px"></div>`;
   },
   mount() {
     // Kun de vigtigste sensorer i grafen (én pr. komponent), så den kan læses.
@@ -1530,6 +1586,8 @@ TABS.sensors = {
     chartIn("se-chart", () => (S.sample?.sensors || []).filter((x) => x.kind === "temp" && keyLabel(x)).map((x) => ({ key: "sensor." + sensorKey(x), label: sensorLabel(x) })), { fmt: "temp", size: "tall" });
     this.fanChart = null;
     this.fanHist = false;
+    this.fanT = 0;
+    api("/api/fans").then((v) => { if (v.supported) fanCtlRender(v); }).catch(() => {});
   },
   update(s) {
     const g = tempGroups(s);
@@ -1542,6 +1600,10 @@ TABS.sensors = {
     if (hasFans && !this.fanChart && document.getElementById("se-fan-chart"))
       this.fanChart = chartIn("se-fan-chart", () => (S.sample?.sensors || []).filter((x) => x.kind === "fan").map((x, i) => ({ key: "sensor." + sensorKey(x), label: fanName(x), color: [C.cpu, C.read, C.write, C.violet][i % 4] })), { fmt: "rpm", min: 0 });
     if (this.fanChart && !this.fanHist) { this.fanHist = true; loadHistory().catch(() => {}); }
+    if (document.getElementById("fc-form") && Date.now() - this.fanT > 5000) {
+      this.fanT = Date.now();
+      api("/api/fans").then(fanCtlStatus).catch(() => {});
+    }
   },
 };
 

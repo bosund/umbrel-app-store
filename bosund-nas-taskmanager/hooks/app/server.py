@@ -9,6 +9,7 @@ import math
 import mimetypes
 import os
 import re
+import signal
 import threading
 import time
 import traceback
@@ -16,6 +17,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import collectors
+import fans as fans_mod
 import forecast
 import insights
 import monitor
@@ -104,6 +106,8 @@ class App:
         self.act = threading.Condition()
         self.background = self.store.settings().get("background", "30s")
         self.disks = monitor.DiskMonitor(self.store, self.notifier, lambda: self.sysinfo, self.refresh_sysinfo)
+        self.fans = fans_mod.FanController(self.store, self.notifier, self.sampler.ec,
+                                           os.path.join(os.path.dirname(DB_PATH), "fans-state.json"))
         self.started = time.time()
 
     # --- Advarselslog ---
@@ -172,7 +176,7 @@ class App:
 
     def start(self):
         for target in (self.loop_sample, self.loop_system, self.loop_iostat, self.loop_slow, self.loop_trends,
-                       self.disks.run):
+                       self.disks.run, self.fans.run):
             threading.Thread(target=target, daemon=True).start()
 
     def loop_sample(self):
@@ -395,6 +399,8 @@ class Handler(BaseHTTPRequestHandler):
             st = APP.disks.states().get(dev) or {}
             days = int(q.get("days", ["90"])[0])
             return self._send(200, APP.store.smart_history(st.get("serial") or dev, days))
+        if p == "/api/fans":
+            return self._send(200, APP.fans.view())
         if p == "/api/ec":
             ec = APP.sampler.ec
             out = ec.info()
@@ -498,8 +504,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": APP.disks.abort_test(dev)})
             s = APP.disks.refresh(dev, wake=bool(body.get("wake")))
             return self._send(200, {"ok": True, "disk": s})
+        if p == "/api/fans":
+            if not APP.fans.ec.supported:
+                return self._send(404, {"error": "unsupported"})
+            try:
+                APP.fans.save(body)
+            except (ValueError, TypeError, KeyError, IndexError) as e:
+                return self._send(400, {"error": str(e)})
+            return self._send(200, APP.fans.view())
         if p == "/api/settings":
-            allowed = {k: v for k, v in body.items() if k in store_mod.DEFAULT_SETTINGS}
+            allowed = {k: v for k, v in body.items() if k in store_mod.DEFAULT_SETTINGS and k != "fans"}
             if "webhook_url" in allowed and allowed["webhook_url"] and \
                     not re.match(r"^https?://", str(allowed["webhook_url"])):
                 return self._send(400, {"error": "webhook_url"})
@@ -524,6 +538,12 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     global APP
     APP = App()
+
+    def stop(signum, frame):  # blæserne tilbage til BIOS'en, før containeren stopper
+        APP.fans.shutdown()
+        os._exit(0)
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
     APP.start()
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     srv.daemon_threads = True

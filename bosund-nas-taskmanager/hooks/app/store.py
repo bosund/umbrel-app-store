@@ -27,6 +27,8 @@ DEFAULT_SETTINGS = {
     "temp_unit": "C",
     # Målinger, når ingen har siden åben: "30s" (historik og advarsler fortsætter) eller "off".
     "background": "30s",
+    # Blæserstyring (Minisforum N5). Valideres og gemmes kun via /api/fans (fans.validate).
+    "fans": None,
     "schedule": {
         "enabled": True,
         "short": {"enabled": True, "weekday": 6, "hour": 3},

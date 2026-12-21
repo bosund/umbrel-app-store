@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.6.0"
+version: "1.7.0"
 tagline: Task manager with ZFS cache, SMART tests and disk health
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
@@ -36,7 +36,7 @@ description: >-
   vurdering af WD- og Seagate-NAS-diske og udviklingen i fejltællerne. Start korte og udvidede
   SMART-tests, eller planlæg dem som i Synology
 
-  - Netværk, sensorer (også blæsere på Minisforum N5), systemd, kernefejl, ZFS-hændelser og SMB-sessioner
+  - Netværk, sensorer (også blæsere og blæserstyring på Minisforum N5), systemd, kernefejl, ZFS-hændelser og SMB-sessioner
 
 
   Varsler kan sendes til ntfy, Home Assistant eller Homey via webhook. Appen findes på
@@ -44,8 +44,9 @@ description: >-
 
 
   ⚠️ Appen kører privilegeret med adgang til værtens processer og diske. Den kan læse
-  alt på enheden og starte SMART-selvtests. Den ændrer intet andet. Del den kun med
-  personer, der må se hele systemet.
+  alt på enheden og starte SMART-selvtests. På Minisforum N5-serien kan den også styre
+  blæserne, hvis blæserstyringen slås til. Den ændrer intet andet. Del den kun med
+  personer, der må se og styre hele systemet.
 
 
   ———
@@ -80,7 +81,7 @@ description: >-
   WD and Seagate NAS drives and how the error counters develop. Start short and extended SMART tests, or
   schedule them like on a Synology
 
-  - Network, sensors (including fans on the Minisforum N5), systemd, kernel errors, ZFS events and SMB sessions
+  - Network, sensors (including fans and fan control on the Minisforum N5), systemd, kernel errors, ZFS events and SMB sessions
 
 
   Alerts can be sent to ntfy, Home Assistant or Homey via webhook. The app is available in
@@ -88,34 +89,39 @@ description: >-
 
 
   ⚠️ The app runs privileged with access to the host's processes and disks. It can read
-  everything on the device and start SMART self-tests. It changes nothing else. Only share it
-  with people who may see the whole system.
+  everything on the device and start SMART self-tests. On the Minisforum N5 series it can also
+  control the fans if fan control is turned on. It changes nothing else. Only share it with
+  people who may see and control the whole system.
 releaseNotes: >-
-  Blæsere på Minisforum N5-serien:
+  Blæserstyring på Minisforum N5-serien (eksperimentel):
 
 
-  - På Minisforum N5, N5 Pro og N5 Air (bundkort F8NAA/F8NAB) læser appen nu omdrejningerne for CPU-blæseren, SSD-blæseren og HDD-blæserne direkte fra blæserchippen (ITE IT5571). Der skal ikke installeres en driver
+  - Fanen Sensorer har et nyt kort, Blæserstyring. Hver blæser (CPU, SSD, HDD og PCIe) kan stå på BIOS-automatik, en fast hastighed eller en kurve med fire punkter, der følger CPU'en, iGPU'en, den varmeste NVMe-disk eller den varmeste harddisk
 
-  - Fanen Sensorer viser blæserne med en graf over tid, og Oversigten viser dem under temperaturerne
+  - Styringen er slået fra som standard og skal slås til på kortet
 
-  - Appen læser kun. Blæserne styres stadig af BIOS'en
+  - Sikkerhed: ingen blæser kan sættes under 20 %, manuel styring starter altid på 100 %, en for varm kilde giver 100 %, og mangler temperaturen, overtager BIOS'en. Står en blæser stille, går den tilbage til BIOS'en, og appen giver besked
 
-  - Andre maskiner påvirkes ikke: aflæsningen sker kun, når bundkortet er genkendt
+  - Når appen stopper eller opdateres, overtager BIOS'en igen. Det samme sker ved en genstart af NAS'en
+
+  - Harddiskenes temperatur læses hvert 2. minut uden at vække diske, der sover
 
 
   ———
 
 
-  Fans on the Minisforum N5 series:
+  Fan control on the Minisforum N5 series (experimental):
 
 
-  - On the Minisforum N5, N5 Pro and N5 Air (F8NAA/F8NAB mainboards) the app now reads the speed of the CPU fan, SSD fan and HDD fans directly from the fan controller (ITE IT5571). No driver needs to be installed
+  - The Sensors tab has a new card, Fan control. Each fan (CPU, SSD, HDD and PCIe) can use BIOS automatic, a fixed speed or a four-point curve that follows the CPU, the iGPU, the hottest NVMe drive or the hottest hard drive
 
-  - The Sensors tab shows the fans with a chart over time, and the Overview lists them below the temperatures
+  - Control is off by default and must be turned on in the card
 
-  - The app only reads. The fans are still controlled by the BIOS
+  - Safety: no fan can be set below 20 %, manual control always starts at 100 %, a source that is too hot gives 100 %, and if the temperature is missing, the BIOS takes over. If a fan stops, it goes back to the BIOS and the app notifies you
 
-  - Other machines are not affected: the fans are only read when the mainboard is recognized
+  - When the app stops or is updated, the BIOS takes over again. The same happens when the NAS restarts
+
+  - Hard drive temperatures are read every 2 minutes without waking sleeping drives
 developer: Bo Sundgaard
 website: https://www.uniteapps.dk
 dependencies: []

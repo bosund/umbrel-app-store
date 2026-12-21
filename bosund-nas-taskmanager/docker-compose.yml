@@ -16,7 +16,8 @@ services:
     image: python:3.15.3-alpine@sha256:48c53a5a356e3f955049f568808a1497e3d2fed2db1f792b6525218e3bf7d8c7
     # privileged og pid: host giver adgang til værtens /proc, /sys, diske (SMART)
     # og programmer (smartctl, zpool via nsenter). Appen ændrer intet på værten,
-    # bortset fra at starte og afbryde SMART-selvtests.
+    # bortset fra at starte og afbryde SMART-selvtests og (Minisforum N5, kun når
+    # blæserstyringen er slået til) at sætte blæsernes hastighed via /dev/port.
     privileged: true
     pid: host
     restart: on-failure

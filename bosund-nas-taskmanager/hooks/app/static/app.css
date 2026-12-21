@@ -482,3 +482,14 @@ tr[data-app]:hover td { background: var(--hover); }
 .form > label { color: var(--muted); }
 .form > input[type=checkbox] { justify-self: start; }
 .toast { position: fixed; bottom: 22px; right: 22px; z-index: 60; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; padding: 11px 15px; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+
+/* Blæserstyring */
+.fc-warn { background: rgba(245,165,36,.1); border: 1px solid rgba(245,165,36,.35); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+.fc-enable { display: flex; gap: 8px; align-items: center; font-weight: 600; margin-bottom: 10px; }
+.fc-table td { vertical-align: middle; }
+.fc-table input[type=number] { width: 62px; padding: 4px 6px; }
+.fc-set > span { display: none; }
+tr[data-mode=auto] .fc-auto, tr[data-mode=fixed] .fc-fixed { display: inline; }
+tr[data-mode=curve] .fc-curve { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.fc-pt { white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+.fc-st { font-size: 12.5px; min-width: 150px; }
