@@ -1548,7 +1548,8 @@ function fanCtlRender(v) {
     for (const ch of FAN_CH) body.channels[ch] = {
       mode: E[ch + "_mode"].value, source: E[ch + "_source"].value, fixed: +E[ch + "_fixed"].value,
       curve: [0, 1, 2, 3].map((i) => [+E[`${ch}_t${i}`].value, +E[`${ch}_p${i}`].value]) };
-    try { fanCtlRender(await post("/api/fans", body)); toast(t("st.saved")); } catch (err) { toast(t("st.error") + ": " + (err.data?.error || err.message)); }
+    const offHint = !body.enabled && Object.values(body.channels).some((c) => c.mode !== "auto");
+    try { fanCtlRender(await post("/api/fans", body)); toast(offHint ? t("fc.saved_off") : t("st.saved")); } catch (err) { toast(t("st.error") + ": " + (err.data?.error || err.message)); }
   };
   fanCtlStatus(v);
 }
@@ -1559,7 +1560,8 @@ function fanCtlStatus(v) {
     const st = v.state[ch] || {}, c = v.config.channels[ch];
     const tmp = v.temps[c.source];
     const parts = [];
-    if (!v.config.enabled || !st.manual) parts.push(esc(t("fc.bios")));
+    if (!v.config.enabled && c.mode !== "auto") parts.push(`<span class="warn-t">${esc(t("fc.off_hint"))}</span>`);
+    else if (!v.config.enabled || !st.manual) parts.push(esc(t("fc.bios")));
     else parts.push(`<b>${st.pct} %</b>${st.target != null && st.target !== st.pct ? ` → ${st.target} %` : ""}`);
     const rpm = (S.sample?.sensors || []).find((x) => x.chip === "n5_ec" && x.key === ch)?.value ?? v.rpm[ch];
     if (rpm != null) parts.push(`${fmtNum(rpm, 0)} RPM`);

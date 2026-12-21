@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: NAS Task Manager
-version: "1.7.0"
+version: "1.7.1"
 tagline: Task manager with ZFS cache, SMART tests and disk health
 icon: https://raw.githubusercontent.com/bosund/umbrel-app-store/main/bosund-nas-taskmanager/hooks/app/static/icon.svg
 description: >-
@@ -93,35 +93,13 @@ description: >-
   control the fans if fan control is turned on. It changes nothing else. Only share it with
   people who may see and control the whole system.
 releaseNotes: >-
-  Blæserstyring på Minisforum N5-serien (eksperimentel):
-
-
-  - Fanen Sensorer har et nyt kort, Blæserstyring. Hver blæser (CPU, SSD, HDD og PCIe) kan stå på BIOS-automatik, en fast hastighed eller en kurve med fire punkter, der følger CPU'en, iGPU'en, den varmeste NVMe-disk eller den varmeste harddisk
-
-  - Styringen er slået fra som standard og skal slås til på kortet
-
-  - Sikkerhed: ingen blæser kan sættes under 20 %, manuel styring starter altid på 100 %, en for varm kilde giver 100 %, og mangler temperaturen, overtager BIOS'en. Står en blæser stille, går den tilbage til BIOS'en, og appen giver besked
-
-  - Når appen stopper eller opdateres, overtager BIOS'en igen. Det samme sker ved en genstart af NAS'en
-
-  - Harddiskenes temperatur læses hvert 2. minut uden at vække diske, der sover
+  Blæserstyring: Står en blæser på Kurve eller Fast hastighed, mens styringen er slået fra, skriver kortet nu "Styringen er slået fra (flueben øverst)" i stedet for "BIOS styrer". Når du gemmer i den situation, minder appen dig om at sætte fluebenet.
 
 
   ———
 
 
-  Fan control on the Minisforum N5 series (experimental):
-
-
-  - The Sensors tab has a new card, Fan control. Each fan (CPU, SSD, HDD and PCIe) can use BIOS automatic, a fixed speed or a four-point curve that follows the CPU, the iGPU, the hottest NVMe drive or the hottest hard drive
-
-  - Control is off by default and must be turned on in the card
-
-  - Safety: no fan can be set below 20 %, manual control always starts at 100 %, a source that is too hot gives 100 %, and if the temperature is missing, the BIOS takes over. If a fan stops, it goes back to the BIOS and the app notifies you
-
-  - When the app stops or is updated, the BIOS takes over again. The same happens when the NAS restarts
-
-  - Hard drive temperatures are read every 2 minutes without waking sleeping drives
+  Fan control: If a fan is set to Curve or Fixed speed while control is turned off, the card now says "Control is turned off (checkbox at the top)" instead of "BIOS in control". When you save in that situation, the app reminds you to tick the checkbox.
 developer: Bo Sundgaard
 website: https://www.uniteapps.dk
 dependencies: []
