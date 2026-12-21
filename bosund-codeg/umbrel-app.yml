@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: Codeg
-version: "0.56.0"
+version: "0.57.0"
 tagline: One workspace for all your AI coding agents
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
@@ -70,21 +70,29 @@ description: >-
   ⚠️ The agents can read and change everything in the folders the app has access to,
   including the folder you choose for projects.
 releaseNotes: >-
-  Codeg 0.56.0: krypteret relay-adgang (SpaceRing eller selvhostet relay),
-  opdaterede agent-adaptere (bl.a. Claude Agent ACP 0.118.1 og Codex ACP 2.16.1),
-  bedre indstillinger for egne agenter og fejlrettelser. Hjælpecontaineren
-  ops-cron monterer også codegs datamappe (/data) til en konsistent kopi af
-  databasen før den natlige backup.
+  Opdateret til Codeg 0.57.0.
+
+
+  Ændrede images:
+
+  - ghcr.io/spacering-net/codeg: 0.56.0 → 0.57.0
+
+
+  Fulde release notes: https://github.com/spacering-net/codeg/releases
 
 
   ———
 
 
-  Codeg 0.56.0: end-to-end encrypted relay access (SpaceRing or a self-hosted
-  relay), updated agent adapters (including Claude Agent ACP 0.118.1 and Codex
-  ACP 2.16.1), better custom-agent settings and fixes. The ops-cron helper
-  container also mounts Codeg's data folder (/data) for a consistent database
-  copy before the nightly backup.
+  Updated to Codeg 0.57.0.
+
+
+  Changed images:
+
+  - ghcr.io/spacering-net/codeg: 0.56.0 → 0.57.0
+
+
+  Full release notes: https://github.com/spacering-net/codeg/releases
 developer: Spacering
 website: https://docs.codeg.app
 dependencies: []
