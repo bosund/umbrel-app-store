@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: Codeg
-version: "0.57.0"
+version: "0.57.0-1"
 tagline: One workspace for all your AI coding agents
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
@@ -70,29 +70,19 @@ description: >-
   ⚠️ The agents can read and change everything in the folders the app has access to,
   including the folder you choose for projects.
 releaseNotes: >-
-  Opdateret til Codeg 0.57.0.
-
-
-  Ændrede images:
-
-  - ghcr.io/spacering-net/codeg: 0.56.0 → 0.57.0
-
-
-  Fulde release notes: https://github.com/spacering-net/codeg/releases
+  Codeg 0.57.0-1: agenternes egen kommando-sandbox kan nu køre i containeren, så
+  Antigravitys Auto-tilstand kan bruges. Containeren må derfor oprette user namespaces
+  og mounts. Den kører stadig uden root og uden særlige rettigheder. Codeg 0.57.0 er
+  uændret.
 
 
   ———
 
 
-  Updated to Codeg 0.57.0.
-
-
-  Changed images:
-
-  - ghcr.io/spacering-net/codeg: 0.56.0 → 0.57.0
-
-
-  Full release notes: https://github.com/spacering-net/codeg/releases
+  Codeg 0.57.0-1: the agents' own command sandbox can now run inside the container, so
+  Antigravity's Auto mode can be used. The container is therefore allowed to create user
+  namespaces and mounts. It still runs without root and without extra capabilities.
+  Codeg 0.57.0 is unchanged.
 developer: Spacering
 website: https://docs.codeg.app
 dependencies: []
