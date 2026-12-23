@@ -8,7 +8,7 @@ services:
       APP_PORT: 4096
 
   web:
-    image: ghcr.io/nicotsx/zerobyte:v0.47.0@sha256:523268a1d81bba36313288cded7ad8c15df7554c0f3f218c800da49745515146
+    image: ghcr.io/nicotsx/zerobyte:v0.47.1@sha256:0254d6cdfcd56e77f10d26c12736ad24be2a167016e0ed42c18c945c4859aeb3
     # Umbrels filer (også andre brugeres) ejes af 1000:1000, så gendannede filer får samme ejer.
     user: "1000:1000"
     restart: on-failure

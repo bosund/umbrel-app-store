@@ -17,7 +17,7 @@ backupIgnore:
   - data/zerobyte/restic/cache/*
 category: files
 name: Zerobyte (all users)
-version: "0.47.0"
+version: "0.47.1"
 tagline: Restic backups of all users' files with a folder picker and restore in the browser
 icon: https://raw.githubusercontent.com/nicotsx/zerobyte/main/public/images/favicon/web-app-manifest-512x512.png
 description: >-
@@ -112,8 +112,30 @@ description: >-
 
   ⚠️ Zerobyte can read and write every user's files, also when restoring. Only give access
   to the app to people who may see everyone's data.
-releaseNotes: ""
+releaseNotes: >-
+  Opdateret til Zerobyte 0.47.1.
 
+
+  Ændrede images:
+
+  - ghcr.io/nicotsx/zerobyte: v0.47.0 → v0.47.1
+
+
+  Fulde release notes: https://github.com/nicotsx/zerobyte/releases
+
+
+  ———
+
+
+  Updated to Zerobyte 0.47.1.
+
+
+  Changed images:
+
+  - ghcr.io/nicotsx/zerobyte: v0.47.0 → v0.47.1
+
+
+  Full release notes: https://github.com/nicotsx/zerobyte/releases
 developer: Nicolas Meienberger
 website: https://zerobyte.app
 dependencies: []
