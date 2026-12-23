@@ -9,7 +9,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 | Noodle Gallery | `bosund-noodle-gallery` | 5.12.0 | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich og kan vælges i stedet for den af apps, der kræver Immich |
 | Immich Power Tools | `bosund-immich-power-tools` | 0.26.0-1 | 2286 | Værktøjer til Immich eller Noodle Gallery: personer, mulige albummer, manglende steder, statistik, dubletter. Login med Immich-kontoen. Læser Immichs database direkte |
 | Immich Kiosk | `bosund-immich-kiosk` | 0.48.1 | 2287 | Lysbilledshow fra Immich eller Noodle Gallery til tv, tablet eller billedramme. API-nøgle og valg sættes under appens indstillinger |
-| Codeg | `bosund-codeg` | 0.57.0-1 | 3086 | Web-workspace til AI-kodningsagenter. Token = adgangskoden i umbrelOS |
+| Codeg | `bosund-codeg` | 0.58.2 | 3086 | Web-workspace til AI-kodningsagenter. Token = adgangskoden i umbrelOS |
 | Stash (stashapp) | `bosund-stash` | 0.32.1 | 9999 | Medieorganiser. Ikke den officielle Umbrel-app "Stash". Peg Samling på en mappe i Files |
 | Face Helper (Stash) | `bosund-face-helper` | 1.1.0 | 11535 | Face helper til Stash-plugin'et Better Organizing AI. Stash kalder den internt |
 | Duplicati (alle brugere) | `bosund-duplicati` | 2.4.1.2-3 | 38477 | Som den officielle Duplicati, men kan også tage backup af andre brugeres filer og apps' data, samlet under `/kilder` (`Ejer`, `Brugere`, `Apps` og `Umbrel`, de to sidste kun læsning) |

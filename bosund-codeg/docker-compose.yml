@@ -9,24 +9,13 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: ghcr.io/spacering-net/codeg:0.57.0@sha256:aabea4b088f2b8effbdc190b2b1e34995378e397a13136396589f9a0c2934003
+    image: ghcr.io/spacering-net/codeg:0.58.2@sha256:faf666bfde9e7356cf0510a81a9a8c357de9e50af61df4354bc06440b23cba66
     # Samme ejer som filerne i Filer, så projekter kan ændres og slettes dér.
     # uid 1000 er brugeren "node" i imaget. hooks/pre-start giver ældre root-filer
     # i appens data til 1000:1000.
     user: "1000:1000"
     restart: on-failure
     stop_grace_period: 1m
-    # Antigravitys Auto-tilstand kræver dens terminal-sandbox, som bruger user namespaces
-    # og egne mounts (også /proc). Dockers standard blokerer det, så her lempes præcis dét:
-    # seccomp = Dockers standardprofil + namespace-/mount-kald (sidste regel i filen; den
-    # ligger i hooks/, fordi umbrelOS kopierer den mappe ved opdateringer), AppArmor uden
-    # "deny mount" og /proc uden maskering. Containeren er stadig uid 1000 uden capabilities.
-    # Brug ikke privileged eller SYS_ADMIN i stedet. ops-cron har ikke brug for det.
-    security_opt:
-      - seccomp=${APP_DATA_DIR}/hooks/seccomp-codeg.json
-      - apparmor=unconfined
-      - systempaths=unconfined
-      - no-new-privileges:true
     # Agenter, builds og en headless Chrome kan tilsammen bruge mange GB. Loftet
     # holder dem fra at presse de andre apps på NAS'en.
     mem_limit: 8g
@@ -76,7 +65,7 @@ services:
   # Venter, til crontab og supercronic findes, så en tom hjemmemappe ikke giver en
   # genstartsløkke.
   ops-cron:
-    image: ghcr.io/spacering-net/codeg:0.57.0@sha256:aabea4b088f2b8effbdc190b2b1e34995378e397a13136396589f9a0c2934003
+    image: ghcr.io/spacering-net/codeg:0.58.2@sha256:faf666bfde9e7356cf0510a81a9a8c357de9e50af61df4354bc06440b23cba66
     user: "1000:1000"
     restart: on-failure
     command:
