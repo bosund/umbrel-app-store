@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: Codeg
-version: "0.58.2-1"
+version: "0.59.0"
 tagline: One workspace for all your AI coding agents
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
@@ -70,30 +70,29 @@ description: >-
   ⚠️ The agents can read and change everything in the folders the app has access to,
   including the folder you choose for projects.
 releaseNotes: >-
-  Codeg 0.58.2: Claude Opus 5.6 og Sonnet 5.6, nyere agent-adaptere (Antigravity 1.6.2,
-  Claude Agent ACP 0.119.2, Codex ACP 2.17.0), opdatering af forbrugsgrænser med ét klik
-  og bedre visning på mobil.
+  Opdateret til Codeg 0.59.0.
 
 
-  Agenternes egen kommando-sandbox kan nu køre i containeren, så Antigravitys Auto-tilstand
-  kan bruges. Containeren må derfor oprette user namespaces og mounts. Den kører stadig
-  uden root og uden særlige rettigheder.
+  Ændrede images:
+
+  - ghcr.io/spacering-net/codeg: 0.58.2 → 0.59.0
+
+
+  Fulde release notes: https://github.com/spacering-net/codeg/releases
 
 
   ———
 
 
-  Codeg 0.58.2: Claude Opus 5.6 and Sonnet 5.6, newer agent adapters (Antigravity 1.6.2,
-  Claude Agent ACP 0.119.2, Codex ACP 2.17.0), one-click refresh of usage limits and a
-  better mobile view.
+  Updated to Codeg 0.59.0.
 
 
-  The agents' own command sandbox can now run inside the container, so Antigravity's Auto
-  mode can be used. The container is therefore allowed to create user namespaces and
-  mounts. It still runs without root and without extra capabilities.
+  Changed images:
+
+  - ghcr.io/spacering-net/codeg: 0.58.2 → 0.59.0
 
 
-  https://github.com/spacering-net/codeg/releases
+  Full release notes: https://github.com/spacering-net/codeg/releases
 developer: Spacering
 website: https://docs.codeg.app
 dependencies: []
