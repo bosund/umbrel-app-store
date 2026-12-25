@@ -1,8 +1,9 @@
 version: "3.7"
 
 # Kopi af Umbrels officielle Immich-app (getumbrel/umbrel-apps, immich v4.0.1).
-# Eneste forskelle: server- og machine-learning-imaget er Noodle Gallerys, og
-# værtsnavnene bruger dette app-ID. Hold resten i takt med den officielle app.
+# Eneste forskelle: server- og machine-learning-imaget er Noodle Gallerys,
+# værtsnavnene bruger dette app-ID, og databasen er Postgres 19 (den officielle
+# app bruger 14). Hold resten i takt med den officielle app.
 
 x-environment: &env
   NODE_ENV: "production"
@@ -53,7 +54,10 @@ services:
       - ${APP_DATA_DIR}/data/redis:/data
 
   postgres:
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:41eacbe83eca995561fe43814fd4891e16e39632806253848efaf04d3c8a8b84
+    # -upgrade-varianten opgraderer selv en ældre database ved start. Den gamle
+    # gemmes i data/postgres/14.bak, den nye ligger i data/postgres/19. Behold
+    # varianten, så installationer, der stadig har Postgres 14, også kommer med.
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed
     # new postgres image does not work rootless
     #user: "1000:1000"
     environment:

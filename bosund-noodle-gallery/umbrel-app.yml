@@ -21,7 +21,7 @@ folderAccess:
         readOnly: false
 category: files
 name: Noodle Gallery
-version: "6.0.0"
+version: "6.0.0-1"
 tagline: Immich fork for self-hosted photo and video backup
 icon: https://raw.githubusercontent.com/open-noodle/gallery/main/branding/assets/app-icon.png
 description: >-
@@ -89,13 +89,23 @@ description: >-
 
   ⚠️ If you do not have another copy of your photos, this must not be the only copy.
 releaseNotes: >-
-  Opdateret til Noodle Gallery 6.0.0, som bygger på Immich v4.0.1.
+  Databasen opgraderes fra PostgreSQL 14 til 19. Noodle Gallery er stadig 6.0.0, som bygger på
+  Immich v4.0.1.
 
 
   ⚠️ Læs dette, før du opdaterer:
 
-  - Tag en backup af databasen først. Den migreres ved første start, og du kan ikke gå tilbage til
-  5.12.0 uden at gendanne en backup.
+  - Tag en backup af databasen først.
+
+  - Opgraderingen sker automatisk ved første start og kræver ledig plads til en ekstra kopi af
+  databasen. Afbryd den ikke.
+
+  - Den gamle database gemmes i appens data/postgres/14.bak. Slet den først, når alt virker.
+
+
+  ⚠️ Kommer du fra 5.12.0 eller ældre, gælder også:
+
+  - Du kan ikke gå tilbage til 5.12.0 uden at gendanne en backup.
 
   - Første start tager længere tid, fordi søgeindekser genopbygges. Afbryd den ikke.
 
@@ -107,18 +117,14 @@ releaseNotes: >-
 
   - Immich Power Tools 0.26.0 kan mangle personer og vise for lave antal på personlisten.
 
-  - Databasen bliver på PostgreSQL 14, som stadig understøttes. Du skal ikke gøre noget.
 
-
-  Nyt: notifikationer via Apprise, HDR-visning på web, fastgjorte albummer og redigering af tags på
+  Nyt i 6.0.0: notifikationer via Apprise, HDR-visning på web, fastgjorte albummer og redigering af tags på
   mange billeder ad gangen.
 
 
   Ændrede images:
 
-  - ghcr.io/open-noodle/gallery-server: v5.12.0 → v6.0.0
-
-  - ghcr.io/open-noodle/gallery-ml: v5.12.0 → v6.0.0
+  - ghcr.io/immich-app/postgres: 14-vectorchord0.4.3 → 19-vectorchord1.5.0
 
 
   Fulde release notes: https://github.com/open-noodle/gallery/releases
@@ -127,13 +133,23 @@ releaseNotes: >-
   ———
 
 
-  Updated to Noodle Gallery 6.0.0, which is based on Immich v4.0.1.
+  The database is upgraded from PostgreSQL 14 to 19. Noodle Gallery is still 6.0.0, which is based on
+  Immich v4.0.1.
 
 
   ⚠️ Read this before you update:
 
-  - Back up the database first. It is migrated on the first start, and you cannot go back to 5.12.0
-  without restoring a backup.
+  - Back up the database first.
+
+  - The upgrade runs automatically on the first start and needs free space for a second copy of the
+  database. Do not interrupt it.
+
+  - The old database is kept in the app's data/postgres/14.bak. Do not delete it until everything works.
+
+
+  ⚠️ If you are coming from 5.12.0 or older, this also applies:
+
+  - You cannot go back to 5.12.0 without restoring a backup.
 
   - The first start takes longer because search indexes are rebuilt. Do not interrupt it.
 
@@ -145,18 +161,14 @@ releaseNotes: >-
 
   - Immich Power Tools 0.26.0 may miss people and show counts that are too low in its people list.
 
-  - The database stays on PostgreSQL 14, which is still supported. You do not need to do anything.
 
-
-  New: notifications through Apprise, HDR previews on the web, pinned albums and editing tags on many
+  New in 6.0.0: notifications through Apprise, HDR previews on the web, pinned albums and editing tags on many
   photos at once.
 
 
   Changed images:
 
-  - ghcr.io/open-noodle/gallery-server: v5.12.0 → v6.0.0
-
-  - ghcr.io/open-noodle/gallery-ml: v5.12.0 → v6.0.0
+  - ghcr.io/immich-app/postgres: 14-vectorchord0.4.3 → 19-vectorchord1.5.0
 
 
   Full release notes: https://github.com/open-noodle/gallery/releases

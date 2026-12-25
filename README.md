@@ -6,7 +6,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 |---|---|---|---|---|
 | Dockhand | `bosund-dockhand` | 1.0.62 | 3866 | Isoleret Docker-in-Docker, som Umbrels Portainer/Dockge |
 | RustFS | `bosund-rustfs` | 1.1.0 | 9540 (konsol), 9541 (S3) | Root-bruger `umbrel`. Adgangskoden vises i umbrelOS |
-| Noodle Gallery | `bosund-noodle-gallery` | 6.0.0 | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich og kan vælges i stedet for den af apps, der kræver Immich |
+| Noodle Gallery | `bosund-noodle-gallery` | 6.0.0-1 | 2285 | Immich-fork. Kan køre ved siden af den officielle Immich og kan vælges i stedet for den af apps, der kræver Immich |
 | Immich Power Tools | `bosund-immich-power-tools` | 0.26.0-1 | 2286 | Værktøjer til Immich eller Noodle Gallery: personer, mulige albummer, manglende steder, statistik, dubletter. Login med Immich-kontoen. Læser Immichs database direkte |
 | Immich Kiosk | `bosund-immich-kiosk` | 0.48.1 | 2287 | Lysbilledshow fra Immich eller Noodle Gallery til tv, tablet eller billedramme. API-nøgle og valg sættes under appens indstillinger |
 | Codeg | `bosund-codeg` | 0.59.0 | 3086 | Web-workspace til AI-kodningsagenter. Token = adgangskoden i umbrelOS |
@@ -65,5 +65,5 @@ Compose-filerne er tilpasset umbrelOS og er ikke 1:1-kopier af Dockhand-stacks:
 
 - Bind mounts til `/volume2/...`, Synology-specifikke `user`, `cpuset`, `mem_limit` og `/dev/dri` er fjernet.
 - Hardcodede nøgler (fx RustFS' root-nøgle) er erstattet af `$APP_PASSWORD`.
-- Noodle Gallery er sat op præcis som Umbrels officielle Immich-app (Postgres 14 + VectorChord 0.4.3, Valkey 8, samme miljøvariabler og databaselogin). Kun server- og machine-learning-imaget er anderledes, plus et ekstra valgfrit mappevalg til `/data/library`. Synology'en bruger Postgres 18, så databasen skal flyttes med `pg_dump` og ikke som rå filer.
+- Noodle Gallery er sat op som Umbrels officielle Immich-app (Valkey 8, samme miljøvariabler og databaselogin). Kun server- og machine-learning-imaget og databasen (Postgres 19 + VectorChord 1.5.0, hvor den officielle har Postgres 14) er anderledes, plus et ekstra valgfrit mappevalg til `/data/library`. Synology'en bruger Postgres 18, så databasen skal flyttes med `pg_dump` og ikke som rå filer.
 - Dockhand styrer en isoleret Docker-daemon, ikke værtens `docker.sock`.
