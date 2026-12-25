@@ -1,6 +1,6 @@
 version: "3.7"
 
-# Kopi af Umbrels officielle Immich-app (getumbrel/umbrel-apps, immich v3.4.2).
+# Kopi af Umbrels officielle Immich-app (getumbrel/umbrel-apps, immich v4.0.1).
 # Eneste forskelle: server- og machine-learning-imaget er Noodle Gallerys, og
 # værtsnavnene bruger dette app-ID. Hold resten i takt med den officielle app.
 
