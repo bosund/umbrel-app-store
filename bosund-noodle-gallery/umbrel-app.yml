@@ -29,8 +29,8 @@ description: >-
 
 
   Noodle Gallery er en fork af Immich: en selvhostet løsning med høj ydelse til backup og
-  visning af billeder og video fra telefonen. Den følger Immich tæt (v5.11.1 bygger på Immich
-  v3.4.2) og tilføjer egne funktioner.
+  visning af billeder og video fra telefonen. Den følger Immich tæt (v6.0.0 bygger på Immich
+  v4.0.1) og tilføjer egne funktioner.
 
 
   Funktioner:
@@ -63,8 +63,8 @@ description: >-
 
 
   Noodle Gallery is a fork of Immich: a high-performance self-hosted solution for backing up
-  and viewing photos and videos from your phone. It follows Immich closely (v5.11.1 is based
-  on Immich v3.4.2) and adds its own features.
+  and viewing photos and videos from your phone. It follows Immich closely (v6.0.0 is based
+  on Immich v4.0.1) and adds its own features.
 
 
   Features:
@@ -89,7 +89,29 @@ description: >-
 
   ⚠️ If you do not have another copy of your photos, this must not be the only copy.
 releaseNotes: >-
-  Opdateret til Noodle Gallery 6.0.0.
+  Opdateret til Noodle Gallery 6.0.0, som bygger på Immich v4.0.1.
+
+
+  ⚠️ Læs dette, før du opdaterer:
+
+  - Tag en backup af databasen først. Den migreres ved første start, og du kan ikke gå tilbage til
+  5.12.0 uden at gendanne en backup.
+
+  - Første start tager længere tid, fordi søgeindekser genopbygges. Afbryd den ikke.
+
+  - Immich-mobilapps på v2 virker ikke længere. Noodle Gallery-apps fra v5 virker.
+
+  - Nye delte links tillader ikke upload, medmindre du slår det til.
+
+  - Egne kortstile fra andre adresser og visning i en ramme på andre websites blokeres nu.
+
+  - Immich Power Tools 0.26.0 kan mangle personer og vise for lave antal på personlisten.
+
+  - Databasen bliver på PostgreSQL 14, som stadig understøttes. Du skal ikke gøre noget.
+
+
+  Nyt: notifikationer via Apprise, HDR-visning på web, fastgjorte albummer og redigering af tags på
+  mange billeder ad gangen.
 
 
   Ændrede images:
@@ -105,7 +127,29 @@ releaseNotes: >-
   ———
 
 
-  Updated to Noodle Gallery 6.0.0.
+  Updated to Noodle Gallery 6.0.0, which is based on Immich v4.0.1.
+
+
+  ⚠️ Read this before you update:
+
+  - Back up the database first. It is migrated on the first start, and you cannot go back to 5.12.0
+  without restoring a backup.
+
+  - The first start takes longer because search indexes are rebuilt. Do not interrupt it.
+
+  - Immich mobile apps on v2 no longer work. Noodle Gallery apps from v5 work.
+
+  - New shared links do not allow uploads unless you turn them on.
+
+  - Custom map styles from other addresses and embedding in a frame on other websites are now blocked.
+
+  - Immich Power Tools 0.26.0 may miss people and show counts that are too low in its people list.
+
+  - The database stays on PostgreSQL 14, which is still supported. You do not need to do anything.
+
+
+  New: notifications through Apprise, HDR previews on the web, pinned albums and editing tags on many
+  photos at once.
 
 
   Changed images:
