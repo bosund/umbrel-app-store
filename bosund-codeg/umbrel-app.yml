@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: Codeg
-version: "0.59.0"
+version: "0.60.0"
 tagline: One workspace for all your AI coding agents
 icon: https://raw.githubusercontent.com/spacering-net/codeg/main/public/icon.svg
 description: >-
@@ -70,12 +70,12 @@ description: >-
   ⚠️ The agents can read and change everything in the folders the app has access to,
   including the folder you choose for projects.
 releaseNotes: >-
-  Opdateret til Codeg 0.59.0.
+  Opdateret til Codeg 0.60.0.
 
 
   Ændrede images:
 
-  - ghcr.io/spacering-net/codeg: 0.58.2 → 0.59.0
+  - ghcr.io/spacering-net/codeg: 0.59.0 → 0.60.0
 
 
   Fulde release notes: https://github.com/spacering-net/codeg/releases
@@ -84,12 +84,12 @@ releaseNotes: >-
   ———
 
 
-  Updated to Codeg 0.59.0.
+  Updated to Codeg 0.60.0.
 
 
   Changed images:
 
-  - ghcr.io/spacering-net/codeg: 0.58.2 → 0.59.0
+  - ghcr.io/spacering-net/codeg: 0.59.0 → 0.60.0
 
 
   Full release notes: https://github.com/spacering-net/codeg/releases
