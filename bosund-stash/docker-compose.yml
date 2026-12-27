@@ -12,6 +12,21 @@ services:
     image: stashapp/stash:v0.32.1@sha256:5854e218b207d39bfd335d55808ef72d1a66aff9df8ea4c55d366aa5a4fb9be8
     restart: on-failure
     stop_grace_period: 1m
+    # Grafikchip: umbrelOS sætter selv /dev/dri ind via permissions: GPU. Stashs image
+    # mangler AMD's VAAPI-driver, så den hentes fra Alpine, når containeren oprettes.
+    # Mislykkes det (fx uden internet), starter Stash alligevel, blot uden grafikchippen.
+    command:
+      - sh
+      - -c
+      - >-
+        [ -e /usr/lib/dri/radeonsi_drv_video.so ]
+        || timeout 300 apk add --no-cache mesa-va-gallium
+        || echo "VAAPI-driveren kunne ikke hentes. Stash starter uden grafikchippen.";
+        exec stash
+    # Højst 8 tråde (halvdelen af NAS'ens 16). Kvote i stedet for "cpus: 8", fordi Docker
+    # afviser "cpus" på maskiner med færre end 8 tråde.
+    cpu_period: 100000
+    cpu_quota: 800000
     logging:
       driver: json-file
       options:

@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: media
 name: Stash (stashapp)
-version: "0.32.1"
+version: "0.32.1-1"
 tagline: Organize and browse your video collection with tags and metadata
 icon: https://raw.githubusercontent.com/stashapp/stash/develop/ui/v2.5/public/stash_icon.png
 description: >-
@@ -66,29 +66,36 @@ description: >-
   The time zone is UTC. It can be changed with the environment variable TZ, e.g.
   Europe/Copenhagen, in the app's settings.
 releaseNotes: >-
-  Opdateret til Stash 0.32.1.
+  Stash kan nu bruge grafikchippen (VAAPI) og bruger højst 8 CPU-tråde.
 
 
-  Ændrede images:
+  Grafikchippen bruges til live-transkodning under afspilning. Slå det til i Stash under
+  Settings → System → FFmpeg hardware encoding. Previews, sprites og scanning kører
+  stadig på processoren.
 
-  - stashapp/stash: v0.32.0 → v0.32.1
+
+  Første start efter opdateringen tager lidt længere, fordi grafikdriveren hentes.
 
 
-  Fulde release notes: https://github.com/stashapp/stash/releases
+  Stash er fortsat version 0.32.1.
 
 
   ———
 
 
-  Updated to Stash 0.32.1.
+  Stash can now use the graphics chip (VAAPI) and uses at most 8 CPU threads.
 
 
-  Changed images:
+  The graphics chip is used for live transcoding during playback. Turn it on in Stash under
+  Settings → System → FFmpeg hardware encoding. Previews, sprites and scanning still run on
+  the processor.
 
-  - stashapp/stash: v0.32.0 → v0.32.1
+
+  The first start after the update takes a little longer, because the graphics driver is
+  downloaded.
 
 
-  Full release notes: https://github.com/stashapp/stash/releases
+  Stash is still version 0.32.1.
 developer: Stash
 website: https://stashapp.cc
 dependencies: []
@@ -104,5 +111,7 @@ folderAccess:
     mounts:
       - service: server
         targetPath: /data
+permissions:
+  - GPU
 submitter: bosund
 submission: https://github.com/bosund/umbrel-app-store
