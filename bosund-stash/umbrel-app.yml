@@ -32,6 +32,12 @@ description: >-
   du brugernavn og adgangskode op i Stash, kan Umbrels login slås fra.
 
 
+  Grafikchippen (VAAPI) kan bruges til live-transkodning: Slå FFmpeg hardware encoding til i
+  Stash under Settings → System. Står der "Supported HW codecs [0]" i loggen, bruger Stash
+  måske en ældre ffmpeg fra sin konfigurationsmappe. Sæt da FFmpeg executable path til
+  /usr/bin/ffmpeg og FFprobe executable path til /usr/bin/ffprobe samme sted.
+
+
   Tidszonen er UTC. Den kan ændres med miljøvariablen TZ, fx Europe/Copenhagen, under appens
   indstillinger.
 
@@ -61,6 +67,12 @@ description: >-
 
   Umbrel's login protects the app, because Stash does not have login enabled by default. If
   you set up a username and password in Stash, Umbrel's login can be turned off.
+
+
+  The graphics chip (VAAPI) can be used for live transcoding: turn on FFmpeg hardware encoding
+  in Stash under Settings → System. If the log says "Supported HW codecs [0]", Stash may be
+  using an older ffmpeg from its configuration folder. In that case, set FFmpeg executable path
+  to /usr/bin/ffmpeg and FFprobe executable path to /usr/bin/ffprobe in the same place.
 
 
   The time zone is UTC. It can be changed with the environment variable TZ, e.g.
