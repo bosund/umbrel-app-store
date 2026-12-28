@@ -6,7 +6,8 @@ Gør det samme som plugin'ets face-helper/setup.sh, men i en container:
   2. face_helper.py hentes ved hver start fra plugin'ets repo i den version,
      PLUGIN_REF peger på. Kan den ikke hentes, bruges den gemte kopi.
   3. Modellerne hentes, hvis de mangler, og tjekkes mod plugin'ets SHA256SUMS.
-  4. Starter helperen på 0.0.0.0:11535.
+  4. Starter helperen på 0.0.0.0:11535. Med FACE_MODEL=buffalo_l startes den
+     gennem arcface.py, som bruger InsightFace buffalo_l til ansigterne.
 """
 import hashlib
 import os
@@ -28,6 +29,15 @@ MODELS = os.path.join(APP, "models")
 REF = os.environ.get("PLUGIN_REF", "main")
 REPO = f"https://raw.githubusercontent.com/OpenSourceLuffy/stash-plugins/{REF}/plugins/BetterTaggingAI/face-helper"
 HF = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main"
+FACE_MODEL = os.environ.get("FACE_MODEL", "sface").strip().lower()
+BUFFALO = "https://huggingface.co/immich-app/buffalo_l/resolve/d09715916a0778919a770c343533641e250b8699"
+# (filnavn, URL, SHA256). Hentes kun med FACE_MODEL=buffalo_l.
+BUFFALO_FILES = [
+    ("face_detection_scrfd_10g.onnx", f"{BUFFALO}/detection/model.onnx",
+     "5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91"),
+    ("face_recognition_arcface_r50.onnx", f"{BUFFALO}/recognition/model.onnx",
+     "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"),
+]
 
 # (filnavn, URL, påkrævet). Påkrævede modeller skal matche SHA256SUMS.
 MODEL_FILES = [
@@ -109,7 +119,13 @@ def ensure_models():
         parts = line.split()
         if len(parts) == 2:
             sums[parts[1]] = parts[0]
-    for name, url, required in MODEL_FILES:
+    files = list(MODEL_FILES)
+    if FACE_MODEL == "buffalo_l":
+        # Påkrævet: falder helperen stille tilbage til SFace, blandes to slags fingeraftryk.
+        for name, url, digest in BUFFALO_FILES:
+            sums[name] = digest
+            files.append((name, url, True))
+    for name, url, required in files:
         dest = os.path.join(MODELS, name)
         want = sums.get(name)
         ok = os.path.exists(dest) and os.path.getsize(dest) > 0 and (not want or sha256(dest) == want)
@@ -127,13 +143,17 @@ def ensure_models():
 
 
 def main():
+    if FACE_MODEL not in ("sface", "buffalo_l"):
+        sys.exit(f"FACE_MODEL er {FACE_MODEL!r}, men skal være sface eller buffalo_l.")
     os.makedirs(MODELS, exist_ok=True)
     py = ensure_venv()
     ensure_helper()
     ensure_models()
     port = os.environ.get("FACE_HELPER_PORT", "11535")
-    log(f"Starter face helper på 0.0.0.0:{port}")
+    log(f"Starter face helper på 0.0.0.0:{port} med ansigtsmodellen {FACE_MODEL}")
     helper = os.path.join(APP, "face_helper.py")
+    if FACE_MODEL == "buffalo_l":
+        helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arcface.py")
     os.chdir(APP)
     os.execv(py, [py, helper, "--host", "0.0.0.0", "--port", port])
 

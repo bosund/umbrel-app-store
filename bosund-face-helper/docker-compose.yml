@@ -19,14 +19,18 @@ services:
     environment:
       FACE_HELPER_PORT: "11535"
       # Commit i OpenSourceLuffy/stash-plugins, som face_helper.py hentes fra
-      # (77d29aecb7 = plugin 1.9.2). Kan ændres under appens indstillinger.
-      PLUGIN_REF: 77d29aecb72d398387210696c406cac835dc018e
+      # (5cb78893d0 = samme fil som i plugin 1.13.2). Kan ændres under appens indstillinger.
+      PLUGIN_REF: 5cb78893d07c64867d75677c90a760b3da40ae44
+      # sface (plugin'ets egen) eller buffalo_l (mere præcis, kun ikke-kommerciel brug).
+      # Skift kræver, at ansigterne scannes igen. Kan ændres under appens indstillinger.
+      FACE_MODEL: sface
       PYTHONUNBUFFERED: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
     volumes:
       # Ligger i hooks/, fordi umbrelOS kun kopierer compose, templates, exports.sh,
       # torrc og hooks/ ved opdateringer. Filen er ikke eksekverbar og køres ikke som hook.
       - ${APP_DATA_DIR}/hooks/bootstrap.py:/bootstrap/bootstrap.py:ro
+      - ${APP_DATA_DIR}/hooks/arcface.py:/bootstrap/arcface.py:ro
       # venv, face_helper.py og modeller (ca. 1 GB).
       - ${APP_DATA_DIR}/data/helper:/data
     healthcheck:

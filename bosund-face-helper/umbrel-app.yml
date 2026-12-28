@@ -6,11 +6,16 @@ environment:
   - name: PLUGIN_REF
     services:
       - helper
-    default: 77d29aecb72d398387210696c406cac835dc018e
+    default: 5cb78893d07c64867d75677c90a760b3da40ae44
     note: Commit eller tag i OpenSourceLuffy/stash-plugins, som face_helper.py hentes fra. Sæt den til den version af plugin'et, du har i Stash, når du opdaterer plugin'et der. "main" følger altid den nyeste. / Commit or tag in OpenSourceLuffy/stash-plugins that face_helper.py is fetched from. Set it to the plugin version you have in Stash when you update the plugin there. "main" always follows the latest.
+  - name: FACE_MODEL
+    services:
+      - helper
+    default: sface
+    note: 'Ansigtsmodel. "sface" er den, plugin''et selv bruger. "buffalo_l" (InsightFace) genkender flere, men er tungere og kun til ikke-kommerciel brug. Efter et skift skal alle ansigter scannes igen i Stash. / Face model. "sface" is the one the plugin uses itself. "buffalo_l" (InsightFace) recognises more people, but is heavier and for non-commercial use only. After a change, all faces must be scanned again in Stash.'
 category: ai
 name: Face Helper (Stash)
-version: "1.1.0"
+version: "1.2.0"
 tagline: Faces and similar images for the Stash plugin Better Organizing AI
 icon: https://raw.githubusercontent.com/stashapp/stash/develop/ui/v2.5/public/stash_icon.png
 description: >-
@@ -79,35 +84,23 @@ description: >-
   Port 11535 on your Umbrel is protected by Umbrel's login. The helper has no login of its
   own.
 releaseNotes: >-
-  - Kræver nu Umbrels login på port 11535. Ret plugin'ets face helper-adresse i Stash til
-  http://bosund-face-helper_helper_1:11535, før du opdaterer.
+  - Ny indstilling FACE_MODEL: vælg "buffalo_l" for bedre ansigtsgenkendelse. Standard er
+  stadig "sface". Efter et skift skal alle ansigter scannes igen i Stash. buffalo_l må kun
+  bruges ikke-kommercielt.
 
 
-  - face_helper.py hentes fra en fast plugin-version (1.9.2) i stedet for "main". Den kan
-  ændres under appens indstillinger (PLUGIN_REF).
-
-
-  - Opstartsscriptet kommer nu også med ved fremtidige opdateringer.
-
-
-  - Appens data kan flyttes til et andet drev.
+  - face_helper.py passer nu til plugin-version 1.13.2.
 
 
   ———
 
 
-  - Now requires the Umbrel login on port 11535. Change the plugin's face helper address in
-  Stash to http://bosund-face-helper_helper_1:11535 before you update.
+  - New setting FACE_MODEL: choose "buffalo_l" for better face recognition. The default is
+  still "sface". After a change, all faces must be scanned again in Stash. buffalo_l is for
+  non-commercial use only.
 
 
-  - face_helper.py is fetched from a fixed plugin version (1.9.2) instead of "main". It can be
-  changed in the app's settings (PLUGIN_REF).
-
-
-  - The startup script is now also included in future updates.
-
-
-  - The app's data can be moved to another drive.
+  - face_helper.py now matches plugin version 1.13.2.
 developer: OpenSourceLuffy
 website: https://github.com/OpenSourceLuffy/stash-plugins/tree/main/plugins/BetterTaggingAI
 dependencies: []
