@@ -12,7 +12,7 @@ En privat community-app-store til umbrelOS med de apps, der kører i Dockhand p�
 | Codeg | `bosund-codeg` | 0.62.0 | 3086 | Web-workspace til AI-kodningsagenter. Token = adgangskoden i umbrelOS |
 | Stash (stashapp) | `bosund-stash` | 0.32.1-1 | 9999 | Medieorganiser. Ikke den officielle Umbrel-app "Stash". Peg Samling på en mappe i Files |
 | Face Helper (Stash) | `bosund-face-helper` | 1.2.0 | 11535 | Face helper til Stash-plugin'et Better Organizing AI. Stash kalder den internt |
-| Duplicati (alle brugere) | `bosund-duplicati` | 2.4.1.2-3 | 38477 | Som den officielle Duplicati, men kan også tage backup af andre brugeres filer og apps' data, samlet under `/kilder` (`Ejer`, `Brugere`, `Apps` og `Umbrel`, de to sidste kun læsning) |
+| Duplicati (alle brugere) | `bosund-duplicati` | 2.4.2.2-beta | 38477 | Som den officielle Duplicati, men kan også tage backup af andre brugeres filer og apps' data, samlet under `/kilder` (`Ejer`, `Brugere`, `Apps` og `Umbrel`, de to sidste kun læsning) |
 | Backrest (alle brugere) | `bosund-backrest` | 1.15.1 | 9898 | Web-brugerflade til restic med samme mapper som Duplicati under `/kilder`. rclone er indbygget (fx Elgiganten Cloud): `rclone.conf` i `data/config/rclone/` |
 | Zerobyte (alle brugere) | `bosund-zerobyte` | 0.47.1 | 4098 | Web-brugerflade til restic med mappevælger, overblik og gendannelse i browseren. Samme mapper under `/kilder`. rclone er indbygget: `rclone.conf` i `data/zerobyte/rclone/`. Andre adresser end umbrel.local i `TRUSTED_ORIGINS` |
 | Cloud Commander (alle brugere) | `bosund-cloudcmd` | 20.0.3 | 8030 | Filhåndtering med to ruder. Ser ejerens og alle brugeres filer. Umbrels login |

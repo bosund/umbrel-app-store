@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: files
 name: Duplicati (all users)
-version: "2.4.1.2-3"
+version: "2.4.2.2-beta"
 tagline: Encrypted backup of all users' files on Umbrel
 icon: https://getumbrel.github.io/umbrel-apps-gallery/duplicati/icon.svg
 description: >-
@@ -91,42 +91,41 @@ description: >-
   The app can run next to the official Duplicati app. Use only one of them for the same
   backups.
 releaseNotes: >-
-  Pakkeændringer, samme Duplicati 2.4.1.2:
+  Opdateret til Duplicati 2.4.2.2 (beta).
 
 
-  - Mapperne er samlet under /kilder og vises som "Home" øverst i mappevælgeren:
-  /umbrel er nu /kilder/Ejer, /members er /kilder/Brugere, og /appdata er /kilder/Apps.
+  - Duplicati frigiver nu hukommelsen, når en backup er færdig. Den stabile version 2.4.1.2
+  beholdt den, så forbruget af RAM og swap voksede.
 
 
-  - Nyt: /kilder/Umbrel giver skrivebeskyttet adgang til Umbrels egne indstillinger.
+  - ⚠️ Duplicatis databaser opgraderes ved første start. Version 2.4.1.2 kan ikke åbne dem
+  bagefter uden en nedgradering med duplicati-database-tool.
 
 
-  - ⚠️ Ret kildemapperne i eksisterende backupjob til de nye stier, ellers fejler de.
-  Data, der allerede er uploadet, genbruges.
+  - Appen skifter tilbage til stabile versioner, når der kommer en, som er nyere.
 
 
-  Fulde release notes: https://github.com/duplicati/duplicati/releases/tag/v2.4.1.2_stable_2026-11-30
+  Fulde release notes: https://github.com/duplicati/duplicati/releases/tag/v2.4.2.2_beta_2026-12-30
 
 
   ———
 
 
-  Package changes, same Duplicati 2.4.1.2:
+  Updated to Duplicati 2.4.2.2 (beta).
 
 
-  - The folders are gathered under /kilder and shown as "Home" at the top of the folder picker.
-  /umbrel is now /kilder/Ejer (owner), /members is /kilder/Brugere (users), and /appdata is
-  /kilder/Apps.
+  - Duplicati now releases its memory when a backup has finished. The stable version 2.4.1.2
+  kept it, so the use of RAM and swap grew.
 
 
-  - New: /kilder/Umbrel gives read-only access to Umbrel's own settings.
+  - ⚠️ Duplicati's databases are upgraded at the first start. Version 2.4.1.2 cannot open them
+  afterwards without a downgrade with duplicati-database-tool.
 
 
-  - ⚠️ Change the source folders in existing backup jobs to the new paths, or they will fail.
-  Data that has already been uploaded is reused.
+  - The app returns to stable versions when a newer one is released.
 
 
-  Full release notes: https://github.com/duplicati/duplicati/releases/tag/v2.4.1.2_stable_2026-11-30
+  Full release notes: https://github.com/duplicati/duplicati/releases/tag/v2.4.2.2_beta_2026-12-30
 developer: Duplicati
 website: https://duplicati.com/
 dependencies: []

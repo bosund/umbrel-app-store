@@ -9,7 +9,8 @@ services:
       PROXY_AUTH_ADD: "false"
 
   duplicati:
-    image: duplicati/duplicati:2.4.1.2@sha256:c0bd06e8175b40ace43c3bfe1a4ba3e2f4e37127a27bd91a1b92846a35946937
+    # Beta, fordi 2.4.1.2 beholder hukommelsen efter hver backup (rettet i 2.4.2, duplicati PR #8035).
+    image: duplicati/duplicati:2.4.2.2-beta@sha256:f98dea66f23e406dfe454bbf20283a5af3a70c1181acf9cf942a0f52a8f3da32
     # Umbrels filer (også andre brugeres) ejes af 1000:1000.
     user: "1000:1000"
     restart: on-failure

@@ -120,8 +120,9 @@ $Apps = @(
         Name         = 'Duplicati'
         ReleaseNotes = 'https://github.com/duplicati/duplicati/releases'
         Images       = @(
-            # Kun stabile udgivelser: rene numre uden -beta/-canary.
-            @{ Image = 'duplicati/duplicati'; TagPattern = '^(\d+\.\d+\.\d+\.\d+)$'; Main = $true }
+            # Kun stabile udgivelser: rene numre uden -beta/-canary. Undtagelse: netop 2.4.2.2-beta,
+            # som har rettelsen af hukommelsesforbruget. Fjern den, når en nyere stabil er taget i brug.
+            @{ Image = 'duplicati/duplicati'; TagPattern = '^(\d+\.\d+\.\d+\.\d+(?=$)|2\.4\.2\.2(?=-beta$))(?:-beta)?$'; Main = $true }
         )
     }
     @{
